@@ -31,7 +31,8 @@ import { bookingBehaviour, storedBookingLinks } from "../_shared/booking-plan.js
 import { agentEnabled, stampAgentEnabled, sendBlocked } from "../_shared/agent-control.js";
 import { readDmGate } from "../_shared/dm-gate.js";
 import { loadMemory, memoryRule, ourRecentBubbles, repeatedBubble, retryRule } from "../_shared/reply-memory.js";
-import { markSeen, nextDueInMs, textLeadMs, pauseThenSend, waitBeforeTypingMs } from "../_shared/typing-plan.js";
+import { markSeen, nextDueInMs, pauseThenSend, waitBeforeTypingMs } from "../_shared/typing-plan.js";
+import { BUBBLE_GAP_MAX_MS, checkBubbleTurn, drawGaps, kickOutboxTick, partFields, partKey, plannedRunAts, scheduleNextBubble, sentPayload } from "../_shared/bubble-spacing.js";
 import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, officeOpen } from "../_shared/setter-gate.js";
 import { classifierSystem, classifyComment, commentVoicePlan, madridDayStartIso, parseClassifier } from "../_shared/comment-voice.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceClipPayload } from "../_shared/prompt-tokens.js";
@@ -149,9 +150,11 @@ async function lookupAccount(admin, accountId) {
   };
 }
 
-// Follow-up bubbles due within this window go out from this request, so they are
-// not held until the one-minute tick. Later ones stay with the tick.
-const FOLLOW_ON_HORIZON_MS = 20000;
+// Later messages of a reply (10 to 20 s apart) due within this window go out
+// from this request. The request stops after the budget, well inside the edge
+// time limit; anything still waiting is handed to the outbox tick, which keeps
+// sending at the same spacing.
+const FOLLOW_ON_HORIZON_MS = BUBBLE_GAP_MAX_MS + 1000;
 const FOLLOW_ON_BUDGET_MS = 60000;
 
 async function settle(admin, apiKey, jobs) {
@@ -168,6 +171,8 @@ async function settle(admin, apiKey, jobs) {
       await sendPending(admin, apiKey, businessId);
     }
   }
+  const left = await admin.from("ig_outbox").select("id").in("business_id", businesses).eq("transport", "official").eq("status", "pending").not("payload->>replyOf", "is", null).limit(1);
+  if (left.data && left.data.length) await kickOutboxTick(admin, fetch);
 }
 
 async function planJob(admin, job, apiKey) {
@@ -374,16 +379,22 @@ async function planJob(admin, job, apiKey) {
   const splitWords = splitLookup.error || !splitLookup.data || splitLookup.data.reply_split_words == null ? 15 : Number(splitLookup.data.reply_split_words);
   const parts = splitReply(text, splitWords);
   const payload = enqueueBody({ ...job.event, text: parts[0] || text }, parts[0] || text, current.data.payload.conversationRowId);
+  // Each later message lands 10 to 20 s (a fresh random draw) after the one
+  // before it. These times are estimates; each send moves the next one to land
+  // exactly its gap after the real send.
+  const gaps = drawGaps(parts.length, Math.random);
+  const runAts = plannedRunAts(Date.now() + wait * 1000, parts, gaps);
+  if (parts.length > 1) Object.assign(payload, partFields(job.id, 0, parts.length, 0));
   for (let index = 1; index < parts.length; index += 1) {
     await admin.from("ig_outbox").insert({
       business_id: job.account.businessId,
       thread_id: job.threadId,
       kind: current.data.kind || "reply",
       transport: "official",
-      payload: enqueueBody(job.event, parts[index], current.data.payload.conversationRowId),
-      run_at: new Date(Date.now() + (wait + index * 4) * 1000 - textLeadMs(parts[index])).toISOString(),
+      payload: { ...enqueueBody(job.event, parts[index], current.data.payload.conversationRowId), ...partFields(job.id, index, parts.length, gaps[index]) },
+      run_at: new Date(runAts[index - 1]).toISOString(),
       status: "pending",
-      idempotency_key: String(job.id) + ":part:" + index
+      idempotency_key: partKey(job.id, index)
     });
   }
   if (chosen) {
@@ -456,6 +467,16 @@ async function sendOne(admin, apiKey, row) {
     await admin.from("ig_outbox").update({ status: "blocked", last_error: gate.reason }).eq("id", row.id).eq("status", "pending");
     return;
   }
+  // A later message of a reply waits for the one before it and for its gap.
+  const turn = await checkBubbleTurn(admin, row, Date.now());
+  if (turn.action === "hold") {
+    await admin.from("ig_outbox").update({ run_at: new Date(turn.runAt).toISOString() }).eq("id", row.id).eq("status", "pending");
+    return;
+  }
+  if (turn.action === "stop") {
+    await admin.from("ig_outbox").update({ status: "blocked", last_error: turn.reason }).eq("id", row.id).eq("status", "pending");
+    return;
+  }
   const stamped = await stampAgentEnabled(admin, row);
   if (sendBlocked(stamped)) {
     await admin.from("ig_outbox").update({ status: "blocked", last_error: "The agent is off." }).eq("id", row.id).eq("status", "pending");
@@ -490,8 +511,12 @@ async function sendOne(admin, apiKey, row) {
     }
   }, { fetchImpl: fetch });
   const written = outboxWriteStatus(result);
-  await admin.from("ig_outbox").update({ status: written.status, last_error: written.last_error }).eq("id", row.id);
+  const sentAt = Date.now();
+  const patch: { status: string; last_error: string | null; payload?: Record<string, unknown> } = { status: written.status, last_error: written.last_error };
+  if (result.ok && !privateReplyKind(row.kind)) patch.payload = sentPayload(row.payload, sentAt);
+  await admin.from("ig_outbox").update(patch).eq("id", row.id);
   if (!result.ok) return;
+  await scheduleNextBubble(admin, row, sentAt);
   const recorded = sentMessage(prepared);
   const conversationId = row.payload.conversationRowId;
   if (conversationId) {
