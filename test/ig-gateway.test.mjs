@@ -320,7 +320,24 @@ const sent = normalizeEvent({
 });
 assert.equal(sent.kind, "sent");
 assert.equal(sent.senderId, "sender-1");
+assert.equal(sent.sentVia, "");
 assert.equal(shouldEnqueue(sent, { systemEnabled: true, commentToDm: true }), false);
+const apiSent = normalizeEvent({
+  id: "evt-api",
+  event: "message.sent",
+  account: { accountId: "acct-1" },
+  message: { id: "mid-api", text: "Sure", conversationId: "conv-1", recipient: { id: "sender-1" }, sentVia: "api" }
+});
+assert.equal(apiSent.sentVia, "api");
+assert.equal(apiSent.kind, "sent");
+const echo = normalizeEvent({
+  id: "evt-out",
+  event: "message.received",
+  account: { accountId: "acct-1" },
+  message: { id: "mid-out-2", text: "Sure", conversationId: "conv-1", direction: "outgoing", sender: { id: "acct-ig" } }
+});
+assert.equal(echo.ignored, true);
+assert.equal(shouldEnqueue(echo, { systemEnabled: true, setterOn: true }), false);
 assert.equal(normalizeEvent({ id: "evt-echo", event: "message.sent", account: { accountId: "acct-1" }, message: { id: "mid-echo" } }).ignored, true);
 
 const comment = normalizeEvent({
