@@ -57,6 +57,41 @@ export function handoverOnSent(stopOnHuman) {
   return stopOnHuman !== false;
 }
 
+// Surfaces that produced the message themselves. None of these is a person
+// taking the thread, so the setter must keep answering.
+const AUTOMATION_VIA = new Set(["api", "broadcast", "sequence", "workflow", "comment_automation", "bulk-api"]);
+
+function trimmed(value) {
+  return String(value || "").trim();
+}
+
+// True when this outbound should hand the thread to a person.
+// The setter's own sends (sentVia "api", or an echo whose text we just queued)
+// must not lock the thread: that made every later inbound a silent no-reply.
+// sentVia null is unknown — a message typed in the Instagram app, or our echo
+// before it is attributed — so it locks only when the text is not one of ours.
+export function lockOnOutbound({ stopOnHuman, sentVia, text, ownTexts }) {
+  if (!handoverOnSent(stopOnHuman)) return false;
+  const via = trimmed(sentVia).toLowerCase();
+  if (AUTOMATION_VIA.has(via)) return false;
+  if (via === "human") return true;
+  const body = trimmed(text);
+  if (!body) return false;
+  return !(ownTexts || []).some((item) => trimmed(item) === body);
+}
+
+// A thread locked with no person attached, and no outbound text we did not send,
+// was locked by our own reply. Let the setter answer again. A manual lock
+// (humanLockedBy) and a booked or handed-over thread stay locked.
+export function releaseAutomationLock({ humanLockedBy, state, outboundTexts, ownTexts }) {
+  if (humanLockedBy) return false;
+  const step = String(state || "");
+  if (step === "booked" || step === "human" || step === "dead") return false;
+  if (!Array.isArray(outboundTexts)) return false;
+  const own = new Set((ownTexts || []).map(trimmed).filter(Boolean));
+  return !outboundTexts.map(trimmed).filter(Boolean).some((item) => !own.has(item));
+}
+
 export function leadPatch({ attributes, tags, extracted, score, inbound, rules }) {
   const nextAttributes = { ...(attributes || {}) };
   Object.entries(extracted || {}).forEach(([key, value]) => {

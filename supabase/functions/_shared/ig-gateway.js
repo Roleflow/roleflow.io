@@ -242,6 +242,11 @@ export function normalizeEvent(payload, headerEventId) {
   const profileId = String(account.profileId || "");
   if (event === "message.received") {
     const message = body.message || {};
+    // Outgoing copies are the account's own sends. Replying to them locks the
+    // thread or answers the business instead of the lead.
+    if (String(message.direction || "").toLowerCase() === "outgoing") {
+      return { id, event, accountId, profileId, ignored: true, standby: false, kind: "" };
+    }
     return {
       id,
       event,
@@ -274,7 +279,8 @@ export function normalizeEvent(payload, headerEventId) {
       username: String((message.recipient && message.recipient.username) || ""),
       externalId: "out:" + String(message.id || id),
       standby: false,
-      kind: "sent"
+      kind: "sent",
+      sentVia: message.sentVia == null ? "" : String(message.sentVia)
     };
   }
   if (event === "comment.received") {
