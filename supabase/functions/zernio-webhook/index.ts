@@ -35,6 +35,7 @@ import { markSeen, nextDueInMs, textLeadMs, pauseThenSend, waitBeforeTypingMs } 
 import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, officeOpen } from "../_shared/setter-gate.js";
 import { classifierSystem, classifyComment, commentVoicePlan, madridDayStartIso, parseClassifier } from "../_shared/comment-voice.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceClipPayload } from "../_shared/prompt-tokens.js";
+import { crmProgress } from "../_shared/crm-sync.js";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { ok: false, error: "Use POST." });
@@ -331,15 +332,27 @@ async function planJob(admin, job, apiKey) {
     }).eq("id", job.id).eq("status", "pending");
     return;
   }
-  const patch: { state?: string; score?: string; attributes?: Record<string, string>; updated_at: string } = {
+  const spoken = resolveOutgoing(replyText(plan), { voices: plan.voiceCatalog || [], bookingLink: plan.bookingLink, staleLinks: plan.staleLinks || [] });
+  const text = spoken.text;
+  const sentBookingLink = Boolean(plan.bookingLink && text && text.includes(plan.bookingLink));
+  const nowIso = new Date().toISOString();
+  const threadProgress = crmProgress({
+    threadState: plan.state,
+    score: plan.score,
+    currentCrmState: "",
+    currentLeadStatus: thread.score || "",
+    sentBookingLink
+  });
+  const patch: { state?: string; score?: string; lead_status?: string; attributes?: Record<string, string>; updated_at: string } = {
     state: plan.state,
+    lead_status: threadProgress.lead_status,
     attributes: plan.attributes || {},
-    updated_at: new Date().toISOString()
+    updated_at: nowIso
   };
   if (plan.score) patch.score = plan.score;
   await admin.from("ig_threads").update(patch).eq("id", job.threadId).eq("business_id", job.account.businessId);
   if (job.event.senderId) {
-    const contact = await admin.from("acq_contacts").select("id, attributes, tags").eq("business_id", job.account.businessId).eq("external_id", job.event.senderId).maybeSingle();
+    const contact = await admin.from("acq_contacts").select("id, attributes, tags, crm_state, lead_status, is_converted").eq("business_id", job.account.businessId).eq("external_id", job.event.senderId).maybeSingle();
     const rules = await admin.from("acq_tag_rules").select("name, rule_text").eq("business_id", job.account.businessId);
     if (contact.data) {
       const next = leadPatch({
@@ -350,11 +363,36 @@ async function planJob(admin, job, apiKey) {
         inbound: job.event.text,
         rules: rules.data || []
       });
-      await admin.from("acq_contacts").update({ attributes: next.attributes, tags: next.tags, updated_at: new Date().toISOString() }).eq("id", contact.data.id).eq("business_id", job.account.businessId);
+      const progress = crmProgress({
+        threadState: plan.state,
+        score: plan.score,
+        currentCrmState: contact.data.crm_state,
+        currentLeadStatus: contact.data.lead_status,
+        sentBookingLink
+      });
+      const contactPatch: Record<string, unknown> = {
+        attributes: next.attributes,
+        tags: next.tags,
+        crm_state: progress.crm_state,
+        lead_status: progress.lead_status,
+        updated_at: nowIso
+      };
+      if (progress.is_converted && !contact.data.is_converted) {
+        contactPatch.is_converted = true;
+        contactPatch.converted_at = nowIso;
+      }
+      await admin.from("acq_contacts").update(contactPatch).eq("id", contact.data.id).eq("business_id", job.account.businessId);
+      if (progress.stageChanged) {
+        await admin.from("acq_stage_events").insert({
+          business_id: job.account.businessId,
+          contact_id: contact.data.id,
+          from_state: progress.from_state,
+          to_state: progress.to_state,
+          actor: "ai_setter"
+        });
+      }
     }
   }
-  const spoken = resolveOutgoing(replyText(plan), { voices: plan.voiceCatalog || [], bookingLink: plan.bookingLink, staleLinks: plan.staleLinks || [] });
-  const text = spoken.text;
   const tokenVoice = spoken.voices[0] && job.event.kind !== "comment" ? voiceClipPayload(spoken.voices[0]) : null;
   let chosen = tokenVoice || plan.clipChoice || null;
   if (chosen && !tokenVoice) {
