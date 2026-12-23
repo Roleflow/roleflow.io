@@ -30,6 +30,12 @@ export function daysInStage(at, now) {
   return Math.max(0, Math.floor((clock - start) / 86400000));
 }
 
+function activityStamp(lead) {
+  const raw = (lead && (lead.lastMessageAt || lead.updatedAt || lead.stageEnteredAt)) || "";
+  const ms = raw ? new Date(raw).getTime() : NaN;
+  return Number.isFinite(ms) ? ms : -1;
+}
+
 export function presentLeads(leads, context) {
   const ctx = context || {};
   return (leads || []).map((lead) => {
@@ -41,7 +47,7 @@ export function presentLeads(leads, context) {
       stageEnteredAt: entered,
       days: daysInStage(entered, ctx.now || new Date())
     };
-  });
+  }).sort((left, right) => activityStamp(right) - activityStamp(left));
 }
 
 export function columnSummary(leads, state) {
