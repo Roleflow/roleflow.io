@@ -79,6 +79,7 @@ const webhook = fs.readFileSync(new URL("supabase/functions/zernio-webhook/index
 assert.match(webhook, /crmProgress/);
 assert.match(webhook, /crm_state:\s*progress\.crm_state/);
 assert.match(webhook, /acq_stage_events/);
+assert.match(webhook, /actor: "ai"[^_]/);
 
 const app = fs.readFileSync(new URL("acquire/app.js", root), "utf8");
 assert.match(app, /from\("acq_contacts"\)\.select\([^)]+\)\.eq\("business_id", id\)\.order\("last_message_at", \{ ascending: false, nullsFirst: false \}\)/);

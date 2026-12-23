@@ -388,7 +388,7 @@ async function planJob(admin, job, apiKey) {
           contact_id: contact.data.id,
           from_state: progress.from_state,
           to_state: progress.to_state,
-          actor: "ai_setter"
+          actor: "ai"
         });
       }
     }
