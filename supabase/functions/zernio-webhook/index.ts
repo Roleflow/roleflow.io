@@ -382,15 +382,7 @@ async function planJob(admin, job, apiKey) {
         contactPatch.converted_at = nowIso;
       }
       await admin.from("acq_contacts").update(contactPatch).eq("id", contact.data.id).eq("business_id", job.account.businessId);
-      if (progress.stageChanged) {
-        await admin.from("acq_stage_events").insert({
-          business_id: job.account.businessId,
-          contact_id: contact.data.id,
-          from_state: progress.from_state,
-          to_state: progress.to_state,
-          actor: "ai"
-        });
-      }
+      // Stage history is written by the acq_contacts_stage_event trigger (acq_record_crm_stage) on crm_state changes.
     }
   }
   const tokenVoice = spoken.voices[0] && job.event.kind !== "comment" ? voiceClipPayload(spoken.voices[0]) : null;
