@@ -46,6 +46,8 @@ import {
 } from "./home.js";
 import { renderBusiness, renderCrm, renderSalesLinks } from "./studio.js";
 import { renderCtaPage } from "./cta-page.js";
+import { renderGeoPagePanel } from "./geo-page-panel.js";
+import { renderAiVisibilityPanel } from "./ai-visibility-panel.js";
 import { MAX_CHARS, charCount, collectLeads } from "./studio-model.js";
 import { THREAD_PAGE, senderLabel } from "./studio-flow-model.js";
 import { prepareOwnerFile } from "./clip-file.js";
@@ -962,6 +964,8 @@ function paint() {
     root.append(renderStats(ui));
   }
   if (state.tab === "assistant") root.append(dockAssistant(ui));
+  if (state.tab === "geo") root.append(renderGeoPagePanel(ui));
+  if (state.tab === "visibility") root.append(renderAiVisibilityPanel(ui));
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));
   if (state.tab === "calendar") root.append(renderCalendar(ui));

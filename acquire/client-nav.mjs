@@ -2,7 +2,9 @@ export const NAV_GROUPS = [
   { id: "insights", label: { en: "Insights", es: "Información" }, items: [
     { tab: "dashboard", icon: "grid", tone: "t1", label: { en: "Dashboard", es: "Panel" } },
     { tab: "performance", icon: "trend", tone: "t3", label: { en: "Performance", es: "Rendimiento" } },
-    { tab: "assistant", icon: "clipboard", tone: "t2", label: { en: "Roleflow Assistant", es: "Asistente Roleflow" } }
+    { tab: "assistant", icon: "clipboard", tone: "t2", label: { en: "Roleflow Assistant", es: "Asistente Roleflow" } },
+    { tab: "geo", icon: "pin", tone: "t4", label: { en: "GEO Page", es: "Página GEO" } },
+    { tab: "visibility", icon: "trend", tone: "t3", label: { en: "AI Visibility", es: "Visibilidad IA" } }
   ] },
   { id: "crm", label: { en: "CRM", es: "CRM" }, items: [
     { tab: "chats", icon: "inbox", tone: "t2", label: { en: "Chats", es: "Chats" } },
