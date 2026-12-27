@@ -1,11 +1,11 @@
 # Roleflow
 
-> Roleflow is a Client Acquisition System. We build and run your Instagram DM system: every lead answered in seconds, voice notes in your own voice (cloned from a short recording), follow-ups sent automatically and only within 24 hours, and qualified leads booked on your calendar.
+> Roleflow is an AI Client Acquisition Engine for Latino realtors and loan officers. It builds the bilingual county site, answers Instagram DMs from the prompt in the panel, and books appointments. Published plans are $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales. Results vary; not a guarantee.
 
-Roleflow is a Client Acquisition System for high-ticket coaches, consultants, course creators and agency owners whose personal brand drives sales on Instagram. En español: sistema de adquisición de clientes.
+Roleflow builds bilingual websites and client acquisition for Latino realtors and loan officers. En español: sistema bilingüe de adquisición para realtors y loan officers latinos.
 
-Who it fits: businesses with 20+ Instagram DMs a day, an offer above $1,000, a close rate above 20%, and $30k+/month cash collected.
-Who it does not fit: businesses selling mainly through WhatsApp, email or phone (Instagram DMs only), low-ticket offers, or very low DM volume.
+Who it fits: Latino realtors, loan officers, and joint teams that want a county site plus follow-up in English and Spanish.
+Who it does not fit: businesses looking for a guaranteed ranking, a guaranteed lead count, or a guaranteed income.
 Roleflow is an AI Client Acquisition Engine. Apply To Work Together opens the on-site qualification (#qualify). Public pages do not link to a calendar.
 
 ## Social
@@ -15,6 +15,7 @@ Roleflow is an AI Client Acquisition Engine. Apply To Work Together opens the on
 
 ## Key pages
 - [Home](https://www.roleflow.io/)
+- [Pricing](https://www.roleflow.io/pricing/)
 - [What is an AI DM setter](https://www.roleflow.io/what-is-an-ai-dm-setter/)
 - [FAQ](https://www.roleflow.io/faq/)
 - [Best AI DM setters](https://www.roleflow.io/best-ai-dm-setters/)

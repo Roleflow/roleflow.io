@@ -51,7 +51,7 @@ If a lead asks whether they are talking to a bot or an AI, the answer is: Diegoâ
 
 ## Pricing
 
-10% of the growth the owner records on deals this system sourced. No setup fee. No retainer. The share is `share_bps = 1000`.
+Published plans are $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales. Website-sale cash is still recorded in the workspace. The stored `share_bps = 1000` remains the 10% website-sales path for that county rule.
 
 ## Hosting
 

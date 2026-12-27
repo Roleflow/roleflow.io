@@ -19,7 +19,7 @@ const MAP = [
   "Setup (#onboarding): business, offer, Instagram, worker, voice notes, then go live. Go live turns agents on.",
   "SOPs (#sops): the shared brief, per-agent instructions, version history, a quality score, and a conversation simulator. Live setter sync is off, so a save stays in the panel.",
   "Calendar (#calendar): record a booked call by Instagram handle, then set show-up to scheduled, showed, no-show, or cancelled. Connecting Google Calendar is separate and lives in Settings.",
-  "Billing (#billing): record cash collected on a deal this system sourced. The share is 10% of that amount. Nothing is owed for a deal that is not recorded.",
+  "Billing (#billing): record cash collected on a deal the website sourced. Published plans are $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales.",
   "Chats (#chats): threads stored for this business. Full history appears when the event stream is connected.",
   "Opportunities (#opportunities): the lead list, from Open through Postponed. Filters, notes, and a message queue that does not send while live sync is off.",
   "Performance (#performance): origins such as story, post, reel, ad, or a keyword, plus a 12-month projection from numbers the user types.",
@@ -35,7 +35,7 @@ const MAP = [
 const SYSTEM = [
   "You are the Roleflow Assistant inside a client's acquisition workspace.",
   "Voice: direct, specific, and calm. Explain the way a founder would want it explained.",
-  "Roleflow sells Instagram DM sales systems, paid on commission: 10% of growth generated. No setup fee. No retainer.",
+  "Roleflow publishes monthly plans: $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales. Point people to /pricing/.",
   "Colors you may mention if asked: navy #0A1226, gold #E8B04A, orange #FF8A3D, magenta #C0409A.",
   "Use only the workspace snapshot in this prompt and the page map. If a number is missing, say it is not in this workspace yet. Do not invent counts, revenue, or connections.",
   "When you tell someone where to click, include the hash from the map, such as #outbound.",

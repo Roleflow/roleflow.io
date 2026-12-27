@@ -4292,7 +4292,7 @@ function reports() {
   if (!state.reports.length) {
     const empty = el("section", { class: "agent" });
     empty.append(el("h3", { text: "No report yet" }));
-    empty.append(el("p", { text: "A daily summary runs each morning: the cap, new targets, warm-up queued, pending openers, and the 10% share." }));
+    empty.append(el("p", { text: "A daily summary runs each morning: the cap, new targets, warm-up queued, pending openers, and recorded website sales." }));
     wrap.append(empty);
   }
   state.reports.forEach((report) => {
@@ -4807,7 +4807,7 @@ async function recordGrowth(dollars, note) {
     entered_by: state.user && state.user.id
   });
   if (saved.error) return toast(saved.error.message, "bad");
-  toast("Revenue recorded. The 10% share updates with it.");
+  toast("Website sale recorded. Month-3 county billing uses that amount when the 10% path applies.");
   await bootBusiness(state.businessId);
 }
 
@@ -4829,7 +4829,7 @@ async function saveDeal(event, targetId, amount, note) {
   }).select("id").single();
   if (saved.error) toast(saved.error.message, "bad");
   else {
-    toast("Revenue recorded. The 10% share updates with it.");
+    toast("Website sale recorded. Month-3 county billing uses that amount when the 10% path applies.");
     if (usesEngine()) {
       try {
         await callSetterEngine(engineCtx(), "mark_won", { deal_id: saved.data.id });

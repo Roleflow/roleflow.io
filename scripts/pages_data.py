@@ -70,7 +70,7 @@ BEST_EN = '''
 ''' + table(
     ["Tool", "Type", "Published price", "Channels", "Best for", "Wrong for"],
     [
-        ["Roleflow", "Done for you", "Not listed on this page", "Instagram DMs only", "High-ticket Instagram sellers with 20+ DMs/day who want it built and run", "WhatsApp, email, or phone-first sellers, low-ticket offers, or low DM volume"],
+        ["Roleflow", "Done for you", "See /pricing/: $397/mo and $497/mo, then the month-3 county rule", "Instagram DMs only", "High-ticket Instagram sellers with 20+ DMs/day who want it built and run", "WhatsApp, email, or phone-first sellers, low-ticket offers, or low DM volume"],
         ["RipDrip", "A team builds a custom AI sales clone", "No price on dm.ripdrip.ai.", "Instagram DM funnel, in the page meta description. Other channels are not named on that page.", "Buyers who want that team-built clone and have confirmed the price", "Buyers who need a published price before they apply"],
         ["Mochi", "Workspace for an Instagram sales team. The Pro card also lists AI Setter.", "Homepage cards: Starter $149/month, Essential $297/month, Pro $497/month. 7-day trial. Checkout price is not on that page.", "Instagram, connected through Meta's official API on that page. Other channels are not named on that page.", "Teams that will run setters inside that software on a monthly plan", "Buyers who want Roleflow to build and run the DM system, rather than a monthly software plan"],
     ],

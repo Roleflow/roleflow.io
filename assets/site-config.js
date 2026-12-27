@@ -9,3 +9,13 @@ var SOCIAL_LINKS = {
   tiktok: "https://www.tiktok.com/@roleflow.io",
   youtube: "https://www.youtube.com/@roleflow"
 };
+
+/* Optional hosted payment links. Leave blank until Diego adds live URLs.
+   PLAN_PAYMENT_LINKS.starter  → $397/mo
+   PLAN_PAYMENT_LINKS.growth   → $497/mo
+   PLAN_PAYMENT_LINKS.county   → $797/mo */
+var PLAN_PAYMENT_LINKS = {
+  starter: "",
+  growth: "",
+  county: ""
+};
