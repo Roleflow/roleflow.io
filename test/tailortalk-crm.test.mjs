@@ -264,7 +264,8 @@ const migrationNames = [
   "20261111120000_business_testers.sql",
   "20261111180000_join_link_least_privilege.sql",
   "20261111200000_signup_without_access_code.sql",
-  "20261112130000_signup_invite_only.sql"
+  "20261112130000_signup_invite_only.sql",
+  "20261227120000_realtor_lo_module.sql"
 ];
 assert.deepEqual(
   migrationNames,

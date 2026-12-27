@@ -1,7 +1,9 @@
 import { explicitAcquisition } from "../auth/landing.js";
 import { getSupabase, isConfigured, logout } from "../auth/supabase.js";
 import { toast } from "../auth/ui.js";
-import { NAV_GROUPS, canonicalTab, navLabel, readLanguage, writeLanguage } from "./client-nav.mjs";
+import { NAV_GROUPS, navLabel, readLanguage, writeLanguage } from "./client-nav.mjs";
+import { billingAccess, canonicalTab as canonicalModuleTab, defaultTabForModule, isRealtorModule, navGroupsForModule } from "./product-module.mjs";
+import { renderRealtorBanner, renderRealtorBilling, renderRealtorPage } from "./realtor-pages.js";
 import { delayError } from "./studio-ops-model.js";
 import { practiceDelaySeconds } from "./setter-delay.js";
 import { switchesText } from "./dashboard-switches.js";
@@ -92,6 +94,11 @@ const state = {
   team: null,
   businesses: [],
   businessId: "",
+  productModule: "core",
+  realtorBilling: null,
+  realtorOnboarding: null,
+  realtorBanner: "",
+  realtorAccess: true,
   settings: null,
   workforce: [],
   targets: [],
@@ -369,7 +376,7 @@ async function boot() {
   }
   const adminRes = await state.supabase.from("admins").select("user_id").eq("user_id", state.user.id).maybeSingle();
   state.isAdmin = Boolean(adminRes.data);
-  let listed = await state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id").order("created_at", { ascending: true });
+  let listed = await listWorkspaces();
   if (listed.error && missing(listed.error)) {
     showMessage("Pipeline is not ready", "Apply the acquisition migrations, then refresh.");
     return;
@@ -381,13 +388,18 @@ async function boot() {
   const testerRes = await state.supabase.rpc("acq_my_tester_businesses");
   const testerRows = testerRes.error ? [] : testerRes.data || [];
   const visible = mergeTesterBusinesses(listed.data || [], testerRows);
+  const realtorSignup = state.user.user_metadata && state.user.user_metadata.signup_product === "realtor_lo";
+  if (shouldOpenOwnWorkspace(visible, state.user.id) && realtorSignup) {
+    location.replace("/signup/realtor/");
+    return;
+  }
   if (shouldOpenOwnWorkspace(visible, state.user.id)) {
     const opened = await state.supabase.rpc("acq_open_workspace", { p_name: "Acquisition" });
     if (opened.error) {
       showMessage("Could not open a workspace", opened.error.message);
       return;
     }
-    listed = await state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id").order("created_at", { ascending: true });
+    listed = await listWorkspaces();
   }
   state.businesses = mergeTesterBusinesses(listed.data || [], testerRows).map((row) => ({ ...row, agent_name: row.name || "Acquisition" }));
   if (!state.businesses.length) {
@@ -398,7 +410,7 @@ async function boot() {
   const requested = new URLSearchParams(location.search).get("business");
   let initial = findBusiness(state.businesses, requested);
   if (requested && !initial && /^[0-9a-f-]{36}$/i.test(requested)) {
-    const again = await state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id").or("id.eq." + requested + ",engine_business_id.eq." + requested).maybeSingle();
+    const again = await lookupWorkspace(requested);
     if (again.data && again.data.id) {
       state.businesses = state.businesses.concat([{ ...again.data, agent_name: again.data.name || "Acquisition" }]);
       fillPicker();
@@ -459,6 +471,8 @@ async function bootBusiness(id, options) {
   }
   try {
     const business = state.businesses.find((row) => row.id === id);
+    state.productModule = business && business.product_module === "realtor_lo" ? "realtor_lo" : "core";
+    await loadRealtorState(id);
     const members = state.user
       ? await state.supabase.from("acq_members").select("business_id, user_id, role, status, created_at, scopes").eq("business_id", id)
       : { data: [] };
@@ -955,6 +969,22 @@ function paint() {
     root.append(banner);
   }
   const ui = pageUi();
+  if (isRealtorModule(state.productModule)) {
+    const banner = renderRealtorBanner(ui);
+    if (banner) root.append(banner);
+    if (!state.realtorAccess && state.tab !== "billing") state.tab = "billing";
+    if (state.tab === "reels" || state.tab === "geo" || state.tab === "visibility") root.append(renderRealtorPage(ui, state.tab));
+    if (state.tab === "billing") root.append(renderRealtorBilling(ui));
+    app.append(root);
+    paintChrome(pageUi());
+    const fab = document.getElementById("assistant-open");
+    const assistant = document.getElementById("assistant-panel");
+    if (fab) fab.hidden = true;
+    if (assistant) assistant.hidden = true;
+    return;
+  }
+  const fab = document.getElementById("assistant-open");
+  if (fab) fab.hidden = false;
   if (state.tab === "dashboard") root.append(renderDashboardHome(ui));
   if (state.tab === "performance") {
     state.statsEmbedded = true;
@@ -5308,7 +5338,7 @@ function markTab() {
   mountNav(pageUi());
   paintProfile();
   const title = document.getElementById("page-title");
-  const item = NAV_GROUPS.flatMap((group) => group.items).find((row) => row.tab === state.tab);
+  const item = navGroupsForModule(state.productModule, NAV_GROUPS).flatMap((group) => group.items).find((row) => row.tab === state.tab);
   const label = state.tab === "onboarding"
     ? (language() === "es" ? "Configuración" : "Setup")
     : (item ? navLabel(item, language()) : "Dashboard");
@@ -5338,8 +5368,43 @@ function waitForBusiness() {
   return true;
 }
 
+function canonicalTab(tab) {
+  return canonicalModuleTab(tab, state.productModule);
+}
+
 function tabGroup(tab) {
   return canonicalTab(tab);
+}
+
+async function listWorkspaces() {
+  const withModule = await state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id, product_module").order("created_at", { ascending: true });
+  if (!withModule.error) return withModule;
+  return state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id").order("created_at", { ascending: true });
+}
+
+async function lookupWorkspace(requested) {
+  const withModule = await state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id, product_module").or("id.eq." + requested + ",engine_business_id.eq." + requested).maybeSingle();
+  if (!withModule.error) return withModule;
+  return state.supabase.from("acq_workspaces").select("id, name, owner_id, join_code, engine_business_id").or("id.eq." + requested + ",engine_business_id.eq." + requested).maybeSingle();
+}
+
+async function loadRealtorState(id) {
+  state.realtorBilling = null;
+  state.realtorOnboarding = null;
+  state.realtorBanner = "";
+  state.realtorAccess = true;
+  if (!isRealtorModule(state.productModule) || !state.supabase) return;
+  const billing = await state.supabase.from("acq_workspace_billing").select("*").eq("business_id", id).maybeSingle();
+  state.realtorBilling = billing.error ? null : billing.data;
+  const onboarding = await state.supabase.from("acq_realtor_onboarding").select("*").eq("business_id", id).maybeSingle();
+  state.realtorOnboarding = onboarding.error ? null : onboarding.data;
+  const access = billingAccess(state.realtorBilling);
+  state.realtorAccess = access.allowed;
+  state.realtorBanner = access.banner;
+  if (!location.hash || location.hash === "#dashboard") {
+    const next = defaultTabForModule(state.productModule);
+    history.replaceState(null, "", location.pathname + location.search + "#" + next);
+  }
 }
 
 function captureInstagramNotice() {

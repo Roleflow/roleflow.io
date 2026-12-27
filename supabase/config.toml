@@ -455,6 +455,15 @@ verify_jwt = true
 [functions.outreach-usage]
 verify_jwt = false
 
+# realtor-checkout serves a public status read. Checkout, portal, and plan
+# switches check the user JWT themselves.
+[functions.realtor-checkout]
+verify_jwt = false
+
+# realtor-billing checks the Stripe signature itself. Stripe cannot send a user JWT.
+[functions.realtor-billing]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327
