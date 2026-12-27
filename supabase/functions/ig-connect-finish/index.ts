@@ -77,9 +77,12 @@ async function finish(body: { state?: string; account_id?: string; accountId?: s
 
 // The connect itself stays done even when this step fails; the failure is flagged.
 async function listenToAccount(admin, apiKey: string, businessId: string, accountId: string) {
+  const saved = await admin.from("ig_gateway_accounts").select("profile_id").eq("business_id", businessId).maybeSingle();
+  const profileId = saved && saved.data && saved.data.profile_id ? String(saved.data.profile_id) : "";
   const scoped = await ensureWebhookScope({
     apiKey,
     accountId,
+    profileId,
     functionUrl: inboundWebhookUrl(Deno.env.get("SUPABASE_URL") || "")
   });
   if (scoped.ok) return;

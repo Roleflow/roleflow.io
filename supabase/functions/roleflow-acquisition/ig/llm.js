@@ -68,6 +68,8 @@ export async function completeJson({ env, system, messages, fetchImpl, tools, ru
     error.code = "llm_unconfigured";
     throw error;
   }
+  const hasTools = Boolean(tools && tools.length);
+  const resolvedMaxTokens = maxTokens == null ? SETTER_MAX_TOKENS : maxTokens;
   const result = await completeChat({
     chain: steps.length ? steps : undefined,
     runtime: chosen,
@@ -76,13 +78,51 @@ export async function completeJson({ env, system, messages, fetchImpl, tools, ru
     messages,
     fetchImpl,
     tools,
-    json: !responseFormat && !(tools && tools.length),
+    json: !responseFormat && !hasTools,
     responseFormat,
-    maxTokens: maxTokens == null ? SETTER_MAX_TOKENS : maxTokens,
+    maxTokens: resolvedMaxTokens,
     temperature,
     onError
   });
-  return foldBookingCall(result.text || "", result.toolCalls || []);
+  const folded = foldBookingCall(result.text || "", result.toolCalls || []);
+  // Some models (notably Gemini 3 Flash) answer with a bare book_call functionCall
+  // and no text when tools are enabled. Without a retry in strict JSON mode,
+  // foldBookingCall produces {"booking_action":...} with empty bubbles and the
+  // webhook silently drops the reply as status="done".
+  if (hasTools && result.toolCalls && result.toolCalls.length && !hasReplyContent(folded)) {
+    const winner = steps.find((step) => step.provider === result.provider && (!result.model || step.model === result.model))
+      || (fallback && fallback.provider === result.provider ? fallback : chosen);
+    const retry = await completeChat({
+      runtime: winner,
+      fallback: null,
+      system,
+      messages,
+      fetchImpl,
+      tools: [],
+      json: !responseFormat,
+      responseFormat,
+      maxTokens: resolvedMaxTokens,
+      temperature,
+      onError
+    });
+    return foldBookingCall(retry.text || "", retry.toolCalls || []);
+  }
+  return folded;
+}
+
+function hasReplyContent(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return false;
+  const start = raw.indexOf("{");
+  const end = raw.lastIndexOf("}");
+  if (start === -1 || end <= start) return false;
+  let data;
+  try { data = JSON.parse(raw.slice(start, end + 1)); } catch (_error) { return false; }
+  if (!data || typeof data !== "object") return false;
+  if (data.no_response === true || String(data.reply || "").trim() === "no_response") return true;
+  if (Array.isArray(data.bubbles) && data.bubbles.some((b) => String(b || "").trim())) return true;
+  if (String(data.reply || data.reply_text || "").trim()) return true;
+  return false;
 }
 
 function foldBookingCall(text, toolCalls) {

@@ -15,6 +15,7 @@ import {
   inboundStoreBody,
   interpretSend,
   outboxWriteStatus,
+  normalizeEvent,
   planGatewayReply,
   planPayload,
   readWebhookHeaders,
@@ -31,9 +32,10 @@ import { agentEnabled, stampAgentEnabled, sendBlocked } from "../_shared/agent-c
 import { readDmGate } from "../_shared/dm-gate.js";
 import { loadMemory, memoryRule, ourRecentBubbles, repeatedBubble, retryRule } from "../_shared/reply-memory.js";
 import { markSeen, nextDueInMs, textLeadMs, pauseThenSend, waitBeforeTypingMs } from "../_shared/typing-plan.js";
-import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, officeOpen } from "../_shared/setter-gate.js";
+import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, lockOnOutbound, officeOpen, releaseAutomationLock } from "../_shared/setter-gate.js";
 import { classifierSystem, classifyComment, commentVoicePlan, madridDayStartIso, parseClassifier } from "../_shared/comment-voice.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceClipPayload } from "../_shared/prompt-tokens.js";
+import { crmProgress } from "../_shared/crm-sync.js";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json(405, { ok: false, error: "Use POST." });
@@ -95,7 +97,10 @@ Deno.serve(async (req) => {
           const stop = await admin.from("acq_settings").select("stop_on_human").eq("agent_id", account.businessId).maybeSingle();
           if (stop.error) throw new Error("settings lookup failed");
           if (handoverOnSent(stop.data && stop.data.stop_on_human) && stored.data.thread_id) {
-            await admin.from("ig_threads").update({ human_locked: true, updated_at: new Date().toISOString() }).eq("id", stored.data.thread_id).eq("business_id", account.businessId);
+            const own = await recentOwnTexts(admin, account.businessId, stored.data.thread_id);
+            if (lockOnOutbound({ stopOnHuman: true, sentVia: event.sentVia, text: event.text, ownTexts: own })) {
+              await admin.from("ig_threads").update({ human_locked: true, updated_at: new Date().toISOString() }).eq("id", stored.data.thread_id).eq("business_id", account.businessId);
+            }
           }
         }
         if (!queued) return;
@@ -123,10 +128,14 @@ Deno.serve(async (req) => {
     console.error("webhook_failed", safeWebhookError(error));
     return json(500, { ok: false, error: "Could not store the event." });
   }
-  if (result.body && result.body.queued && jobs.length) {
+  if (result.body && result.body.duplicate) {
+    try { await resumeStuck(admin, raw, jobs); } catch (_error) { /* the next delivery can plan it */ }
+  }
+  if (jobs.length) {
     const task = settle(admin, config.apiKey, jobs).catch(() => {});
     const edge = (globalThis as { EdgeRuntime?: { waitUntil?: (task: Promise<unknown>) => void } }).EdgeRuntime;
     if (edge && edge.waitUntil) edge.waitUntil(task);
+    else await task;
   }
   return json(result.status, result.body);
 });
@@ -143,6 +152,32 @@ async function connectedSenderOk(admin, businessId, threadId, username) {
   const out = await admin.from("ig_messages").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("thread_id", threadId).eq("direction", "out").gte("created_at", since);
   if (out.error) throw new Error("message count failed");
   return connectedSenderAllowed(true, out.count || 0);
+}
+
+// A delivery that was stored but whose reply was never planned (the background
+// task was killed, or the provider retried) is planned on the next delivery.
+async function resumeStuck(admin, raw: string, jobs) {
+  let payload: unknown;
+  try { payload = JSON.parse(raw); } catch (_error) { return; }
+  const event = normalizeEvent(payload, "");
+  if (!event.id || event.ignored || !event.accountId) return;
+  const account = await lookupAccount(admin, event.accountId);
+  if (!account) return;
+  const row = await admin.from("ig_outbox").select("id, thread_id, status, payload").eq("business_id", account.businessId).eq("idempotency_key", idempotencyKey(event.id)).maybeSingle();
+  if (row.error || !row.data || row.data.status !== "pending" || !row.data.payload || row.data.payload.needsPlan !== true || !row.data.thread_id) return;
+  jobs.push({ id: row.data.id, event, account, threadId: row.data.thread_id });
+}
+
+async function recentOwnTexts(admin, businessId, threadId) {
+  if (!threadId) return [];
+  const rows = await admin.from("ig_outbox").select("payload").eq("business_id", businessId).eq("thread_id", threadId).in("status", ["pending", "running", "done"]).order("run_at", { ascending: false }).limit(30);
+  if (rows.error || !rows.data) return [];
+  return rows.data.flatMap((item) => {
+    const payload = item.payload || {};
+    const texts = [payload.text];
+    if (payload.clip && payload.clip.label) texts.push(payload.clip.label);
+    return texts;
+  });
 }
 
 async function lookupAccount(admin, accountId) {
@@ -191,7 +226,7 @@ async function planJob(admin, job, apiKey) {
     await planCommentVoice(admin, job, current.data);
     return;
   }
-  const threadRes = await admin.from("ig_threads").select("state, human_locked, attributes, score, last_user_message_at").eq("id", job.threadId).eq("business_id", job.account.businessId).maybeSingle();
+  const threadRes = await admin.from("ig_threads").select("state, human_locked, human_locked_by, attributes, score, last_user_message_at").eq("id", job.threadId).eq("business_id", job.account.businessId).maybeSingle();
   const row = threadRes.data || {};
   const thread = {
     state: row.state || (job.event.kind === "comment" ? "comment_to_dm" : "qualification"),
@@ -200,8 +235,27 @@ async function planJob(admin, job, apiKey) {
     score: row.score || null,
     lastUserMessageAt: row.last_user_message_at || new Date().toISOString()
   };
+  if (thread.human_locked && job.threadId) {
+    const own = await recentOwnTexts(admin, job.account.businessId, job.threadId);
+    const outs = await admin.from("ig_messages").select("body").eq("business_id", job.account.businessId).eq("thread_id", job.threadId).eq("direction", "out").order("created_at", { ascending: false }).limit(20);
+    if (releaseAutomationLock({
+      humanLockedBy: row.human_locked_by,
+      state: thread.state,
+      outboundTexts: outs.error ? null : (outs.data || []).map((item) => item.body),
+      ownTexts: own
+    })) {
+      thread.human_locked = false;
+      await admin.from("ig_threads").update({ human_locked: false, updated_at: new Date().toISOString() }).eq("id", job.threadId).eq("business_id", job.account.businessId);
+    }
+  }
+  // Every model key the shared provider reads. Claude was missing here, so a
+  // business set to Claude always fell back to its second model.
   const env = {
     LLM_PROVIDER: Deno.env.get("LLM_PROVIDER") || "",
+    ANTHROPIC_API_KEY: Deno.env.get("ANTHROPIC_API_KEY") || "",
+    ANTHROPIC_MODEL: Deno.env.get("ANTHROPIC_MODEL") || "",
+    OPENROUTER_API_KEY: Deno.env.get("OPENROUTER_API_KEY") || "",
+    OPENROUTER_MODEL: Deno.env.get("OPENROUTER_MODEL") || "",
     XAI_API_KEY: Deno.env.get("XAI_API_KEY") || "",
     XAI_MODEL: Deno.env.get("XAI_MODEL") || "",
     OPENAI_API_KEY: Deno.env.get("OPENAI_API_KEY") || "",
@@ -339,15 +393,27 @@ async function planJob(admin, job, apiKey) {
     }).eq("id", job.id).eq("status", "pending");
     return;
   }
-  const patch: { state?: string; score?: string; attributes?: Record<string, string>; updated_at: string } = {
+  const spoken = resolveOutgoing(replyText(plan), { voices: plan.voiceCatalog || [], bookingLink: plan.bookingLink, staleLinks: plan.staleLinks || [] });
+  const text = spoken.text;
+  const sentBookingLink = Boolean(plan.bookingLink && text && text.includes(plan.bookingLink));
+  const nowIso = new Date().toISOString();
+  const threadProgress = crmProgress({
+    threadState: plan.state,
+    score: plan.score,
+    currentCrmState: "",
+    currentLeadStatus: thread.score || "",
+    sentBookingLink
+  });
+  const patch: { state?: string; score?: string; lead_status?: string; attributes?: Record<string, string>; updated_at: string } = {
     state: plan.state,
+    lead_status: threadProgress.lead_status,
     attributes: plan.attributes || {},
-    updated_at: new Date().toISOString()
+    updated_at: nowIso
   };
   if (plan.score) patch.score = plan.score;
   await admin.from("ig_threads").update(patch).eq("id", job.threadId).eq("business_id", job.account.businessId);
   if (job.event.senderId) {
-    const contact = await admin.from("acq_contacts").select("id, attributes, tags").eq("business_id", job.account.businessId).eq("external_id", job.event.senderId).maybeSingle();
+    const contact = await admin.from("acq_contacts").select("id, attributes, tags, crm_state, lead_status, is_converted").eq("business_id", job.account.businessId).eq("external_id", job.event.senderId).maybeSingle();
     const rules = await admin.from("acq_tag_rules").select("name, rule_text").eq("business_id", job.account.businessId);
     if (contact.data) {
       const next = leadPatch({
@@ -358,11 +424,28 @@ async function planJob(admin, job, apiKey) {
         inbound: job.event.text,
         rules: rules.data || []
       });
-      await admin.from("acq_contacts").update({ attributes: next.attributes, tags: next.tags, updated_at: new Date().toISOString() }).eq("id", contact.data.id).eq("business_id", job.account.businessId);
+      const progress = crmProgress({
+        threadState: plan.state,
+        score: plan.score,
+        currentCrmState: contact.data.crm_state,
+        currentLeadStatus: contact.data.lead_status,
+        sentBookingLink
+      });
+      const contactPatch: Record<string, unknown> = {
+        attributes: next.attributes,
+        tags: next.tags,
+        crm_state: progress.crm_state,
+        lead_status: progress.lead_status,
+        updated_at: nowIso
+      };
+      if (progress.is_converted && !contact.data.is_converted) {
+        contactPatch.is_converted = true;
+        contactPatch.converted_at = nowIso;
+      }
+      await admin.from("acq_contacts").update(contactPatch).eq("id", contact.data.id).eq("business_id", job.account.businessId);
+      // Stage history is written by the acq_contacts_stage_event trigger (acq_record_crm_stage) on crm_state changes.
     }
   }
-  const spoken = resolveOutgoing(replyText(plan), { voices: plan.voiceCatalog || [], bookingLink: plan.bookingLink, staleLinks: plan.staleLinks || [] });
-  const text = spoken.text;
   const tokenVoice = spoken.voices[0] && job.event.kind !== "comment" ? voiceClipPayload(spoken.voices[0]) : null;
   let chosen = tokenVoice || plan.clipChoice || null;
   if (chosen && !tokenVoice) {
