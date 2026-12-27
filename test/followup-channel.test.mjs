@@ -35,7 +35,7 @@ test("the outbox checks the gates in that order before the AI runs", () => {
 });
 
 test("text without a Meta token goes through the messaging account, gated again per bubble", () => {
-  assert.match(source, /if \(!token\) return deliverGateway\(db, businessId, thread, bubbles, kind\);/);
+  assert.match(source, /if \(!token\) return deliverGateway\(db, businessId, thread, bubbles, kind, replyOf\);/);
   const body = source.slice(source.indexOf("async function deliverGateway"), source.indexOf("async function postGraph"));
   assert.ok(body.indexOf("readDmGate") < body.indexOf("fetch("));
   assert.doesNotMatch(body, /HUMAN_AGENT|messageTag/);

@@ -23,6 +23,7 @@ import { seedSections, PROMPT_ROLES, SECTION_KEYS } from "./ig/prompt-seed.js";
 import { encryptToken, decryptToken } from "./ig/crypto.js";
 import { textBody, privateReplyBody, sendWithPresence, withPolicy, retryPlan, underRateLimit } from "./ig/send.js";
 import { textLeadMs } from "../_shared/typing-plan.js";
+import { bubbleGapMs, drawGaps, kickOutboxTick, partFields, partKey, plannedRunAts } from "../_shared/bubble-spacing.js";
 import { loadMemory, memoryRule, ourRecentBubbles, repeatedBubble, retryRule } from "../_shared/reply-memory.js";
 import { VOICE_FAILED_BODY, VOICE_PENDING_BODY, graphVoiceRefresh, inboundText, modelInbound, understandVoice, voiceBody, voiceFailureMessage, voiceOptions, voiceRule } from "../_shared/voice-transcribe.js";
 import { messagingDecision } from "./ig/policy.js";
@@ -395,7 +396,7 @@ async function runOutbox(db, row) {
   }
   if (step) {
     const voiceId = await sendStepVoice(db, businessId, thread, step);
-    const sentStep = await deliver(db, businessId, thread, settings, spoken, null, decision, row.kind, null, null);
+    const sentStep = await deliver(db, businessId, thread, settings, spoken, null, decision, row.kind, null, null, row.id);
     await markFollowup(db, row, sentStep.ok ? "sent" : "failed", sentStep.error || null, voiceId);
     return finish(sentStep.ok ? "done" : "failed", sentStep.error || null);
   }
@@ -422,7 +423,7 @@ async function runOutbox(db, row) {
     });
     if (audio.conversationId) await rememberVoice(db, businessId, audio.conversationId, routed.note, audio.ok ? "sent" : "failed");
   }
-  const sent = await deliver(db, businessId, thread, settings, spoken, tokenNote ? null : plan.voiceNoteSlot, decision, row.kind, row.payload?.comment_id, tokenNote);
+  const sent = await deliver(db, businessId, thread, settings, spoken, tokenNote ? null : plan.voiceNoteSlot, decision, row.kind, row.payload?.comment_id, tokenNote, row.id);
   return finish(sent.ok ? "done" : "failed", sent.error || null);
 }
 
@@ -501,7 +502,7 @@ async function sendStepText(db, row, thread, settings, step, finish) {
     return finish("done");
   }
   const voiceId = await sendStepVoice(db, businessId, thread, step);
-  const sent = await deliver(db, businessId, thread, settings, bubbles, null, decision, row.kind, null, null);
+  const sent = await deliver(db, businessId, thread, settings, bubbles, null, decision, row.kind, null, null, row.id);
   await markFollowup(db, row, sent.ok ? "sent" : "failed", sent.error || null, voiceId);
   return finish(sent.ok ? "done" : "failed", sent.error || null);
 }
@@ -644,11 +645,11 @@ async function loadCommentGuide(db, businessId, catalog) {
   });
 }
 
-async function deliver(db, businessId, thread, settings, bubbles, slot, decision, kind, commentId, voiceNote) {
+async function deliver(db, businessId, thread, settings, bubbles, slot, decision, kind, commentId, voiceNote, replyOf) {
   const gate = await readDmGate(db, businessId);
   if (!gate.open) return { ok: false, error: gate.reason };
   const token = await readIgToken(db, businessId);
-  if (!token) return deliverGateway(db, businessId, thread, bubbles, kind);
+  if (!token) return deliverGateway(db, businessId, thread, bubbles, kind, replyOf);
   const texts = (bubbles || []).filter(Boolean);
   let voiceAttached = false;
   const allowVoice = kind !== "comment_private" && kind !== "comment_voice" && await voiceSendingOn(db, businessId);
@@ -681,7 +682,9 @@ async function deliver(db, businessId, thread, settings, bubbles, slot, decision
   }
   const chunks = texts.length ? texts : [];
   for (let index = 0; index < chunks.length; index += 1) {
-    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+    // 10 to 20 s between messages (fresh draw per gap). postGraph shows typing
+    // for the last part of it, so only the rest is waited here.
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, Math.max(0, bubbleGapMs(Math.random) - textLeadMs(chunks[index]))));
     const text = chunks[index];
     const body = kind === "comment_private" && commentId
       ? privateReplyBody({ commentId, text })
@@ -737,13 +740,21 @@ async function sendChannel(db, businessId, thread) {
   return pickChannel({ metaToken: false, gatewayReady: target.ok });
 }
 
-async function deliverGateway(db, businessId, thread, bubbles, kind) {
+// The first message goes out here. When a reply has more messages and an outbox
+// row to hang them on, the rest are queued as their own rows 10 to 20 s apart and
+// sent by the outbox sender (no long wait inside this tick, nothing cut off).
+async function deliverGateway(db, businessId, thread, bubbles, kind, replyOf) {
   if (kind === "comment_private" || kind === "comment_voice") return { ok: false, error: "Instagram is not connected." };
   const target = await gatewayTarget(db, businessId, thread);
   if (!target.ok) return { ok: false, error: target.error };
   const texts = (bubbles || []).filter(Boolean);
+  const queueRest = Boolean(replyOf) && texts.length > 1;
   for (let index = 0; index < texts.length; index += 1) {
-    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+    if (index > 0 && queueRest) {
+      const queued = await queueReplyParts(db, businessId, thread, kind, replyOf, target, texts);
+      return queued.ok ? { ok: true } : queued;
+    }
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, bubbleGapMs(Math.random)));
     const gate = await readDmGate(db, businessId);
     if (!gate.open) return { ok: false, error: gate.reason };
     const text = texts[index];
@@ -774,6 +785,39 @@ async function deliverGateway(db, businessId, thread, bubbles, kind) {
     });
     await db.from("ig_send_log").insert({ business_id: businessId });
   }
+  return { ok: true };
+}
+
+// Messages 2..n of a reply, as official outbox rows: the same idempotency keys
+// and spacing fields the live DM path uses, so dedupe, the on/off switches and the
+// 10 to 20 s gaps are checked again right before each one is sent.
+async function queueReplyParts(db, businessId, thread, kind, replyOf, target, texts) {
+  const firstSentAt = Date.now();
+  const gaps = drawGaps(texts.length, Math.random);
+  const runAts = plannedRunAts(firstSentAt, texts, gaps);
+  for (let index = 1; index < texts.length; index += 1) {
+    const inserted = await db.from("ig_outbox").insert({
+      business_id: businessId,
+      thread_id: thread.id,
+      kind: kind === "recovery" ? "recovery" : "reply",
+      transport: "official",
+      payload: {
+        text: texts[index],
+        accountId: target.accountId,
+        conversationId: target.conversationId,
+        conversationRowId: target.conversationRowId,
+        eventKind: "message",
+        ...partFields(replyOf, index, texts.length, gaps[index], index === 1 ? firstSentAt : NaN)
+      },
+      run_at: new Date(runAts[index - 1]).toISOString(),
+      status: "pending",
+      idempotency_key: partKey(replyOf, index)
+    });
+    if (inserted.error && !/duplicate|unique/i.test(String(inserted.error.message || ""))) {
+      return { ok: false, error: "The rest of the reply was not queued." };
+    }
+  }
+  await kickOutboxTick(db, fetch);
   return { ok: true };
 }
 
