@@ -457,6 +457,7 @@ export function planPayload(event, conversationRowId) {
     needsPlan: true,
     inbound: String((event && event.text) || "").slice(0, 4000)
   };
+  if (event && event.externalId) payload.inboundMid = String(event.externalId).slice(0, 200);
   if (event && event.voice) payload.voice = event.voice;
   return payload;
 }

@@ -12,6 +12,7 @@ import { postOfficial } from "../_shared/official-outbox.js";
 import { sentMessage } from "../_shared/clip-send.js";
 import { readDmGate } from "../_shared/dm-gate.js";
 import { BUBBLE_RECHECK_MS, checkBubbleTurn, scheduleNextBubble, sentPayload } from "../_shared/bubble-spacing.js";
+import { blockSupersededReply, replySuperseded } from "../_shared/burst-reply.js";
 
 // Watch window after the first pass. Runs overlap the next minute's tick by a
 // couple of seconds so a due message never waits for a whole minute. Rows are
@@ -44,6 +45,10 @@ async function sendClaimed(admin, apiKey, rows) {
     const gate = await readDmGate(admin, row.business_id);
     if (!gate.open) {
       await admin.from("ig_outbox").update({ status: "blocked", last_error: gate.reason }).eq("id", row.id).eq("status", "running");
+      continue;
+    }
+    if (await replySuperseded(admin, row)) {
+      await blockSupersededReply(admin, row, "running");
       continue;
     }
     // A later message of a reply waits for the one before it and for its gap.
