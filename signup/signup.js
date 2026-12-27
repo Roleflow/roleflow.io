@@ -394,7 +394,7 @@ if (!isConfigured()) {
           }
           if (inviteToken || joinCode) return;
           const next = safeNext(params.get("next"));
-          if (next.includes("#outreacher")) {
+          if (next.includes("#dashboard") || next.includes("#setter") || next.includes("#settings")) {
             window.location.replace(next);
             return;
           }

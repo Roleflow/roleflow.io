@@ -1,4 +1,4 @@
-import { AGENT_KEYS, dashboardMetrics, previewReply, setterMayEnable } from "./agent-control.js";
+import { dashboardMetrics, previewReply, setterMayEnable } from "./agent-control.js";
 import { beginInstagramConnect, disconnectInstagram, scrubChannelCopy } from "./connect-instagram.js";
 import { CLAUDE_SONNET_MODEL, keyHint, maskedKey } from "./model-key.js";
 import { diffLines, PROMPT_MAX } from "./prompt-history.js";
@@ -6,7 +6,6 @@ import { BOOKING_TOKEN, TRIAL_SCENARIOS, voiceCatalog, voiceToken } from "./prom
 import { renderRoleflowCalendar } from "./calendar-page.js";
 import { sectionText } from "./section-copy.js";
 import { renderSetterDesk } from "./setter-workspace.js";
-import { renderAutoDm } from "./auto-dm-page.js";
 import { renderDashboardSwitches } from "./dashboard-switches.js";
 
 const COPY = {
@@ -21,8 +20,6 @@ const COPY = {
     grokTitle: "Sign in to your Grok Bot",
     grokMissing: "The Grok Bot sign-in URL is not configured yet. This button stays off until a real https address is set. Nothing here pretends to scan Instagram.",
     grokOpen: "Open Grok Bot",
-    warmer: "Lead Warmer watches new followers and recent likers, then runs the warm-up steps you approve in your own Grok Bot. Roleflow does not run that scan from this page.",
-    outreach: "Outreacher finds people who fit the offer and starts conversations from your own Grok Bot. Roleflow does not send those first messages from this page.",
     setter: "Agentic Setter replies in Instagram DMs through the Roleflow connection. The system prompt below is what the reply engine uses. Practice stays inside Roleflow and does not send a message.",
     follow: "Follow Up Boss sends the next message only when the rules below match: quiet time, stage, booking, and the cap. It stays off until you turn it on.",
     commentVoice: "Comment voice reads comments on your Instagram posts. When a comment matches a keyword or an intent you write, it queues one private reply. It stays off until you turn it on.",
@@ -111,8 +108,6 @@ const COPY = {
     grokTitle: "Entra en tu Grok Bot",
     grokMissing: "La URL de Grok Bot todavía no está configurada. El botón sigue apagado hasta que haya una dirección https real. Esta página no simula un escaneo de Instagram.",
     grokOpen: "Abrir Grok Bot",
-    warmer: "El calentador mira seguidores nuevos y likes recientes, y ejecuta el calentamiento en tu propio Grok Bot. Roleflow no hace ese escaneo desde aquí.",
-    outreach: "Prospección busca gente que encaja con la oferta y abre la conversación desde tu Grok Bot. Roleflow no envía esos primeros mensajes desde aquí.",
     setter: "El setter responde DMs de Instagram con la conexión de Roleflow. El prompt de abajo es el que usa el motor. La práctica se queda en Roleflow y no envía un mensaje.",
     follow: "Seguimiento escribe el siguiente mensaje solo cuando encajan estas reglas. Sigue apagado hasta que lo actives.",
     commentVoice: "Voz en comentarios lee los comentarios de tus publicaciones. Si un comentario encaja con una palabra o una intención, pone en cola una respuesta privada. Sigue apagado hasta que lo actives.",
@@ -210,8 +205,17 @@ export function renderDashboardHome(ui) {
   grid.append(metricCard(ui, "Leads", String(metrics.leads), "People stored for this business."));
   grid.append(metricCard(ui, "Chats", String(metrics.chats), "Threads Roleflow can open."));
   grid.append(metricCard(ui, "Booked", String(metrics.booked), "Calendar rows that are not cancelled."));
-  grid.append(metricCard(ui, "Agents live", String(metrics.liveAgents) + " / " + AGENT_KEYS.length, "Each agent stays off until you turn it on."));
+  const visibleAgents = ["setter", "comment_voice"];
+  const liveVisible = (ui.state.agentSwitches || []).filter((row) => row && row.enabled === true && visibleAgents.includes(row.agent_key)).length;
+  grid.append(metricCard(ui, "Agents live", String(liveVisible) + " / " + visibleAgents.length, "Each agent stays off until you turn it on."));
   wrap.append(grid);
+  const plan = ui.el("section", { class: "home-card", id: "plan-status" });
+  const es = ui.language && ui.language() === "es";
+  const workspaceOn = ui.state.settings && ui.state.settings.system_enabled;
+  plan.append(ui.el("h3", { text: "Plan" }));
+  plan.append(ui.el("p", { class: "metric-value sm", text: es ? "Suscripción Roleflow" : "Roleflow subscription" }));
+  plan.append(ui.el("p", { class: "metric-note", text: workspaceOn ? (es ? "El espacio de trabajo está activo." : "The workspace is on.") : (es ? "El espacio de trabajo está apagado." : "The workspace is off.") }));
+  wrap.append(plan);
   const banner = ui.el("div", { class: "info-banner", role: "status" });
   const on = ui.state.settings && ui.state.settings.system_enabled;
   banner.append(ui.el("p", { text: (on ? "The workspace is on." : "The workspace is off.") + " " + ui.instagramLine() }));
@@ -238,24 +242,6 @@ export function renderCalendar(ui) {
     recordForm = form;
   }
   return renderRoleflowCalendar(ui, { recordForm });
-}
-
-export function renderGrokAgent(ui, kind) {
-  if (kind === "outreacher") return renderAutoDm(ui);
-  const lang = ui.language ? ui.language() : "en";
-  const es = lang === "es";
-  const title = kind === "warmer" ? (es ? "Calentador" : "Lead Warmer") : (es ? "Prospección" : "Outreacher");
-  const body = es
-    ? "Este agente está en preparación. No se puede activar desde esta página."
-    : "This agent is in preparation. It cannot be turned on from this page.";
-  const wrap = ui.el("div", { class: "platform-home" });
-  wrap.append(ui.pageHeader(ui, title, body, kind, kind === "warmer" ? "users" : "send"));
-  const card = ui.el("section", { class: "agent coming-card", role: "status" });
-  card.append(ui.el("p", { class: "soon-badge", text: es ? "Próximamente" : "Coming soon" }));
-  card.append(ui.el("h3", { text: es ? "Próximamente" : "Coming soon" }));
-  card.append(ui.el("p", { text: body }));
-  wrap.append(card);
-  return wrap;
 }
 
 export function renderSetter(ui) {
@@ -292,7 +278,7 @@ function promptEditor(ui) {
     if (picker.value) insertToken(area, picker.value);
   });
   prompt.append(bookingRow, ui.el("div", { class: "filters" }, [picker, insert]));
-  prompt.append(ui.el("p", { class: "mute", text: "Voice notes come from Voice Gen. The token plays that note when the setter replies. The booking token becomes this business's link." }));
+  prompt.append(ui.el("p", { class: "mute", text: "A saved voice note token plays that recording when the setter replies. The booking token becomes this business's link." }));
   prompt.append(area);
   prompt.append(versionDiff(ui, area));
   return prompt;

@@ -4,8 +4,8 @@
 
 import { scrubChannelCopy } from "./connect-instagram.js";
 
-export const DASHBOARD_AGENTS = ["setter", "followup", "comment_voice", "warmer", "outreacher"];
-export const SOON_AGENTS = ["warmer", "outreacher"];
+export const DASHBOARD_AGENTS = ["setter", "comment_voice"];
+export const SOON_AGENTS = [];
 export const LLM_ERROR_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const KEY_PROBLEM = /api key|incorrect.*key|invalid.*key|key.*(rejected|invalid|revoked)|unauthori[sz]ed|\b401\b|\b403\b|authentication/i;
@@ -23,10 +23,7 @@ const COPY = {
     sendingStopped: "Sending was stopped by Roleflow. Contact support to restart it.",
     agents: {
       setter: ["Setter", "Replies to Instagram DMs."],
-      followup: ["Follow-ups", "Sends the next message when your follow-up rules match."],
-      comment_voice: ["Comment voice", "Sends one private reply to comments that match your rules."],
-      warmer: ["Lead Warmer", "Warms new followers and recent likers."],
-      outreacher: ["Outreacher", "Starts first conversations with good-fit people."]
+      comment_voice: ["Comment voice", "Sends one private reply to comments that match your rules."]
     },
     soon: "Soon",
     needsSending: "Sending is off, so nothing goes out.",
@@ -50,10 +47,7 @@ const COPY = {
     sendingStopped: "Roleflow detuvo el envío. Contacta con soporte para reactivarlo.",
     agents: {
       setter: ["Setter", "Responde los DMs de Instagram."],
-      followup: ["Seguimientos", "Envía el siguiente mensaje cuando se cumplen tus reglas."],
-      comment_voice: ["Voz en comentarios", "Envía una respuesta privada a los comentarios que cumplen tus reglas."],
-      warmer: ["Calentador", "Calienta a nuevos seguidores y a quienes dieron like."],
-      outreacher: ["Prospección", "Inicia conversaciones con personas afines."]
+      comment_voice: ["Voz en comentarios", "Envía una respuesta privada a los comentarios que cumplen tus reglas."]
     },
     soon: "Pronto",
     needsSending: "El envío está apagado, así que no sale nada.",

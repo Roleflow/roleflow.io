@@ -1,5 +1,7 @@
 # Voice notes
 
+The Voice Gen page is no longer in the panel. Old `#voice` links open Dashboard. Existing library rows and the send path stay in place so a setter prompt that already names a note can still attach it.
+
 A new recording is AAC in an M4A container, stored as `audio/mp4`, mono, about 64 kbps. The recorder prefers `audio/mp4` from MediaRecorder. Otherwise it encodes AAC-LC (`mp4a.40.2`) and muxes an M4A. The last fallback is 16 kHz mono WAV. The recorder stops at 60 seconds. A file over 4.5 MB or longer than 60 seconds is refused with an error. Instagram's send-message docs list audio formats as aac, m4a, wav, and mp4, up to 25 MB: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/messaging-api
 
 ## Who gets which note

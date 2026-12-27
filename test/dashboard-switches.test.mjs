@@ -120,7 +120,7 @@ test("dashboard lists every agent switch plus sending", () => {
   const card = renderDashboardSwitches(ui, NOW);
   const switches = all(card, (node) => node.attrs && node.attrs.role === "switch");
   assert.deepEqual(switches.map((node) => node.attrs["data-switch"]), ["sending"].concat(DASHBOARD_AGENTS));
-  assert.deepEqual(DASHBOARD_AGENTS, ["setter", "followup", "comment_voice", "warmer", "outreacher"]);
+  assert.deepEqual(DASHBOARD_AGENTS, ["setter", "comment_voice"]);
   const setter = switches.find((node) => node.attrs["data-switch"] === "setter");
   assert.equal(setter.attrs["aria-checked"], "true");
   assert.match(words(card), /Replying to DMs:\s+On/);
@@ -131,11 +131,12 @@ test("switches write through setAgent and setSending", async () => {
   const card = renderDashboardSwitches(ui, NOW);
   const byKey = (key) => all(card, (node) => node.attrs && node.attrs["data-switch"] === key)[0];
   await byKey("setter").listeners.click();
-  await byKey("followup").listeners.click();
+  await byKey("comment_voice").listeners.click();
   await byKey("sending").listeners.click();
-  assert.deepEqual(ui.calls, [["setAgent", "setter", false], ["setAgent", "followup", true], ["setSending", false]]);
-  assert.equal(byKey("warmer").attrs.disabled, "");
-  assert.equal(byKey("warmer").listeners.click, undefined);
+  assert.deepEqual(ui.calls, [["setAgent", "setter", false], ["setAgent", "comment_voice", true], ["setSending", false]]);
+  assert.equal(byKey("followup"), undefined);
+  assert.equal(byKey("warmer"), undefined);
+  assert.equal(byKey("outreacher"), undefined);
 });
 
 test("viewers see state but cannot flip switches", () => {

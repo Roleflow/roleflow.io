@@ -39,6 +39,21 @@
       "statusCode": 301
     },
     {
+      "source": "/outreacher",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/outreacher/",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
+      "source": "/outreacher/index.html",
+      "destination": "/",
+      "statusCode": 301
+    },
+    {
       "source": "/pricing",
       "destination": "/",
       "statusCode": 301

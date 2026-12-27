@@ -731,7 +731,7 @@ export function renderValueContent(ui) {
     ui.el("h3", { text: sectionText(lang, "contentBanner") }),
     ui.el("p", { text: sectionText(lang, "contentBannerBody") })
   ]));
-  banner.append(ui.el("a", { class: "btn sm", href: "#voice" }, [lang === "es" ? "Abrir notas de voz" : "Open voice notes"]));
+  banner.append(ui.el("a", { class: "btn sm", href: "#setter" }, [lang === "es" ? "Abrir el setter" : "Open the setter"]));
   wrap.append(banner);
   const studio = box(ui);
   const place = studio.contentPlace || "all";
@@ -783,7 +783,6 @@ export function renderValueContent(ui) {
     wrap.append(form);
   }
   wrap.append(ownerClips(ui));
-  if (ui.voiceLibrary) wrap.append(ui.voiceLibrary());
   return wrap;
 }
 
