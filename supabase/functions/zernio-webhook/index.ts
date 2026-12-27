@@ -24,7 +24,7 @@ import {
   safeWebhookError,
   sendRequest,
   voiceRefreshRequest, fromConnectedAccount, connectedSenderAllowed, CONNECTED_SENDER_WINDOW_MS } from "../_shared/ig-gateway.js";
-import { VOICE_FAILED_BODY, inboundText, modelInbound, understandVoice, voiceBody, voiceFailureMessage, voiceMetadata, voiceOptions, voiceRule } from "../_shared/voice-transcribe.js";
+import { VOICE_FAILED_BODY, VOICE_PENDING_BODY, inboundText, modelInbound, understandVoice, voiceBody, voiceFailureMessage, voiceMetadata, voiceOptions, voiceRule } from "../_shared/voice-transcribe.js";
 import { adminClient, json, loadGatewayConfig } from "../_shared/gateway-http.js";
 import { shouldAutoReply } from "../_shared/inbox-send.js";
 import { bookingBehaviour, storedBookingLinks } from "../_shared/booking-plan.js";
@@ -33,6 +33,7 @@ import { readDmGate } from "../_shared/dm-gate.js";
 import { loadMemory, memoryRule, ourRecentBubbles, repeatedBubble, retryRule } from "../_shared/reply-memory.js";
 import { markSeen, nextDueInMs, pauseThenSend, waitBeforeTypingMs } from "../_shared/typing-plan.js";
 import { BUBBLE_GAP_MAX_MS, checkBubbleTurn, drawGaps, kickOutboxTick, partFields, partKey, plannedRunAts, scheduleNextBubble, sentPayload } from "../_shared/bubble-spacing.js";
+import { SUPERSEDED_REASON, blockSupersededReply, coalesceBurst, loadUnansweredBurst, replySuperseded, stampInboundMid, stillOwnsBurstTurn, supersedeThreadReplies, waitForBurstTurn } from "../_shared/burst-reply.js";
 import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, lockOnOutbound, officeOpen, releaseAutomationLock } from "../_shared/setter-gate.js";
 import { classifierSystem, classifyComment, commentVoicePlan, madridDayStartIso, parseClassifier } from "../_shared/comment-voice.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceClipPayload } from "../_shared/prompt-tokens.js";
@@ -123,6 +124,13 @@ Deno.serve(async (req) => {
           account,
           threadId: stored.data.thread_id
         });
+        if (event.kind === "message" && stored.data.thread_id) {
+          await supersedeThreadReplies(admin, {
+            businessId: account.businessId,
+            threadId: stored.data.thread_id,
+            keepId: queuedRow.data
+          });
+        }
       }
     });
   } catch (error) {
@@ -231,6 +239,17 @@ async function planJob(admin, job, apiKey) {
     await planCommentVoice(admin, job, current.data);
     return;
   }
+  if (job.event.kind === "message" && job.threadId) {
+    const turn = await waitForBurstTurn(admin, {
+      businessId: job.account.businessId,
+      threadId: job.threadId,
+      inboundMid: job.event.externalId || current.data.payload.inboundMid
+    });
+    if (turn.action === "supersede") {
+      await admin.from("ig_outbox").update({ status: "blocked", last_error: SUPERSEDED_REASON }).eq("id", job.id).eq("status", "pending");
+      return;
+    }
+  }
   const threadRes = await admin.from("ig_threads").select("state, human_locked, human_locked_by, attributes, score, last_user_message_at").eq("id", job.threadId).eq("business_id", job.account.businessId).maybeSingle();
   const row = threadRes.data || {};
   const thread = {
@@ -316,6 +335,16 @@ async function planJob(admin, job, apiKey) {
     heardVoice = { transcribed: true, language: heard.language };
     job.event = { ...job.event, text: inboundText(job.event.text, heard.text) };
   }
+  if (job.event.kind === "message" && job.threadId) {
+    await transcribeBurstVoices(admin, job, env, apiKey, current.data.payload.conversationRowId);
+    const burst = await loadUnansweredBurst(admin, job.account.businessId, job.threadId);
+    const coalesced = coalesceBurst(burst);
+    if (coalesced) job.event = { ...job.event, text: coalesced };
+    if (!await stillOwnsBurstTurn(admin, { businessId: job.account.businessId, threadId: job.threadId, inboundMid: job.event.externalId || current.data.payload.inboundMid })) {
+      await admin.from("ig_outbox").update({ status: "blocked", last_error: SUPERSEDED_REASON }).eq("id", job.id).eq("status", "pending");
+      return;
+    }
+  }
   const loaded = await loadSetterReply(admin, job.account.businessId, env);
   const runtime = loaded.chain[0];
   if (!runtime) {
@@ -398,6 +427,10 @@ async function planJob(admin, job, apiKey) {
     }).eq("id", job.id).eq("status", "pending");
     return;
   }
+  if (job.event.kind === "message" && job.threadId && !await stillOwnsBurstTurn(admin, { businessId: job.account.businessId, threadId: job.threadId, inboundMid: job.event.externalId || current.data.payload.inboundMid })) {
+    await admin.from("ig_outbox").update({ status: "blocked", last_error: SUPERSEDED_REASON }).eq("id", job.id).eq("status", "pending");
+    return;
+  }
   const spoken = resolveOutgoing(replyText(plan), { voices: plan.voiceCatalog || [], bookingLink: plan.bookingLink, staleLinks: plan.staleLinks || [] });
   const text = spoken.text;
   const sentBookingLink = Boolean(plan.bookingLink && text && text.includes(plan.bookingLink));
@@ -461,15 +494,25 @@ async function planJob(admin, job, apiKey) {
     }).select("id");
     if (recorded.error || !recorded.data || !recorded.data.length) chosen = null;
   }
+  const inboundMid = job.event.externalId || current.data.payload.inboundMid;
+  if (job.event.kind === "message" && job.threadId) {
+    const live = await admin.from("ig_outbox").select("status").eq("id", job.id).maybeSingle();
+    if (!live.data || live.data.status !== "pending") return;
+    if (!await stillOwnsBurstTurn(admin, { businessId: job.account.businessId, threadId: job.threadId, inboundMid })) {
+      await admin.from("ig_outbox").update({ status: "blocked", last_error: SUPERSEDED_REASON }).eq("id", job.id).eq("status", "pending");
+      await supersedeThreadReplies(admin, { businessId: job.account.businessId, threadId: job.threadId, keepId: null });
+      return;
+    }
+  }
   if (!text && !chosen) {
-    await admin.from("ig_outbox").update({ status: "done", last_error: null, payload: enqueueBody(job.event, "", current.data.payload.conversationRowId) }).eq("id", job.id).eq("status", "pending");
+    await admin.from("ig_outbox").update({ status: "done", last_error: null, payload: stampInboundMid(enqueueBody(job.event, "", current.data.payload.conversationRowId), inboundMid) }).eq("id", job.id).eq("status", "pending");
     return;
   }
   const wait = delaySeconds(prefs.reply_delay_seconds, prefs.reply_delay_max_seconds, Math.random);
   const splitLookup = await admin.from("acq_settings").select("reply_split_words").eq("agent_id", job.account.businessId).maybeSingle();
   const splitWords = splitLookup.error || !splitLookup.data || splitLookup.data.reply_split_words == null ? 15 : Number(splitLookup.data.reply_split_words);
   const parts = splitReply(text, splitWords);
-  const payload = enqueueBody({ ...job.event, text: parts[0] || text }, parts[0] || text, current.data.payload.conversationRowId);
+  const payload = stampInboundMid(enqueueBody({ ...job.event, text: parts[0] || text }, parts[0] || text, current.data.payload.conversationRowId), inboundMid);
   // Each later message lands 10 to 20 s (a fresh random draw) after the one
   // before it. These times are estimates; each send moves the next one to land
   // exactly its gap after the real send.
@@ -482,7 +525,7 @@ async function planJob(admin, job, apiKey) {
       thread_id: job.threadId,
       kind: current.data.kind || "reply",
       transport: "official",
-      payload: { ...enqueueBody(job.event, parts[index], current.data.payload.conversationRowId), ...partFields(job.id, index, parts.length, gaps[index]) },
+      payload: { ...stampInboundMid(enqueueBody(job.event, parts[index], current.data.payload.conversationRowId), inboundMid), ...partFields(job.id, index, parts.length, gaps[index]) },
       run_at: new Date(runAts[index - 1]).toISOString(),
       status: "pending",
       idempotency_key: partKey(job.id, index)
@@ -502,10 +545,40 @@ async function planJob(admin, job, apiKey) {
   const beforeTyping = waitBeforeTypingMs(wait, payload.text);
   if (wait > 25) {
     await admin.from("ig_outbox").update({ payload, run_at: new Date(Date.now() + beforeTyping).toISOString() }).eq("id", job.id).eq("status", "pending");
+    if (job.event.kind === "message" && job.threadId && !await stillOwnsBurstTurn(admin, { businessId: job.account.businessId, threadId: job.threadId, inboundMid })) {
+      await supersedeThreadReplies(admin, { businessId: job.account.businessId, threadId: job.threadId, keepId: null });
+    }
     return;
   }
   if (beforeTyping > 0) await new Promise((resolve) => setTimeout(resolve, beforeTyping));
   await admin.from("ig_outbox").update({ payload }).eq("id", job.id).eq("status", "pending");
+  if (job.event.kind === "message" && job.threadId && !await stillOwnsBurstTurn(admin, { businessId: job.account.businessId, threadId: job.threadId, inboundMid })) {
+    await supersedeThreadReplies(admin, { businessId: job.account.businessId, threadId: job.threadId, keepId: null });
+  }
+}
+
+// Earlier burst messages may still be the "Voice note" placeholder if their own
+// turn was superseded before transcription. Transcribe those before coalescing.
+async function transcribeBurstVoices(admin, job, env, apiKey, conversationRowId) {
+  const burst = await loadUnansweredBurst(admin, job.account.businessId, job.threadId);
+  const pending = burst.filter((row) => String(row.body || "").trim() === VOICE_PENDING_BODY);
+  if (!pending.length) return;
+  const queued = await admin.from("ig_outbox").select("id, payload").eq("business_id", job.account.businessId).eq("thread_id", job.threadId).order("created_at", { ascending: false }).limit(30);
+  const voices = new Map();
+  for (const row of queued.data || []) {
+    const payload = row.payload || {};
+    const mid = String(payload.inboundMid || "");
+    if (mid && payload.voice) voices.set(mid, payload.voice);
+  }
+  for (const message of pending) {
+    const mid = String(message.meta_mid || "");
+    if (!mid || mid === String(job.event.externalId || "")) continue;
+    const voice = voices.get(mid);
+    if (!voice) continue;
+    const heard = await understandVoice(voice, env, await voiceOptions(admin, job.account.businessId, { refresh: voiceRefreshRequest({ ...job.event, voice, externalId: mid }, apiKey) }));
+    if (!heard.ok) continue;
+    await recordVoiceTranscript(admin, { ...job, event: { ...job.event, text: message.body, externalId: mid } }, conversationRowId, heard);
+  }
 }
 
 // The transcript replaces the "Voice note" placeholder on the stored inbound rows.
@@ -544,7 +617,7 @@ async function promptSections(admin, businessId, role) {
 
 async function sendPending(admin, apiKey, businessId) {
   if (!apiKey) return;
-  const pending = await admin.from("ig_outbox").select("id, business_id, thread_id, kind, payload, attempts, status").eq("business_id", businessId).eq("transport", "official").eq("status", "pending").lte("run_at", new Date().toISOString()).order("run_at", { ascending: true }).limit(5);
+  const pending = await admin.from("ig_outbox").select("id, business_id, thread_id, kind, payload, attempts, status, created_at").eq("business_id", businessId).eq("transport", "official").eq("status", "pending").lte("run_at", new Date().toISOString()).order("run_at", { ascending: true }).limit(5);
   for (const row of pending.data || []) {
     if (!row.payload || row.payload.needsPlan) continue;
     if (!String(row.payload.text || "").trim() && !(row.payload.clip && row.payload.clip.path)) continue;
@@ -556,6 +629,10 @@ async function sendOne(admin, apiKey, row) {
   const gate = await readDmGate(admin, row.business_id);
   if (!gate.open) {
     await admin.from("ig_outbox").update({ status: "blocked", last_error: gate.reason }).eq("id", row.id).eq("status", "pending");
+    return;
+  }
+  if (await replySuperseded(admin, row)) {
+    await blockSupersededReply(admin, row, "pending");
     return;
   }
   // A later message of a reply waits for the one before it and for its gap.
