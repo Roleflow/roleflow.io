@@ -569,7 +569,7 @@ assert.match(read("account/realtor-onboarding/app.js"), /resolveSession/);
 assert.match(read("supabase/functions/realtor-checkout/index.ts"), /action === "portal"/);
 assert.match(read("supabase/functions/realtor-checkout/index.ts"), /action === "switch"/);
 assert.match(read("supabase/functions/realtor-billing/index.ts"), /STRIPE_WEBHOOK_SECRET/);
-assert.match(read("supabase/migrations/20261228200000_realtor_billing_event_release.sql"), /realtor_release_stripe_event/);
+assert.match(read("supabase/migrations/20261228220000_realtor_billing_event_release.sql"), /realtor_release_stripe_event/);
 assert.match(read("signup/signup.js"), /signupAllowed/);
 assert.match(read("signup/entry.js"), /export function signupAllowed/);
 assert.match(read("supabase/migrations/20261112130000_signup_invite_only.sql"), /Sign-up is by invitation/);

@@ -74,7 +74,7 @@ Also set these function secrets:
 
 Add `https://www.roleflow.io/account/realtor-onboarding/` to the Supabase Auth redirect allow list so the magic link can land on onboarding.
 
-Apply `supabase/migrations/20261228200000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
+Apply `supabase/migrations/20261228220000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
 
 `/pricing/?checkout=success` only confirms that Stripe redirected back. The workspace is created by the webhook, not by that page.
 
