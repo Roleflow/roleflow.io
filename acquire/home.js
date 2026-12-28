@@ -1,4 +1,5 @@
 import { navLabel, NAV_GROUPS } from "./client-nav.mjs";
+import { navGroupsForModule } from "./product-module.mjs";
 import { navGroupsFor } from "./team-access.js";
 import { sectionText } from "./section-copy.js";
 import { renderOffice } from "./office.js";
@@ -63,7 +64,7 @@ export function mountNav(ui) {
   const closed = new Set(readCollapsedGroups(groupStorage()));
   const language = ui.language ? ui.language() : "en";
   slide.replaceChildren();
-  navGroupsFor(NAV_GROUPS, ui.state.testerMode === true).forEach((group) => {
+  navGroupsFor(navGroupsForModule(ui.state.productModule, NAV_GROUPS), ui.state.testerMode === true).forEach((group) => {
     const shut = closed.has(group.id);
     const block = ui.el("div", { class: shut ? "nav-group is-collapsed" : "nav-group" });
     const items = ui.el("div", { class: "nav-group-items", id: "nav-group-" + group.id });

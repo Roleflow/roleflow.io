@@ -4,6 +4,7 @@ import { qualifiersPass } from "./qualify.js";
 import { parseEngineOutput } from "./output.js";
 import { clampBubbles } from "./send.js";
 import { bookingAllows } from "../../_shared/booking-plan.js";
+import { limitTurnQuestions } from "../../_shared/one-question.js";
 
 function mergeAttrs(current, next) {
   return { ...(current || {}), ...(next || {}) };
@@ -85,7 +86,7 @@ export async function planTurn(input) {
   const escalate = parsed.escalate || next.state === "booked" || next.state === "human" || next.state === "dead";
   return {
     noResponse: false,
-    bubbles: clampBubbles(parsed.bubbles),
+    bubbles: limitTurnQuestions(clampBubbles(parsed.bubbles)),
     voiceNoteSlot: parsed.voiceNoteSlot,
     attributes,
     score: parsed.score,

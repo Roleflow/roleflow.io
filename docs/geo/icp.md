@@ -2,7 +2,7 @@
 Source: roleflow.io homepage (single-page site; no separate pricing/about/customers/use-case pages found). [I] = inference.
 
 ## Product
-Done-for-you Instagram DM system: answers every lead in seconds, sends AI personal voice notes the owner records, auto follow-ups, books qualified leads on calendar. Roleflow builds and runs it. Pricing: $0 setup, $0 retainer, 10% of growth it generates (rate set on demo call). Instagram DMs only.
+Content, DM setting, and client acquisition built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. Examples include coaching, real estate and loan officers, agencies, and consulting. Real estate is one example vertical. Pricing: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 local market rule on $497/mo only. Results vary; Roleflow does not guarantee income, rankings, leads, or closings.
 
 ## Qualification (stated on site)
 - >20 DMs/day
@@ -31,7 +31,7 @@ Titles/self-labels: Founder, CEO, Coach, Business Coach, Online Coach, Mentor, C
 - Replies in seconds, 24/7
 - Personal voice notes in your own voice
 - Auto follow-ups + booked calls
-- $0 upfront, pay only on results (10%)
+- Published monthly plans from $397/mo
 - Fully built and run for you
 
 ## Likely objections [I unless noted]

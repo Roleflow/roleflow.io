@@ -6,7 +6,8 @@ import {
   ensureWebhookScope,
   inboundWebhookUrl,
   matchingHooks,
-  scopePatch
+  scopePatch,
+  withoutStaleIds
 } from "../supabase/functions/_shared/webhook-scope.js";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -33,10 +34,24 @@ function fakeApi(hooks, options) {
   let state = hooks.map((hook) => ({ ...hook }));
   const fetchImpl = async (url, init) => {
     calls.push({ url, method: init.method, body: init.body ? JSON.parse(init.body) : null });
-    if (init.method === "GET") return { ok: true, status: 200, json: async () => ({ webhooks: state }) };
+    if (init.method === "GET") {
+      const href = String(url);
+      if (href.includes("/accounts")) {
+        return { ok: true, status: 200, json: async () => ({ accounts: (opts.liveAccounts || []).map((id) => ({ _id: id })) }) };
+      }
+      if (href.includes("/profiles")) {
+        return { ok: true, status: 200, json: async () => ({ profiles: (opts.liveProfiles || []).map((id) => ({ _id: id })) }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ webhooks: state }) };
+    }
     if (opts.failPut) return { ok: false, status: 500, json: async () => ({}) };
     const body = JSON.parse(init.body);
-    if (!opts.ignorePut) state = state.map((hook) => hook._id === body.webhookId ? { ...hook, accountIds: body.accountIds } : hook);
+    if (opts.rejectStale && Array.isArray(body.accountIds) && body.accountIds.some((id) => !(opts.liveAccounts || []).includes(id) && id !== body.accountIds[body.accountIds.length - 1])) {
+      return { ok: false, status: 404, json: async () => ({ code: "account_not_found" }) };
+    }
+    if (!opts.ignorePut) {
+      state = state.map((hook) => hook._id === body.webhookId ? (opts.apply ? opts.apply(hook, body) : { ...hook, accountIds: body.accountIds }) : hook);
+    }
     return { ok: true, status: 200, json: async () => ({ success: true }) };
   };
   return { calls, fetchImpl, state: () => state };
@@ -66,6 +81,33 @@ assert.equal((await ensureWebhookScope({ apiKey: "", accountId: "a", functionUrl
 const profiled = await ensureWebhookScope({ apiKey: "k", accountId: "a", functionUrl: fn, fetchImpl: fakeApi([{ ...ours, profileIds: ["p1"] }]).fetchImpl });
 assert.equal(profiled.ok, false);
 assert.equal(profiled.reason, "profile_scoped");
+
+// The business's own profile is added, so a profile allowlist no longer drops it.
+const profiledOk = await ensureWebhookScope({
+  apiKey: "k",
+  accountId: "acc_roleflow",
+  profileId: "p2",
+  functionUrl: fn,
+  fetchImpl: fakeApi([{ ...ours, accountIds: ["acc_roleflow"], profileIds: ["p1"] }], {
+    apply(hook, body) {
+      return { ...hook, ...(body.accountIds ? { accountIds: body.accountIds } : {}), ...(body.profileIds ? { profileIds: body.profileIds } : {}) };
+    }
+  }).fetchImpl
+});
+assert.equal(profiledOk.ok, true);
+assert.equal(profiledOk.reason, "added");
+
+// A reconnect that replaced the old account id: the first update is rejected
+// because the stored id is gone, then the stale id is dropped and the new one sticks.
+assert.deepEqual(withoutStaleIds(["old_acc", "acc_vam"], ["acc_vam", "acc_roleflow"], "acc_new"), ["acc_vam", "acc_new"]);
+const replaced = fakeApi([{ ...ours, accountIds: ["old_acc"] }], {
+  rejectStale: true,
+  liveAccounts: ["acc_roleflow"]
+});
+const recovered = await ensureWebhookScope({ apiKey: "k", accountId: "acc_new", functionUrl: fn, fetchImpl: replaced.fetchImpl });
+assert.equal(recovered.ok, true);
+assert.equal(recovered.reason, "added");
+assert.deepEqual(replaced.state()[0].accountIds, ["acc_new"]);
 
 // The connect flow calls it after a successful save and flags failures without failing the connect.
 const finish = read("supabase/functions/ig-connect-finish/index.ts");
