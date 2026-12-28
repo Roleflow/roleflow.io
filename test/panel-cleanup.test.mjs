@@ -12,6 +12,8 @@ assert.deepEqual(tabs, [
   "dashboard",
   "performance",
   "assistant",
+  "geo",
+  "visibility",
   "chats",
   "opportunities",
   "calendar",
@@ -50,7 +52,7 @@ assert.equal(canonicalTab("billing"), "settings");
 assert.equal(canonicalTab("unknown-tab"), "dashboard");
 assert.equal(canonicalTab(""), "dashboard");
 
-const surviving = ["dashboard", "performance", "assistant", "chats", "opportunities", "calendar", "sops", "setter", "settings"];
+const surviving = ["dashboard", "performance", "assistant", "geo", "visibility", "chats", "opportunities", "calendar", "sops", "setter", "settings"];
 surviving.forEach((tab) => assert.equal(canonicalTab(tab), tab, tab));
 
 assert.equal(exists("outreacher/index.html"), false);
@@ -75,6 +77,10 @@ assert.doesNotMatch(app, /renderOutreacher|renderCtaPage|renderFollowupsPage|ren
 assert.match(app, /state\.tab === "dashboard"/);
 assert.match(app, /state\.tab === "performance"/);
 assert.match(app, /state\.tab === "assistant"/);
+assert.match(app, /state\.tab === "geo"/);
+assert.match(app, /state\.tab === "visibility"/);
+assert.match(app, /renderGeoPagePanel/);
+assert.match(app, /renderAiVisibilityPanel/);
 assert.match(app, /state\.tab === "chats"/);
 assert.match(app, /state\.tab === "opportunities"/);
 assert.match(app, /state\.tab === "calendar"/);
