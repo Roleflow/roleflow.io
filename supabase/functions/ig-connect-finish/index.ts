@@ -7,6 +7,7 @@ import { clientSafeText } from "../_shared/client-safe.js";
 import { callbackFailure, verifyState } from "../_shared/ig-gateway.js";
 import { adminClient, cors, json, loadGatewayConfig } from "../_shared/gateway-http.js";
 import { SCOPE_EXCEPTION_COPY, SCOPE_EXCEPTION_KIND, ensureWebhookScope, inboundWebhookUrl } from "../_shared/webhook-scope.js";
+import { refreshEligibility } from "../_shared/realtor-reels-pipeline.js";
 
 const PANEL = "https://www.roleflow.io/account/acquisition/";
 
@@ -72,7 +73,22 @@ async function finish(body: { state?: string; account_id?: string; accountId?: s
     return { ok: false, error, businessId: checked.businessId };
   }
   await listenToAccount(admin, config.apiKey, checked.businessId, accountId);
+  await qualifyRealtorAccount(admin, config.apiKey, checked.businessId, accountId);
   return { ok: true, error: "", businessId: checked.businessId, username: String(saved.data.username || "") };
+}
+
+async function qualifyRealtorAccount(admin, apiKey: string, businessId: string, accountId: string) {
+  const workspace = await admin.from("acq_workspaces").select("product_module").eq("id", businessId).maybeSingle();
+  if (!workspace.data || workspace.data.product_module !== "realtor_lo") return;
+  try {
+    await refreshEligibility(admin, { businessId, accountId, apiKey, fetchImpl: fetch });
+  } catch (_error) {
+    await admin.rpc("realtor_reels_set_eligibility", {
+      p_business: businessId,
+      p_followers: null,
+      p_status: "followers_unknown"
+    });
+  }
 }
 
 // The connect itself stays done even when this step fails; the failure is flagged.

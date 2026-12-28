@@ -1,10 +1,6 @@
 import { billingBannerCopy } from "./product-module.mjs";
 
 const PAGE = {
-  reels: {
-    en: ["Reels", "Short videos for this market will live here. Nothing is published from this page yet."],
-    es: ["Reels", "Los videos cortos de este mercado vivirán aquí. Esta página todavía no publica nada."]
-  },
   geo: {
     en: ["GEO Page", "The local page for this market will live here. Copy is saved from onboarding."],
     es: ["Página GEO", "La página local de este mercado vivirá aquí. El texto sale del onboarding."]
@@ -15,9 +11,61 @@ const PAGE = {
   }
 };
 
+const REELS_COPY = {
+  en: {
+    title: "Reels",
+    body: "Automated bilingual Trial Reels for this market. One new Reel is prepared every 3 days after Instagram is connected and the account qualifies.",
+    market: "Market",
+    finish: "Finish onboarding",
+    connect: "Connect Instagram",
+    connected: "Instagram connected",
+    disconnected: "Instagram is not connected",
+    recheck: "Check eligibility again",
+    followers: "Followers",
+    competitors: "Top local competitors",
+    viral: "Mined viral Reels",
+    timeline: "Upcoming and published Reels",
+    pause: "Pause automation",
+    resume: "Resume automation",
+    skip: "Skip and regenerate",
+    keyword: "Comment keyword",
+    peak: "Peak local time",
+    empty_comp: "Competitor lookup starts after Instagram qualifies.",
+    empty_jobs: "The first Reel is queued after onboarding and a qualified Instagram connection.",
+    hook: "Hook",
+    insight: "Insight",
+    cta: "CTA"
+  },
+  es: {
+    title: "Reels",
+    body: "Reels de prueba bilingües para este mercado. Se prepara un Reel nuevo cada 3 días cuando Instagram está conectado y la cuenta califica.",
+    market: "Mercado",
+    finish: "Terminar onboarding",
+    connect: "Conectar Instagram",
+    connected: "Instagram conectado",
+    disconnected: "Instagram no está conectado",
+    recheck: "Revisar elegibilidad otra vez",
+    followers: "Seguidores",
+    competitors: "Competidores locales principales",
+    viral: "Reels virales encontrados",
+    timeline: "Reels próximos y publicados",
+    pause: "Pausar automatización",
+    resume: "Reanudar automatización",
+    skip: "Saltar y regenerar",
+    keyword: "Palabra del comentario",
+    peak: "Hora pico local",
+    empty_comp: "La búsqueda de competidores empieza cuando Instagram califica.",
+    empty_jobs: "El primer Reel se pone en cola después del onboarding y de una conexión de Instagram calificada.",
+    hook: "Gancho",
+    insight: "Dato",
+    cta: "Llamado"
+  }
+};
+
 export function renderRealtorPage(ui, tab) {
+  if (tab === "reels") return renderRealtorReels(ui);
   const language = (ui.state && ui.state.language) || "en";
-  const copy = (PAGE[tab] || PAGE.reels)[language === "es" ? "es" : "en"];
+  const copy = (PAGE[tab] || PAGE.geo)[language === "es" ? "es" : "en"];
   const wrap = ui.el("section", { class: "agent", id: "realtor-" + tab });
   wrap.append(ui.el("h2", { text: copy[0] }));
   wrap.append(ui.el("p", { text: copy[1] }));
@@ -29,6 +77,143 @@ export function renderRealtorPage(ui, tab) {
     wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [language === "es" ? "Terminar onboarding" : "Finish onboarding"]));
   }
   return wrap;
+}
+
+export function renderRealtorReels(ui) {
+  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const copy = REELS_COPY[language];
+  const wrap = ui.el("section", { class: "acq realtor-reels", id: "realtor-reels" });
+  wrap.append(ui.el("h2", { text: copy.title }));
+  wrap.append(ui.el("p", { text: copy.body }));
+  const onboarding = ui.state.realtorOnboarding;
+  if (onboarding && onboarding.market) {
+    wrap.append(ui.el("p", { class: "mute", text: copy.market + ": " + onboarding.market }));
+  }
+  if (!onboarding || !onboarding.completed_at) {
+    wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [copy.finish]));
+  }
+  wrap.append(eligibilityCard(ui, copy, language));
+  wrap.append(competitorCard(ui, copy));
+  wrap.append(timelineCard(ui, copy));
+  return wrap;
+}
+
+function eligibilityCard(ui, copy, language) {
+  const card = ui.el("article", { class: "agent", id: "realtor-eligibility" });
+  const gateway = ui.state.gatewayIg && ui.state.gatewayIg.status === "connected" ? ui.state.gatewayIg : null;
+  const legacy = ui.state.ig && ui.state.ig.status === "connected" ? ui.state.ig : null;
+  const ig = gateway || legacy;
+  const pipeline = ui.state.realtorPipeline || {};
+  card.append(ui.el("h3", { text: ig ? copy.connected : copy.disconnected }));
+  if (ig && ig.username) card.append(ui.el("p", { text: "@" + String(ig.username).replace(/^@/, "") }));
+  if (pipeline.followers_count != null) {
+    card.append(ui.el("p", { class: "mute", text: copy.followers + ": " + pipeline.followers_count }));
+  }
+  const notice = eligibilityText(pipeline.eligibility, language);
+  if (notice) card.append(ui.el("p", { class: "banner gold", role: "status", text: notice }));
+  if (ui.state.canEdit) {
+    const row = ui.el("div", { class: "filters" });
+    if (!ig) {
+      row.append(ui.button(copy.connect, () => connectInstagram(ui)));
+    } else {
+      row.append(ui.button(copy.recheck, () => reelAction(ui, { action: "recheck", language })));
+    }
+    row.append(ui.button(pipeline.automation_paused ? copy.resume : copy.pause, () => {
+      reelAction(ui, { action: pipeline.automation_paused ? "resume" : "pause" });
+    }));
+    card.append(row);
+  }
+  return card;
+}
+
+function competitorCard(ui, copy) {
+  const card = ui.el("article", { class: "agent", id: "realtor-competitors" });
+  card.append(ui.el("h3", { text: copy.competitors }));
+  const competitors = ui.state.realtorCompetitors || [];
+  if (!competitors.length) card.append(ui.el("p", { class: "mute", text: copy.empty_comp }));
+  competitors.forEach((row) => {
+    card.append(ui.el("p", { text: "#" + row.rank + " @" + row.handle + (row.display_name ? " · " + row.display_name : "") }));
+  });
+  card.append(ui.el("h3", { text: copy.viral }));
+  const viral = ui.state.realtorViral || [];
+  if (!viral.length) card.append(ui.el("p", { class: "mute", text: copy.empty_comp }));
+  viral.forEach((row) => {
+    const line = "@" + row.competitor_handle + " · " + (row.views || 0) + " views · " + (row.comments || 0) + "/" + (row.likes || 0);
+    card.append(ui.el("p", { text: line }));
+    if (row.hook) card.append(ui.el("p", { class: "mute", text: row.hook }));
+  });
+  return card;
+}
+
+function timelineCard(ui, copy) {
+  const card = ui.el("article", { class: "agent", id: "realtor-reel-timeline" });
+  card.append(ui.el("h3", { text: copy.timeline }));
+  const jobs = ui.state.realtorJobs || [];
+  if (!jobs.length) card.append(ui.el("p", { class: "mute", text: copy.empty_jobs }));
+  jobs.forEach((job) => {
+    const item = ui.el("article", { class: "voice-card" });
+    const script = job.script || {};
+    item.append(ui.el("strong", { text: (job.status || "") + (job.dm_keyword ? " · " + copy.keyword + " " + job.dm_keyword : "") }));
+    if (script.hook) item.append(ui.el("p", { text: copy.hook + ": " + script.hook }));
+    if (script.insight) item.append(ui.el("p", { text: copy.insight + ": " + script.insight }));
+    if (script.cta) item.append(ui.el("p", { text: copy.cta + ": " + script.cta }));
+    if (job.scheduled_local) item.append(ui.el("p", { class: "mute", text: copy.peak + ": " + job.scheduled_local + " " + (job.timezone || "") }));
+    if (job.render_url) {
+      const video = ui.el("video", { controls: true, src: job.render_url, playsinline: true });
+      video.style.width = "100%";
+      video.style.maxWidth = "280px";
+      item.append(video);
+    }
+    if (ui.state.canEdit && ["queued", "scripting", "rendering", "rendered", "scheduled", "failed", "paused"].includes(job.status)) {
+      item.append(ui.button(copy.skip, () => reelAction(ui, { action: "skip", job_id: job.id })));
+    }
+    card.append(item);
+  });
+  return card;
+}
+
+function eligibilityText(status, language) {
+  const es = language === "es";
+  if (status === "ineligible_under_200_followers") {
+    return es
+      ? "Las cuentas con menos de 200 seguidores no califican para Reels de prueba automáticos. Cuando llegues a 200, vuelve a revisar la elegibilidad."
+      : "Accounts under 200 followers do not qualify for automated Trial Reels. Once you reach 200, check eligibility again.";
+  }
+  if (status === "followers_unknown") {
+    return es
+      ? "Todavía no pudimos leer el número de seguidores. Vuelve a revisar la elegibilidad."
+      : "We could not read the follower count yet. Check eligibility again.";
+  }
+  if (status === "qualified") {
+    return es
+      ? "Esta cuenta tiene 200 o más seguidores y puede activar Reels de prueba."
+      : "This account has 200 or more followers and can run Trial Reels.";
+  }
+  return "";
+}
+
+async function connectInstagram(ui) {
+  const invoked = await ui.state.supabase.functions.invoke("ig-connect-start", {
+    body: { business_id: ui.state.businessId }
+  });
+  const authUrl = invoked.data && invoked.data.authUrl;
+  if (authUrl && String(authUrl).startsWith("https://")) {
+    location.assign(authUrl);
+    return;
+  }
+  ui.toast((invoked.data && invoked.data.error) || "Instagram didn't open. You can try again from the panel.", "bad");
+}
+
+async function reelAction(ui, body) {
+  const invoked = await ui.state.supabase.functions.invoke("realtor-reels", {
+    body: { business_id: ui.state.businessId, ...body }
+  });
+  if (!invoked.data || invoked.data.ok !== true) {
+    ui.toast((invoked.data && invoked.data.error) || "Could not update Reels.", "bad");
+    return;
+  }
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
 }
 
 export function renderRealtorBilling(ui) {

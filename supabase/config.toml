@@ -464,6 +464,14 @@ verify_jwt = false
 [functions.realtor-billing]
 verify_jwt = false
 
+# realtor-reels checks the signed-in editor. The browser sends the user JWT.
+[functions.realtor-reels]
+verify_jwt = true
+
+# realtor-reels-tick checks the acquisition cron secret. pg_cron cannot send a user JWT.
+[functions.realtor-reels-tick]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327
