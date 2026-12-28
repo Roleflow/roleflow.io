@@ -1,6 +1,9 @@
 {
   "rewrites": [
-    { "source": "/workers/:path*", "destination": "/404" }
+    { "source": "/workers/:path*", "destination": "/404" },
+    { "source": "/agents/:city/:name", "destination": "/api/geo/page?city=:city&name=:name" },
+    { "source": "/agents/:city/:name/", "destination": "/api/geo/page?city=:city&name=:name" },
+    { "source": "/sitemap-agents.xml", "destination": "/api/geo/sitemap" }
   ],
   "redirects": [
     {

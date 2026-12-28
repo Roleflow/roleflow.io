@@ -48,6 +48,8 @@ import {
 } from "./home.js";
 import { renderBusiness, renderCrm, renderSalesLinks } from "./studio.js";
 import { renderCtaPage } from "./cta-page.js";
+import { renderGeoPagePanel } from "./geo-page-panel.js";
+import { renderAiVisibilityPanel } from "./ai-visibility-panel.js";
 import { MAX_CHARS, charCount, collectLeads } from "./studio-model.js";
 import { THREAD_PAGE, senderLabel } from "./studio-flow-model.js";
 import { prepareOwnerFile } from "./clip-file.js";
@@ -934,6 +936,18 @@ async function loadEarlier() {
   paint();
 }
 
+function realtorSetupNudge(ui) {
+  const onboarding = ui.state && ui.state.realtorOnboarding;
+  if (onboarding && onboarding.completed_at) return null;
+  const es = (ui.state && ui.state.language) === "es";
+  const wrap = ui.el("section", { class: "agent", id: "realtor-setup" });
+  if (onboarding && onboarding.market) {
+    wrap.append(ui.el("p", { class: "mute", text: (es ? "Mercado: " : "Market: ") + onboarding.market }));
+  }
+  wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [es ? "Terminar onboarding" : "Finish onboarding"]));
+  return wrap;
+}
+
 function setterTrainingLink() {
   const es = language() === "es";
   const block = el("section", { class: "agent", id: "setter-training" });
@@ -977,7 +991,12 @@ function paint() {
     const banner = renderRealtorBanner(ui);
     if (banner) root.append(banner);
     if (!state.realtorAccess && state.tab !== "billing") state.tab = "billing";
-    if (state.tab === "reels" || state.tab === "geo" || state.tab === "visibility") root.append(renderRealtorPage(ui, state.tab));
+    if (state.tab === "reels") root.append(renderRealtorPage(ui, state.tab));
+    if (state.tab === "geo" || state.tab === "visibility") {
+      const nudge = realtorSetupNudge(ui);
+      if (nudge) root.append(nudge);
+      root.append(state.tab === "geo" ? renderGeoPagePanel(ui) : renderAiVisibilityPanel(ui));
+    }
     if (state.tab === "billing") root.append(renderRealtorBilling(ui));
     app.append(root);
     paintChrome(pageUi());
@@ -996,6 +1015,8 @@ function paint() {
     root.append(renderStats(ui));
   }
   if (state.tab === "assistant") root.append(dockAssistant(ui));
+  if (state.tab === "geo") root.append(renderGeoPagePanel(ui));
+  if (state.tab === "visibility") root.append(renderAiVisibilityPanel(ui));
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));
   if (state.tab === "calendar") root.append(renderCalendar(ui));

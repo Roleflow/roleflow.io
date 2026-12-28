@@ -455,6 +455,18 @@ verify_jwt = true
 [functions.outreach-usage]
 verify_jwt = false
 
+# geo-lead accepts public form posts from hosted GEO pages.
+[functions.geo-lead]
+verify_jwt = false
+
+# geo-page returns crawlable HTML and the agents sitemap.
+[functions.geo-page]
+verify_jwt = false
+
+# ai-visibility-check accepts the acquisition cron secret or an editor JWT.
+[functions.ai-visibility-check]
+verify_jwt = false
+
 # realtor-checkout serves a public status read. Checkout, portal, and plan
 # switches check the user JWT themselves.
 [functions.realtor-checkout]

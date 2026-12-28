@@ -59,3 +59,4 @@ Disallow: /admin/
 Disallow: /reset/
 
 Sitemap: https://www.roleflow.io/sitemap.xml
+Sitemap: https://www.roleflow.io/sitemap-agents.xml
