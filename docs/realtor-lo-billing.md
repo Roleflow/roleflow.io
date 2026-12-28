@@ -53,11 +53,30 @@ Function secrets:
 Point a Stripe webhook at `https://<project>.supabase.co/functions/v1/realtor-billing` for:
 
 - `checkout.session.completed`
+- `checkout.session.async_payment_succeeded`
+- `checkout.session.async_payment_failed`
+- `customer.subscription.created`
 - `customer.subscription.updated`
 - `customer.subscription.deleted`
 - `invoice.paid`
 - `invoice.payment_failed`
 - `invoice.upcoming`
+
+The same endpoint provisions a paying buyer who used a pricing-page Payment Link or `plan-checkout` session and does not already have an account. It verifies `STRIPE_WEBHOOK_SECRET` (or `STRIPE_REALTOR_WEBHOOK_SECRET` when that is set), creates the auth user with the service role, opens the `realtor_lo` workspace, and emails a magic link to `/account/realtor-onboarding/`. `/signup/` stays invitation-only.
+
+Also set these function secrets:
+
+| Name | Purpose |
+| --- | --- |
+| `STRIPE_PLAN_397_PRICE_ID` | Public $397/mo price. Defaults to the published price when unset |
+| `STRIPE_PLAN_497_PRICE_ID` | Public $497/mo price. Defaults to the published price when unset |
+| `STRIPE_PLAN_797_PRICE_ID` | Month 3+ $797/mo price. Defaults to the published price when unset |
+
+Add `https://www.roleflow.io/account/realtor-onboarding/` to the Supabase Auth redirect allow list so the magic link can land on onboarding.
+
+Apply `supabase/migrations/20261228200000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
+
+`/pricing/?checkout=success` only confirms that Stripe redirected back. The workspace is created by the webhook, not by that page.
 
 Enable the Stripe Customer Portal for plan switches and card updates.
 

@@ -1,4 +1,4 @@
-import { planForPriceId } from "./realtor-plan.js";
+import { billingPlanForPriceId, isOutreacherCheckout, resolveSelfServePlan } from "./self-serve-billing.js";
 
 function stripeId(value) {
   if (!value) return "";
@@ -26,20 +26,40 @@ export function interpretRealtorEvent(event, env) {
     return { kind: "ignore", reason: "other_product" };
   }
 
-  if (type === "checkout.session.completed") {
+  if (type === "checkout.session.completed" || type === "checkout.session.async_payment_succeeded") {
+    if (object.payment_status === "unpaid") return { kind: "ignore", reason: "unpaid" };
     const paid = object.payment_status === "paid" || object.payment_status === "no_payment_required" || object.status === "complete";
     if (!paid) return { kind: "ignore", reason: "unpaid" };
     if (metadata.product_module && metadata.product_module !== "realtor_lo") return { kind: "ignore", reason: "other_product" };
-    if (!metadata.product_module && !metadata.intro_plan) return { kind: "ignore", reason: "not_realtor" };
+    if (isOutreacherCheckout(object)) return { kind: "ignore", reason: "outreacher" };
+    const selfServePlan = resolveSelfServePlan(object, env);
+    const tagged = metadata.product_module === "realtor_lo" || Boolean(metadata.intro_plan) || Boolean(selfServePlan);
+    if (!tagged) return { kind: "ignore", reason: "not_realtor" };
+    const introPlan = metadata.intro_plan || (selfServePlan && selfServePlan.introPlan) || "";
+    const month3Option = metadata.month3_option || (selfServePlan && selfServePlan.month3Option) || "";
+    const userId = String(metadata.user_id || (metadata.product_module === "realtor_lo" ? object.client_reference_id || "" : ""));
     return {
       kind: "provision",
-      userId: String(metadata.user_id || object.client_reference_id || ""),
-      introPlan: metadata.intro_plan || "",
-      month3Option: metadata.month3_option || "",
+      selfServe: !userId,
+      userId,
+      introPlan,
+      month3Option,
+      activePlan: (selfServePlan && selfServePlan.activePlan) || introPlan,
       customerId: stripeId(object.customer),
       subscriptionId: stripeId(object.subscription),
-      priceId: metadata.price_id || "",
-      email: (object.customer_details && object.customer_details.email) || object.customer_email || ""
+      priceId: (selfServePlan && selfServePlan.priceId) || metadata.price_id || "",
+      email: (object.customer_details && object.customer_details.email) || object.customer_email || "",
+      name: (object.customer_details && object.customer_details.name) || ""
+    };
+  }
+
+  if (type === "checkout.session.async_payment_failed") {
+    if (isOutreacherCheckout(object)) return { kind: "ignore", reason: "outreacher" };
+    if (!stripeId(object.customer) && !stripeId(object.subscription)) return { kind: "ignore", reason: "async_payment_failed" };
+    return {
+      kind: "payment_failed",
+      customerId: stripeId(object.customer),
+      subscriptionId: stripeId(object.subscription)
     };
   }
 
@@ -80,7 +100,7 @@ export function interpretRealtorEvent(event, env) {
 
   if (type === "customer.subscription.updated" || type === "customer.subscription.created") {
     const priceId = priceFromSubscription(object);
-    const plan = planForPriceId(priceId, env || {});
+    const plan = billingPlanForPriceId(priceId, env || {});
     const status = object.status || "";
     if (status === "canceled" || status === "incomplete_expired") {
       return {

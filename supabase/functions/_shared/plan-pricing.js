@@ -40,6 +40,10 @@ export function checkoutSessionParams({ plan, priceId, origin }) {
   params.set("line_items[0][price]", price);
   params.set("line_items[0][quantity]", "1");
   params.set("metadata[plan]", key);
+  params.set("metadata[source]", "plan_checkout");
+  params.set("metadata[product_module]", "realtor_lo");
   params.set("subscription_data[metadata][plan]", key);
+  params.set("subscription_data[metadata][source]", "plan_checkout");
+  params.set("subscription_data[metadata][product_module]", "realtor_lo");
   return { ok: true, params, plan: key };
 }
