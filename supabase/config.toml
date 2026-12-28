@@ -476,6 +476,11 @@ verify_jwt = false
 [functions.realtor-lo-billing]
 verify_jwt = false
 
+# plan-checkout opens a public subscription session for the published monthly plans.
+# verify_jwt is off so the pricing page can start checkout without a signed-in user.
+[functions.plan-checkout]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327

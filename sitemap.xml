@@ -2,9 +2,15 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.roleflow.io/</loc>
-    <lastmod>2026-10-13</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.roleflow.io/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.roleflow.io/"/>
+  </url>
+  <url>
+    <loc>https://www.roleflow.io/pricing/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.roleflow.io/pricing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.roleflow.io/pricing/"/>
   </url>
   <url>
     <loc>https://www.roleflow.io/what-is-an-ai-dm-setter/</loc>

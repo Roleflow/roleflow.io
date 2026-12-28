@@ -468,8 +468,8 @@ function paintBilling(host, ctx) {
   const share = shareCents(revenue, state.settings && state.settings.share_bps);
   const kpis = el("div", { class: "kpis" });
   const cards = es
-    ? [["Crecimiento registrado", money(revenue), "Efectivo que registras en tratos originados"], ["Parte de Roleflow", money(share), "10% · sin tarifa de alta · sin mensualidad"]]
-    : [["Recorded growth", money(revenue), "Cash you entered on sourced deals"], ["Roleflow share", money(share), "10% · no setup fee · no retainer"]];
+    ? [["Ventas del sitio registradas", money(revenue), "Efectivo que registras en tratos originados por el sitio"], ["Regla del mes 3", money(share), "Solo en $497/mes, y solo si hay Top-5: $797/mes o 10% de las ventas del sitio"]]
+    : [["Recorded website sales", money(revenue), "Cash you entered on deals the website sourced"], ["Month-3 rule", money(share), "On $497/mo only, and only if Top-5 is reached: $797/mo or 10% of website sales"]];
   cards.forEach(([label, value, note]) => {
     const card = el("article", { class: "kpi" });
     card.append(el("span", { text: label }), el("strong", { text: value }), el("em", { text: note }));
@@ -478,8 +478,8 @@ function paintBilling(host, ctx) {
   host.append(el("h2", { text: es ? "Facturación" : "Billing" }));
   host.append(kpis);
   host.append(el("p", { class: "mute", text: es
-    ? "Registra el efectivo cuando el lead paga. La parte sigue ese importe. Si no registras nada, no se debe nada. Los resultados varían; no es una garantía."
-    : "Record the cash when the lead pays. The share follows that amount. Nothing is owed for a deal you do not record. Results vary; not a guarantee." }));
+    ? "Registra el efectivo de las ventas del sitio. En $497/mes, desde el mes 3 y solo si hay Top-5, eliges $797/mes o el 10% de esas ventas. Si no hay Top-5, sigues en $497/mes. Los resultados varían; no es una garantía."
+    : "Record website-sale cash when the lead pays. On $497/mo, from month 3 and only if Top-5 is reached, choose $797/mo or 10% of those sales. If Top-5 is not reached, stay at $497/mo. Results vary; not a guarantee." }));
   if (state.canEdit && ctx.recordGrowth) {
     const form = el("form", { class: "agent", id: "record-growth" });
     const amount = el("input", { id: "growth-amount", type: "number", min: "0", step: "0.01", "aria-label": es ? "Efectivo cobrado" : "Cash collected" });
