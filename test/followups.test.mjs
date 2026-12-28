@@ -166,25 +166,19 @@ assert.match(sql, /wait_half_days between 2 and 13/);
 assert.match(sql, /alter table public\.acq_followup_sends enable row level security/);
 assert.match(sql, /alter table public\.acq_manual_followup_steps enable row level security/);
 
-// Panel: one Follow-ups page with four tabs, the old policy form is gone.
+// Panel: Follow-ups is gone from navigation. Old hashes open Dashboard.
 const nav = NAV_GROUPS.flatMap((group) => group.items).find((item) => item.tab === "followup");
-assert.deepEqual(nav.label, { en: "Follow-ups", es: "Seguimientos" });
-assert.equal(canonicalTab("reminders"), "followup");
-assert.equal(canonicalTab("followup/manual"), "followup");
-const page = read("acquire/followups-page.js");
+assert.equal(nav, undefined);
+assert.equal(canonicalTab("reminders"), "dashboard");
+assert.equal(canonicalTab("followup/manual"), "dashboard");
+assert.equal(canonicalTab("followups"), "dashboard");
 const app = read("acquire/app.js");
 const pages = read("acquire/client-pages.js");
-assert.match(app, /renderFollowupsPage\(ui\)/);
+assert.doesNotMatch(app, /renderFollowupsPage\(ui\)/);
 assert.doesNotMatch(app + pages, /renderFollowBoss|Save triggers|saveFollowupPolicy/);
-for (const label of ["24-hour ladder", "7-day manual", "Welcome", "Reminders", "Escalera 24 h", "Manual 7 días", "Bienvenida", "Recordatorios", "Use suggested ladder (3h / 10h / 22h)", "When are follow-ups sent?", "Send from Chats", "Sent from Instagram"]) {
-  assert.ok(page.includes(label), label);
-}
-assert.match(page, /cta-tabs/);
-assert.match(page, /cta-table/);
-assert.match(page, /cta-dialog/);
-assert.match(page, /mountSendBadge/);
-assert.doesNotMatch(page + read("acquire/followup-ladder.js") + read("acquire/acquire.css"), /zernio|zerochats|#2f7dff|#0c0f15/i);
+assert.doesNotMatch(read("acquire/followup-ladder.js") + read("acquire/acquire.css"), /zernio|zerochats|#2f7dff|#0c0f15/i);
 assert.doesNotMatch(read("supabase/functions/_shared/followup-queue.js") + read("supabase/functions/_shared/followup-ladder.js"), /zernio/i);
+assert.match(read("supabase/functions/followup-boss/index.ts"), /followup/);
 assert.match(app, /function previewFollowups\(params\)/);
 assert.match(app, /params\.get\("followups"\) === "empty"/);
 

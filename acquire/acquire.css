@@ -12,6 +12,11 @@
 .kpi em{display:block;margin-top:4px;color:var(--gold);font-style:normal;font-size:.85rem}
 .banner{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--o);background:rgba(255,138,61,.1);border-radius:16px;padding:14px 16px}
 .banner.gold{border-color:var(--gold);background:rgba(232,176,74,.1)}
+.geo-panel .geo-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.geo-panel .geo-faq-item{border-top:1px solid var(--line);padding:12px 0}
+.geo-panel .geo-preview{width:100%;min-height:420px;border:1px solid var(--line);border-radius:16px;background:#0A1226}
+.geo-panel .geo-score-table{width:100%;border-collapse:collapse;margin-top:12px}
+.geo-panel .geo-score-table th,.geo-panel .geo-score-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 .agents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
 .agent{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:8px;text-align:left}
 .agent header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}

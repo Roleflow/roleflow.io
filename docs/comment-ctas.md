@@ -1,6 +1,6 @@
 # Comment CTAs
 
-The CTAs page stores keywords, public reply lines, and an optional voice file. Matching a comment writes a held plan. It does not post the public reply and it does not send a DM.
+The CTAs page is no longer in the panel. Old `#ctas` links open Dashboard. The stored keywords, public reply lines, and optional voice files stay in the database. Matching a comment still writes a held plan. It does not post the public reply and it does not send a DM.
 
 Sending stays off while `acq_dm_controls.enabled` is false or `killed` is true. The plan's `hold_reason` is `dm_disabled` in that case. `sent` is always false in `workers/roleflow-dm/comment-cta.mjs`.
 

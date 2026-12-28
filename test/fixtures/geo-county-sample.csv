@@ -1,0 +1,3 @@
+county,state,city,role,median_price,first_time_share,bilingual_share,notes_en,notes_es,question_en,question_es
+Travis,TX,Austin,realtor,450000,0.32,0.28,Ask about property tax timing in Travis County.,Pregunte por el calendario de impuestos en el condado de Travis.,What should buyers know about property taxes in Travis County?,¿Qué deben saber los compradores sobre los impuestos en el condado de Travis?
+Travis,TX,Austin,loan_officer,,,0.28,Bring income records to the first conversation.,Lleve comprobantes de ingreso a la primera conversación.,What documents do Austin buyers usually gather first?,¿Qué documentos suelen reunir primero los compradores en Austin?
