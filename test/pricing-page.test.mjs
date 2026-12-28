@@ -58,9 +58,14 @@ assert.match(homepage, /href="\/pricing\/"/);
 assert.match(homepage, /id="latino"/);
 assert.match(homepage, /Content \+ DM SDR Agent/);
 assert.match(homepage, /Local GEO/);
+assert.match(homepage, /What Roleflow provides directly vs\. hiring a/);
+assert.match(homepage, /\$4,747\/mo/);
+assert.match(homepage, /01 · Day 1/);
 assert.doesNotMatch(homepage, /100% revenue share/);
 assert.doesNotMatch(homepage, /Only Pay <em class="serif">Per Close<\/em>/);
 assert.doesNotMatch(homepage, /The bilingual county site, inquiry capture/);
+assert.doesNotMatch(homepage, /BabyLoveGrowth|Valiant|Zernio|Grok Bot/);
+assert.doesNotMatch(homepage, /Recorded voice notes/);
 
 assert.match(terms, /\$397 per month/);
 assert.match(terms, /Content \+ DM SDR Agent/);
