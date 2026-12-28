@@ -61,6 +61,9 @@ assert.doesNotMatch(pricing, /BabyLoveGrowth|Valiant|Zernio|Grok Bot|OpenAI|Anth
 assert.doesNotMatch(pricing, /guaranteed (income|rankings|leads|#1)/i);
 assert.doesNotMatch(pricing, /testimonial|5\.0 on Google|happy clients/i);
 assert.doesNotMatch(pricing, /\$249 setup/);
+assert.doesNotMatch(pricing, /Checkout opens when the matching price is configured/);
+assert.doesNotMatch(pricing, /Until then, the button stays on this page/);
+assert.doesNotMatch(terms, /Voice notes are recordings the customer uploads/);
 assert.doesNotMatch(pricing, /County site/);
 assert.doesNotMatch(pricing, /Site plus follow-up/);
 
@@ -103,8 +106,7 @@ const publicFiles = [
   "pricing/index.html",
   "terms/index.html",
   "llms.txt",
-  "faq/index.html",
-  "outreacher/index.html"
+  "faq/index.html"
 ];
 for (const file of publicFiles) {
   const text = read(file);
