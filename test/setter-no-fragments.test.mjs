@@ -159,7 +159,8 @@ test("the test chat and live setter use a 4096-token budget and never slice a re
   assert.match(dashboard, /trimToSentence\(dropIncompleteTail\(clientSafeText\(resolved\.text\)\), 8000\)/);
   assert.doesNotMatch(dashboard, /clientSafeText\(resolved\.text\)\.slice\(0, 8000\)/);
   const live = read("supabase/functions/roleflow-acquisition/ig/llm.js");
-  assert.match(live, /maxTokens: maxTokens == null \? SETTER_MAX_TOKENS : maxTokens/);
+  assert.match(live, /resolvedMaxTokens = maxTokens == null \? SETTER_MAX_TOKENS : maxTokens/);
+  assert.match(live, /maxTokens: resolvedMaxTokens/);
   const webhook = read("supabase/functions/zernio-webhook/index.ts");
   assert.match(webhook, /splitReply\(text, splitWords\)/);
   const engine = read("supabase/functions/roleflow-acquisition/index.ts");

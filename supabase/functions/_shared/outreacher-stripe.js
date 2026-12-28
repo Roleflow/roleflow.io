@@ -20,6 +20,9 @@ export async function verifyStripeSignature(rawBody, header, secret, nowMs, tole
 export function interpretStripeEvent(event) {
   const type = event && event.type;
   const object = event && event.data && event.data.object ? event.data.object : {};
+  if (object.metadata && object.metadata.product_module === "realtor_lo") {
+    return { kind: "ignore", reason: "realtor_lo" };
+  }
   if (type === "checkout.session.completed") {
     const paid = object.payment_status === "paid" || object.payment_status === "no_payment_required" || object.status === "complete";
     if (!paid) return { kind: "ignore", reason: "unpaid" };
