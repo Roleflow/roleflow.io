@@ -8,20 +8,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const homepage = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const ui = fs.readFileSync(path.join(root, "assets/qualify-ui.js"), "utf8");
 
-const demoCtas = [...homepage.matchAll(/<a\b[^>]*>Apply To Work Together →<\/a>/g)].map((match) => match[0]);
-assert.equal(demoCtas.length, 3);
-for (const tag of demoCtas) {
-  assert.match(tag, /href="#qualify"/);
-  assert.match(tag, /data-qualify/);
-  assert.match(tag, /class="btn"/);
-  assert.doesNotMatch(tag, /class="btn ghost"/);
-  assert.doesNotMatch(tag, /calendar\.app\.google/);
-}
+assert.doesNotMatch(homepage, /Apply To Work Together/);
+assert.doesNotMatch(homepage, /href="#qualify" data-qualify/);
+assert.match(homepage, /href="#plans">Start for \$397\/mo/);
+assert.match(homepage, /data-plan-checkout/);
 assert.doesNotMatch(homepage, /See if you qualify/);
 assert.doesNotMatch(homepage, /book your call|book a call/i);
 assert.match(homepage, /id="start"/);
 assert.doesNotMatch(homepage, /id="qz"/);
-assert.match(homepage, /\/assets\/qualify-ui\.js/);
+assert.doesNotMatch(homepage, /\/assets\/qualify-ui\.js/);
 const qualifySource = fs.readFileSync(path.join(root, "assets/qualify.js"), "utf8");
 assert.equal((qualifySource.match(/calendar\.app\.google\/R4wpQ4b8F5J7xnD39/g) || []).length, 1);
 assert.equal((qualifySource.match(/8i1gomkozavqYU5b8/g) || []).length, 0);
@@ -143,7 +138,8 @@ for (const file of fs.readdirSync(path.join(root, "scripts")).filter((name) => n
 }
 const llms = fs.readFileSync(path.join(root, "llms.txt"), "utf8");
 assert.equal(llms.includes("calendar.app.google"), false);
-assert.match(llms, /#qualify/);
+assert.match(llms, /\/account\/realtor-onboarding\//);
+assert.doesNotMatch(llms, /#qualify/);
 assert.doesNotMatch(llms, /roleflow\.io\/es/);
 assert.equal(fs.existsSync(path.join(root, "es/index.html")), false);
 const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
