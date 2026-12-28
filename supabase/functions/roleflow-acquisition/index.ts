@@ -9,6 +9,7 @@ import { planTurn } from "./ig/engine.js";
 import { completeJson, resolveProvider, providerHelp, systemPrompt } from "./ig/llm.js";
 import { bookingTool, loadSetterReply, logLlmError } from "../_shared/llm-provider.js";
 import { splitReply } from "../_shared/split-reply.js";
+import { limitTurnQuestions } from "../_shared/one-question.js";
 import { bookingAllows, bookingBehaviour, storedBookingLinks } from "../_shared/booking-plan.js";
 import { clipInstructions } from "../_shared/clip-plan.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceToken } from "../_shared/prompt-tokens.js";
@@ -382,7 +383,7 @@ async function runOutbox(db, row) {
   }
   const bubbles = (await maybeBook(db, businessId, thread, settings, plan, booking)).map((text) => resolveOutgoing(text, { voices: catalog, bookingLink, staleLinks }));
   const splitWords = Number.isFinite(Number(settings.reply_split_words)) ? Number(settings.reply_split_words) : 15;
-  const spoken = bubbles.flatMap((item) => splitReply(item.text, splitWords)).filter(Boolean);
+  const spoken = limitTurnQuestions(bubbles.flatMap((item) => splitReply(item.text, splitWords)).filter(Boolean));
   const tokenNote = row.kind === "comment_private" ? null : (bubbles.find((item) => item.voices && item.voices[0]) || { voices: [] }).voices[0] || null;
   const decision = messagingDecision({
     lastUserMessageAt: thread.last_user_message_at,

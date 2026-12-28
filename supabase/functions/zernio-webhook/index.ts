@@ -5,6 +5,7 @@
 import { completeJson, systemPrompt } from "../roleflow-acquisition/ig/llm.js";
 import { bookingTool, loadBusinessRuntime, loadSetterReply, logLlmError } from "../_shared/llm-provider.js";
 import { splitReply } from "../_shared/split-reply.js";
+import { limitTurnQuestions } from "../_shared/one-question.js";
 import { chooseClip, clipFromSlot, clipInstructions } from "../_shared/clip-plan.js";
 import { sentMessage, withAttachment } from "../_shared/clip-send.js";
 import {
@@ -511,8 +512,13 @@ async function planJob(admin, job, apiKey) {
   const wait = delaySeconds(prefs.reply_delay_seconds, prefs.reply_delay_max_seconds, Math.random);
   const splitLookup = await admin.from("acq_settings").select("reply_split_words").eq("agent_id", job.account.businessId).maybeSingle();
   const splitWords = splitLookup.error || !splitLookup.data || splitLookup.data.reply_split_words == null ? 15 : Number(splitLookup.data.reply_split_words);
-  const parts = splitReply(text, splitWords);
-  const payload = stampInboundMid(enqueueBody({ ...job.event, text: parts[0] || text }, parts[0] || text, current.data.payload.conversationRowId), inboundMid);
+  const parts = limitTurnQuestions(splitReply(text, splitWords));
+  const outbound = parts[0] || "";
+  if (!outbound && !chosen) {
+    await admin.from("ig_outbox").update({ status: "done", last_error: null, payload: stampInboundMid(enqueueBody(job.event, "", current.data.payload.conversationRowId), inboundMid) }).eq("id", job.id).eq("status", "pending");
+    return;
+  }
+  const payload = stampInboundMid(enqueueBody({ ...job.event, text: outbound }, outbound, current.data.payload.conversationRowId), inboundMid);
   // Each later message lands 10 to 20 s (a fresh random draw) after the one
   // before it. These times are estimates; each send moves the next one to land
   // exactly its gap after the real send.
