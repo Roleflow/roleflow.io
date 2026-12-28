@@ -33,9 +33,32 @@ function assertClean(label, text) {
   assert.doesNotMatch(visibleCopy(text), FORBIDDEN, label);
 }
 
+function publicVisibleText(html) {
+  const translated = [];
+  for (const match of String(html).matchAll(/\sdata-(?:en|es)=("([^"]*)"|'([^']*)')/g)) {
+    translated.push(match[2] ?? match[3] ?? "");
+  }
+  const withoutTags = String(html)
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<\/?script\b[^>]*>/gi, " ")
+    .replace(/<[^>]+>/g, " ");
+  return `${withoutTags}\n${translated.join("\n")}`;
+}
+
 const homepage = read("index.html");
 const pricing = read("pricing/index.html");
 const terms = read("terms/index.html");
+[
+  ["/", homepage],
+  ["/pricing/", pricing],
+  ["/terms/", terms]
+].forEach(([route, html]) => {
+  assert.doesNotMatch(publicVisibleText(html), /realtor/i, route);
+});
+assert.match(homepage, /href="\/account\/realtor-onboarding\/"/);
+assert.match(homepage, /la configuración inicial/);
+assert.match(homepage, /workspace onboarding/);
 assert.match(homepage, /<html lang="es">/);
 assert.match(pricing, /<html lang="es">/);
 assert.match(terms, /<html lang="es">/);
