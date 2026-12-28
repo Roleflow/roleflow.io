@@ -7,10 +7,8 @@ import { renderRealtorBanner, renderRealtorBilling, renderRealtorPage } from "./
 import { delayError } from "./studio-ops-model.js";
 import { practiceDelaySeconds } from "./setter-delay.js";
 import { switchesText } from "./dashboard-switches.js";
-import { gateSetter, localTry, renderCalendar, renderDashboardHome, renderGrokAgent, renderInstagramConnect, renderModelKey, renderSetter, text as agentText } from "./client-pages.js";
-import { loadOutreacher, normalizeHandle, outreacherCopy, outreacherPhase, readOutreachCheckoutStatus, renderOutreacher } from "./outreacher-page.js";
+import { gateSetter, localTry, renderCalendar, renderDashboardHome, renderInstagramConnect, renderModelKey, renderSetter, text as agentText } from "./client-pages.js";
 import { COMMENT_SLOT, commentSlotView } from "./comment-slot.js";
-import { renderVoiceDesk } from "./voice-desk.js";
 import { storageContentType, VOICE_MAX_BYTES, VOICE_MAX_MS, voiceError } from "./voice-audio.js";
 import { splitReply } from "./split-reply.js";
 import { activateTrial, blankTrial, trialBelongsTo, trialHistory, trialIsLive } from "./trial-thread.js";
@@ -47,14 +45,14 @@ import {
   renderTeam
 } from "./home.js";
 import { renderBusiness, renderCrm, renderSalesLinks } from "./studio.js";
-import { renderCtaPage } from "./cta-page.js";
+import { renderGeoPagePanel } from "./geo-page-panel.js";
+import { renderAiVisibilityPanel } from "./ai-visibility-panel.js";
 import { MAX_CHARS, charCount, collectLeads } from "./studio-model.js";
 import { THREAD_PAGE, senderLabel } from "./studio-flow-model.js";
 import { prepareOwnerFile } from "./clip-file.js";
 import { scorePrompt } from "./workforce-model.js";
 import { aggregateFromLeads, emptySummary, mergeSummary } from "./chat-summary.js";
-import { renderChats, renderCtas } from "./studio-flow.js";
-import { FOLLOW_TABS, followDesk, renderFollowupsPage } from "./followups-page.js";
+import { renderChats } from "./studio-flow.js";
 import { suggestedLadder } from "./followup-ladder.js";
 import {
   ENGINE_HINT,
@@ -103,6 +101,7 @@ const state = {
   realtorCompetitors: [],
   realtorViral: [],
   realtorJobs: [],
+  realtorSuccess: null,
   settings: null,
   workforce: [],
   targets: [],
@@ -247,14 +246,10 @@ window.addEventListener("hashchange", () => {
   paint();
 });
 
-let outreachCheckoutStatus = Promise.resolve();
-
 boot();
 
 async function boot() {
   state.language = readLanguage(safeStorage());
-  state.outreachCheckoutAvailable = false;
-  outreachCheckoutStatus = loadOutreachCheckoutStatus();
   const preview = readPreview();
   if (preview) {
     Object.assign(state, preview, { tab: tabFromHash(), preview: true });
@@ -333,7 +328,6 @@ async function boot() {
     hideBoot();
     sub.textContent = "Preview of the owner dashboard. Sign in to load a live business.";
     captureInstagramNotice();
-    await outreachCheckoutStatus;
     paint();
     settleInstagramNotice();
     if (new URLSearchParams(location.search).get("add") === "1") {
@@ -529,7 +523,6 @@ async function bootBusiness(id, options) {
       if (adminHome) adminHome.hidden = !state.isAdmin;
       armEditorRequest();
       state.chatsPending = false;
-      await outreachCheckoutStatus;
       if (token !== bootToken) return;
       markBusinessLoaded(state, id);
       paint();
@@ -574,7 +567,6 @@ async function loadAll(id, token) {
     dmControls: Promise.resolve(q.from("acq_dm_controls").select("enabled, killed, daily_cap, paused_reason, ig_handle, session_ready").eq("business_id", id).maybeSingle()),
     dmLoginBeat: Promise.resolve(q.from("acq_dm_login_service").select("seen_at").eq("id", 1).maybeSingle()),
     dmCampaigns: Promise.resolve(q.from("acq_dm_campaigns").select("id, name, template, handles, exclusions, enabled").eq("business_id", id).order("created_at", { ascending: false }).limit(20)),
-    outreachRow: loadOutreacher(q, id),
     recentMessages: Promise.resolve(q.from("acq_messages").select("conversation_id, body, sent_at, sender").eq("business_id", id).order("sent_at", { ascending: false }).limit(300)),
     stageEvents: Promise.resolve(q.from("acq_stage_events").select("contact_id, target_id, from_state, to_state, actor, created_at").eq("business_id", id).order("created_at", { ascending: false }).limit(400)),
     commentSettings: Promise.resolve(q.from("acq_comment_settings").select("auto_reply, dm_without_keyword, public_replies").eq("business_id", id).maybeSingle()),
@@ -738,12 +730,7 @@ async function loadAll(id, token) {
     state.autoDm = null;
   }
   state.dmCampaigns = dmCampaigns.error ? [] : dmCampaigns.data || [];
-  const outreachRow = await later.outreachRow;
   if (!live()) return false;
-  if (!outreachRow.unavailable) {
-    state.machine = outreachRow.machine;
-    state.outreacherConfig = outreachRow.config;
-  }
   state.contacts = contacts.error ? [] : contacts.data || [];
   state.messageCount = messages.error ? 0 : messages.count || 0;
   state.conversations = conversations.error ? [] : conversations.data || [];
@@ -934,6 +921,18 @@ async function loadEarlier() {
   paint();
 }
 
+function realtorSetupNudge(ui) {
+  const onboarding = ui.state && ui.state.realtorOnboarding;
+  if (onboarding && onboarding.completed_at) return null;
+  const es = (ui.state && ui.state.language) === "es";
+  const wrap = ui.el("section", { class: "agent", id: "realtor-setup" });
+  if (onboarding && onboarding.market) {
+    wrap.append(ui.el("p", { class: "mute", text: (es ? "Mercado: " : "Market: ") + onboarding.market }));
+  }
+  wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [es ? "Terminar onboarding" : "Finish onboarding"]));
+  return wrap;
+}
+
 function setterTrainingLink() {
   const es = language() === "es";
   const block = el("section", { class: "agent", id: "setter-training" });
@@ -977,7 +976,12 @@ function paint() {
     const banner = renderRealtorBanner(ui);
     if (banner) root.append(banner);
     if (!state.realtorAccess && state.tab !== "billing") state.tab = "billing";
-    if (state.tab === "reels" || state.tab === "geo" || state.tab === "visibility") root.append(renderRealtorPage(ui, state.tab));
+    if (state.tab === "reels") root.append(renderRealtorPage(ui, state.tab));
+    if (state.tab === "geo" || state.tab === "visibility") {
+      const nudge = realtorSetupNudge(ui);
+      if (nudge) root.append(nudge);
+      root.append(state.tab === "geo" ? renderGeoPagePanel(ui) : renderAiVisibilityPanel(ui));
+    }
     if (state.tab === "billing") root.append(renderRealtorBilling(ui));
     app.append(root);
     paintChrome(pageUi());
@@ -996,16 +1000,13 @@ function paint() {
     root.append(renderStats(ui));
   }
   if (state.tab === "assistant") root.append(dockAssistant(ui));
+  if (state.tab === "geo") root.append(renderGeoPagePanel(ui));
+  if (state.tab === "visibility") root.append(renderAiVisibilityPanel(ui));
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));
   if (state.tab === "calendar") root.append(renderCalendar(ui));
   if (state.tab === "sops") root.append(renderBusiness(ui));
-  if (state.tab === "ctas") root.append(renderCtaPage(ui));
-  if (state.tab === "voice") root.append(voiceLibrary());
-  if (state.tab === "warmer") root.append(renderGrokAgent(ui, "warmer"));
-  if (state.tab === "outreacher") root.append(renderOutreacher(ui));
   if (state.tab === "setter") root.append(renderSetter(ui));
-  if (state.tab === "followup") root.append(renderFollowupsPage(ui));
   if (state.tab === "settings") {
     root.append(renderModelKey(ui));
     root.append(renderInstagramConnect(ui));
@@ -1022,7 +1023,6 @@ function paint() {
   }
   app.append(root);
   paintChrome(pageUi());
-  armOutreachPoll();
   if (state.tab !== "assistant" && state.assistantOpen && !state.assistantExpanded) revealAssistantModal();
   if (state.tab === "settings" && state.settingsFocus === "model") {
     const keyCard = document.getElementById("model-key");
@@ -1111,7 +1111,6 @@ function pageUi() {
     icpAgentCard,
     warmupAgentCard,
     setterAgentCard,
-    voiceLibrary,
     renderEngine: (tab, host) => renderEngine(tab, host, engineCtx()),
     mountInstagram: () => renderInstagramConnect(pageUi()),
     mountModelKey: () => renderModelKey(pageUi()),
@@ -1135,10 +1134,6 @@ function pageUi() {
     percent,
     tabGroup,
     pageHeader,
-    startOutreachCheckout,
-    scheduleOutreachCancel,
-    openOutreachBrowser,
-    saveOutreachPause,
     signAudio,
     targetDetail: leadDetail,
     saveBrief,
@@ -1571,10 +1566,6 @@ async function setAgent(key, enabled) {
   if (waitForBusiness()) return;
   if (!state.canEdit) {
     toast("You can't edit this business.", "bad");
-    return;
-  }
-  if (enabled && (key === "warmer" || key === "outreacher")) {
-    toast(language() === "es" ? "Próximamente. Este agente no se puede activar." : "Coming soon. This agent cannot be turned on.", "bad");
     return;
   }
   if (enabled && key === "setter") {
@@ -3903,7 +3894,6 @@ function settingsHome() {
   renderEngine("billing", billing, engineCtx());
   const more = el("div", { class: "filters" });
   more.append(el("a", { class: "btn sm", href: "#controls" }, ["Daily cap and rules"]));
-  more.append(el("a", { class: "btn sm ghost", href: "#voice" }, ["Voice notes"]));
   more.append(el("a", { class: "btn sm ghost", href: "#prompts" }, ["Setter prompts"]));
   wrap.append(more);
   return wrap;
@@ -3922,8 +3912,6 @@ function leadSnapshot() {
 
 function overview() {
   const wrap = el("div", { class: "acq" });
-  const revenue = attributedCents(state.deals);
-  const share = shareCents(revenue, state.settings && state.settings.share_bps);
   const show = showUpRate(state.bookings);
   const steps = dropOffs(funnel(state.targets));
   const kpis = el("div", { class: "kpis" });
@@ -3931,7 +3919,7 @@ function overview() {
     ["System", state.settings && state.settings.system_enabled ? "On" : "Off", state.settings && state.settings.daily_cap ? "Daily cap " + state.settings.daily_cap : "Daily cap not set"],
     ["Targets", String(state.targets.length), state.targets.filter((row) => row.stage === "warmup").length + " in warm-up"],
     ["Booked calls", String(state.bookings.length), show.rate == null ? "No show-up data yet" : "Show-up " + percent(show.rate)],
-    ["Attributed growth", money(revenue), "Roleflow share " + money(share)]
+    ["Plan", "Roleflow", state.settings && state.settings.system_enabled ? "Workspace on" : "Workspace off"]
   ].forEach(([label, value, note]) => {
     const card = el("article", { class: "kpi" });
     card.append(el("span", { text: label }), el("strong", { text: value }), el("em", { text: note }));
@@ -4124,16 +4112,6 @@ function leadDetail(target) {
     box.append(el("div", { class: "grid-2" }, [show, saveShow]));
   }
 
-  const dealForm = el("form", { class: "grid-2" });
-  const amount = field("Closed revenue (USD)", "");
-  const note = field("Deal note", "");
-  dealForm.append(amount.label, note.label);
-  if (state.canEdit) dealForm.append(button("Record attributed revenue", (event) => saveDeal(event, target.id, amount, note)));
-  box.append(dealForm);
-  if (deals.length) {
-    const recorded = deals.reduce((sum, deal) => sum + (Number(deal.amount_cents) || 0), 0);
-    box.append(el("p", { text: "Recorded: " + deals.map((deal) => money(deal.amount_cents, deal.currency)).join(", ") + ". Roleflow share " + money(shareCents(recorded, state.settings && state.settings.share_bps)) + "." }));
-  }
   const notes = field("Notes", target.owner_notes || "");
   if (state.canEdit) {
     box.append(notes.label, button("Save note", async () => {
@@ -4218,16 +4196,6 @@ function voiceQueue() {
   return section;
 }
 
-function voiceLibrary() {
-  const wrap = renderVoiceDesk({
-    state, el, button, field, toast, paint, language, collectLeads, signAudio, pageHeader, go,
-    businessSync: currentSync,
-    saveLibraryNote, renameVoice, rerecordVoice, deleteVoice
-  });
-  wrap.append(commentSlotCard());
-  wrap.append(voiceQueue());
-  return wrap;
-}
 
 function voiceForm() {
   const form = el("form", { class: "agent" });
@@ -5103,168 +5071,6 @@ async function signAudio(path) {
   return signed.data && signed.data.signedUrl ? signed.data.signedUrl : "";
 }
 
-let outreachPoll = 0;
-
-function armOutreachPoll() {
-  if (outreachPoll || state.preview) return;
-  outreachPoll = setInterval(async () => {
-    if (state.tab !== "outreacher" || !state.supabase || !state.businessId || document.hidden) return;
-    const before = outreacherPhase(state);
-    const loaded = await loadOutreacher(state.supabase, state.businessId);
-    if (loaded.unavailable) return;
-    state.machine = loaded.machine;
-    state.outreacherConfig = loaded.config;
-    if (state.tab === "outreacher" && outreacherPhase(state) !== before) paint();
-  }, 8000);
-}
-
-async function loadOutreachCheckoutStatus() {
-  const status = await readOutreachCheckoutStatus(fetch, globalThis.ROLEFLOW_SUPABASE || {});
-  state.outreachCheckoutAvailable = status.available === true;
-}
-
-async function startOutreachCheckout(accepted) {
-  const copy = outreacherCopy(language());
-  if (!accepted || state.outreachCheckoutAvailable !== true) return;
-  if (state.preview) {
-    toast(copy.checking);
-    return;
-  }
-  const session = await state.supabase.auth.getSession();
-  const token = session.data.session && session.data.session.access_token;
-  const root = globalThis.ROLEFLOW_SUPABASE || {};
-  const button = document.getElementById("outreach-checkout");
-  if (button) button.disabled = true;
-  try {
-    const response = await fetch(String(root.SUPABASE_URL || "").replace(/\/$/, "") + "/functions/v1/outreach-checkout", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + (token || ""),
-        apikey: root.SUPABASE_ANON_KEY || "",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ business_id: state.businessId })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.url) throw new Error(payload.error || copy.checkoutMissing);
-    window.location.assign(payload.url);
-  } catch (error) {
-    state.outreachError = error.message || copy.checkoutMissing;
-    if (button) button.disabled = false;
-    paint();
-  }
-}
-
-async function scheduleOutreachCancel() {
-  const copy = outreacherCopy(language());
-  if (state.outreachCheckoutAvailable !== true) return;
-  if (!state.machine || !state.machine.minimum_term_ends_at || state.machine.subscription_cancel_at) return;
-  if (state.preview) {
-    state.machine.subscription_cancel_at = state.machine.minimum_term_ends_at;
-    state.outreachError = "";
-    paint();
-    return;
-  }
-  const session = await state.supabase.auth.getSession();
-  const token = session.data.session && session.data.session.access_token;
-  const root = globalThis.ROLEFLOW_SUPABASE || {};
-  const button = document.getElementById("outreach-cancel");
-  if (button) button.disabled = true;
-  try {
-    const response = await fetch(String(root.SUPABASE_URL || "").replace(/\/$/, "") + "/functions/v1/outreach-checkout", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + (token || ""),
-        apikey: root.SUPABASE_ANON_KEY || "",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ business_id: state.businessId, action: "cancel" })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.ok || !payload.cancel_at) throw new Error(payload.error || copy.cancelMissing);
-    state.machine.subscription_cancel_at = payload.cancel_at;
-    state.outreachError = "";
-    paint();
-  } catch (error) {
-    state.outreachError = error.message || copy.cancelMissing;
-    if (button) button.disabled = false;
-    paint();
-  }
-}
-
-async function openOutreachBrowser(handle) {
-  const copy = outreacherCopy(language());
-  const phase = outreacherPhase(state);
-  const needsHandle = phase === "login" || phase === "reconnect" || (phase === "paused" && (!state.machine || state.machine.session_state !== "ok"));
-  const clean = normalizeHandle(handle);
-  if (needsHandle && !clean && !(state.outreacherConfig && state.outreacherConfig.ig_username)) {
-    state.outreachError = copy.handleInvalid;
-    paint();
-    return;
-  }
-  state.outreachError = "";
-  if (clean) {
-    state.outreacherConfig = { ...(state.outreacherConfig || {}), ig_username: clean };
-    if (state.machine) state.machine.ig_username = clean;
-  }
-  if (!state.preview && state.supabase && clean) {
-    const saved = await state.supabase.from("acq_outreacher_config").upsert({
-      business_id: state.businessId,
-      ig_username: clean,
-      paused: Boolean(state.outreacherConfig && state.outreacherConfig.paused)
-    });
-    if (saved.error) {
-      state.outreachError = saved.error.message;
-      paint();
-      return;
-    }
-  }
-  if (state.preview) {
-    state.outreachOpen = true;
-    state.outreachUrl = "";
-    paint();
-    return;
-  }
-  const session = await state.supabase.auth.getSession();
-  const token = session.data.session && session.data.session.access_token;
-  const root = globalThis.ROLEFLOW_SUPABASE || {};
-  try {
-    const response = await fetch(String(root.SUPABASE_URL || "").replace(/\/$/, "") + "/functions/v1/outreach-live", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer " + (token || ""),
-        apikey: root.SUPABASE_ANON_KEY || "",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ business_id: state.businessId })
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok || !payload.url) throw new Error(payload.error || copy.checkoutMissing);
-    state.outreachOpen = true;
-    state.outreachUrl = payload.url;
-  } catch (error) {
-    state.outreachError = error.message;
-    state.outreachOpen = false;
-  }
-  paint();
-}
-
-async function saveOutreachPause(paused) {
-  state.outreacherConfig = { ...(state.outreacherConfig || {}), paused: paused === true };
-  if (state.preview) {
-    paint();
-    return;
-  }
-  const saved = await state.supabase.from("acq_outreacher_config").upsert({
-    business_id: state.businessId,
-    paused: paused === true,
-    ig_username: (state.outreacherConfig && state.outreacherConfig.ig_username) || null
-  });
-  if (saved.error && state.tab === "outreacher") {
-    state.outreachError = saved.error.message;
-  }
-  paint();
-}
 
 async function resumeInstagram() {
   const saved = await state.supabase.from("acq_settings").update({
@@ -5401,6 +5207,7 @@ async function loadRealtorState(id) {
   state.realtorCompetitors = [];
   state.realtorViral = [];
   state.realtorJobs = [];
+  state.realtorSuccess = null;
   if (!isRealtorModule(state.productModule) || !state.supabase) return;
   const billing = await state.supabase.from("acq_workspace_billing").select("*").eq("business_id", id).maybeSingle();
   state.realtorBilling = billing.error ? null : billing.data;
@@ -5414,6 +5221,8 @@ async function loadRealtorState(id) {
   state.realtorViral = viral.error ? [] : viral.data || [];
   const jobs = await state.supabase.from("realtor_reel_jobs").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(12);
   state.realtorJobs = jobs.error ? [] : jobs.data || [];
+  const success = await state.supabase.from("realtor_lo_success").select("target_county, target_city, role, business_type_other, preferred_language, full_name, onboarding_completed_at").eq("business_id", id).maybeSingle();
+  state.realtorSuccess = success.error ? null : success.data;
   const access = billingAccess(state.realtorBilling);
   state.realtorAccess = access.allowed;
   state.realtorBanner = access.banner;
@@ -5453,18 +5262,11 @@ function settleInstagramNotice() {
 function tabFromHash() {
   const parts = location.hash.replace("#", "").split("/");
   const raw = parts[0];
-  if (raw === "commentvoice") {
-    const url = new URL(location.href);
-    url.hash = "voice";
-    history.replaceState(null, "", url.pathname + url.search + "#voice");
-  }
   const tab = canonicalTab(raw);
-  if (tab === "followup") {
-    const sub = raw === "reminders" ? "reminders" : parts[1];
-    if (FOLLOW_TABS.includes(sub)) {
-      const desk = followDesk({ state });
-      desk.tab = sub;
-    }
+  if (raw && tab !== raw) {
+    const url = new URL(location.href);
+    url.hash = tab;
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
   }
   state.settingsFocus = tab === "settings" && parts[1] === "model" ? "model" : "";
   const connectQuery = new URLSearchParams(location.search).get("connect") === "1";
@@ -5589,17 +5391,6 @@ function previewSwitches(params, selected) {
   return out;
 }
 
-function previewMachine(phase) {
-  const term = { minimum_term_ends_at: "2027-02-03T18:00:00.000Z" };
-  if (phase === "setup") return { status: "provisioning", session_state: "unknown", sending_mode: "off", ...term };
-  if (phase === "login") return { status: "awaiting_login", session_state: "unknown", sending_mode: "off", ...term };
-  if (phase === "live" || phase === "connected" || phase === "paused") return { status: "running", session_state: "ok", sending_mode: "off", ig_username: "northstudio", ...term };
-  if (phase === "reconnect") return { status: "running", session_state: "checkpoint", sending_mode: "off", ig_username: "northstudio", ...term };
-  if (phase === "suspended") return { status: "suspended", session_state: "unknown", sending_mode: "off", ...term };
-  if (phase === "attention") return { status: "error", session_state: "unknown", sending_mode: "off", ...term };
-  return null;
-}
-
 function readPreview() {
   const host = location.hostname;
   if (host !== "localhost" && host !== "127.0.0.1" && !host.endsWith(".vercel.app")) return null;
@@ -5624,13 +5415,6 @@ function readPreview() {
       ? [{ id: "preview", agent_name: "First business", owner_id: "owner" }, { id: "second", agent_name: "North studio", owner_id: "owner" }]
       : [{ id: "preview", agent_name: "Preview coaching" }],
     canEdit: params.get("edit") === "1",
-    machine: previewMachine(params.get("outreacher") || "start"),
-    outreacherConfig: {
-      paused: params.get("outreacher") === "paused",
-      ig_username: ["connected", "live", "paused", "reconnect"].includes(params.get("outreacher") || "") ? "northstudio" : ""
-    },
-    outreachOpen: params.get("outreacher") === "live",
-    outreachUrl: "",
     previewSync: params.get("sync") || "",
     previewError: params.get("sync") === "failed" ? "The workflow was rejected." : "",
     settings: { system_enabled: params.get("sync") === "ready" ? false : true, daily_cap: 30, timezone: "Europe/Madrid", quiet_start: "22:00", quiet_end: "08:00", warmup_like_count: 2, warmup_spacing_days: 1, ig_paused: false, share_bps: 1000, ai_voice_future: false, onboarding_step: params.get("step") || "profile", studio_setter_sync: false, booking_fallback_url: "", reply_delay_seconds: 30, reply_delay_max_seconds: 120, setter_voice: params.get("voice") == null || params.get("voice") === "" ? 50 : clampVoice(params.get("voice")), setter_claude_mode: params.get("claude") === "saved" || params.get("claude") === "ok" || params.get("claude") === "bad" ? "own" : "default" },

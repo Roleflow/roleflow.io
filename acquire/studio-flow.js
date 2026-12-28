@@ -473,7 +473,7 @@ function composer(ui, lead, messages, lang) {
   follow.value = flow.followHours || "4";
   follow.addEventListener("change", () => { flow.followHours = follow.value; });
   const voice = ui.el("button", { type: "button", class: "icon-btn", "aria-label": lang === "es" ? "Nota de voz" : "Voice note" }, ["♫"]);
-  voice.addEventListener("click", () => ui.toast(lang === "es" ? "Las notas de voz se eligen en Voice Gen. Desde aquí no se graba nada." : "Voice notes are chosen in Voice Gen. Nothing is recorded here."));
+  voice.addEventListener("click", () => ui.toast(lang === "es" ? "Las notas de voz se eligen en el setter. Desde aquí no se graba nada." : "Voice notes are chosen on the setter. Nothing is recorded here."));
   const text = ui.el("button", { type: "button", class: "icon-btn", "aria-label": lang === "es" ? "Texto" : "Text" }, ["T"]);
   text.addEventListener("click", () => reply.focus());
   const assign = ui.el("button", { type: "button", class: "icon-btn", "aria-label": lang === "es" ? "Asignar" : "Assign" }, ["@" ]);

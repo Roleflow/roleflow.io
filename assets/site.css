@@ -74,6 +74,12 @@ body.geo .social-row a{font-weight:600;min-height:44px;display:inline-flex;align
 .geo-grid h3{margin:0 0 8px;font:700 1.05rem 'Bricolage Grotesque','Segoe UI',system-ui,sans-serif}
 .geo-grid p,.geo-block li{color:#9AA6C6}
 .geo-block .answer{color:#EEF1FA;font-size:1.05rem;max-width:40em;margin:14px auto 0;text-align:center}
+body.geo.agent-page .geo-lead{margin-top:28px;padding:22px;border:1px solid var(--line);border-radius:18px;background:var(--bg2)}
+body.geo.agent-page .geo-lead label{display:grid;gap:6px;margin-top:12px;font-weight:600}
+body.geo.agent-page .geo-lead input,body.geo.agent-page .geo-lead select,body.geo.agent-page .geo-lead textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0A1226;color:var(--ink);font:400 1rem var(--b)}
+body.geo.agent-page .geo-lead .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+body.geo.agent-page .geo-lead .btn{margin-top:16px}
+body.geo.agent-page section[lang="es"]{margin-top:36px;padding-top:12px;border-top:1px solid var(--line)}
 @media(max-width:760px){
   body.geo .grid,body.geo .top,.geo-foot .cols,.geo-grid{grid-template-columns:1fr}
   body.geo .cta .btn{width:100%}

@@ -40,7 +40,7 @@ assert.doesNotMatch(menu, /id="profile-language"/);
 assert.doesNotMatch(menu, /Credits|Subscription|Affiliates|Feature request/i);
 
 const app = read("acquire/app.js");
-assert.match(app, /Coming soon\. This agent cannot be turned on/);
+assert.doesNotMatch(app, /Coming soon\. This agent cannot be turned on/);
 assert.doesNotMatch(app, /id="lang-cycle"|profile-language/);
 assert.match(app, /comment_when: commentWhenForTrial\(\)/);
 assert.match(read("supabase/functions/client-dashboard/index.ts"), /comment_when/);
@@ -54,12 +54,12 @@ assert.match(migration, /acq_comment_slots/);
 assert.match(migration, /'comment'/);
 assert.doesNotMatch(migration, /drop table/i);
 
-const warmer = NAV_GROUPS.find((group) => group.id === "workforce").items.find((item) => item.tab === "warmer");
-const outreacher = NAV_GROUPS.find((group) => group.id === "workforce").items.find((item) => item.tab === "outreacher");
-assert.equal(warmer.soon, true);
-assert.equal(outreacher.soon, undefined);
-assert.equal(canonicalTab("commentvoice"), "voice");
-assert.match(read("acquire/client-pages.js"), /Coming soon/);
+const workforce = NAV_GROUPS.find((group) => group.id === "workforce");
+assert.deepEqual(workforce.items.map((item) => item.tab), ["setter"]);
+assert.equal(canonicalTab("commentvoice"), "dashboard");
+assert.equal(canonicalTab("outreacher"), "dashboard");
+assert.equal(canonicalTab("warmer"), "dashboard");
+assert.doesNotMatch(read("acquire/client-pages.js"), /Lead Warmer|Outreacher/);
 assert.match(read("acquire/home.js"), /"Soon"/);
 assert.match(read("acquire/home.js"), /"Pronto"/);
 assert.match(read("acquire/setter-workspace.js"), /Not analyzed/);

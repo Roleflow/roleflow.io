@@ -1,4 +1,5 @@
 import { billingBannerCopy } from "./product-module.mjs";
+import { submitReelVideo } from "./realtor-reel-upload.js";
 
 const PAGE = {
   geo: {
@@ -34,7 +35,18 @@ const REELS_COPY = {
     empty_jobs: "The first Reel is queued after onboarding and a qualified Instagram connection.",
     hook: "Hook",
     insight: "Insight",
-    cta: "CTA"
+    cta: "CTA",
+    upload: "Upload video (.mp4 or .mov)",
+    videoUrl: "Or paste a hosted video link",
+    attach: "Attach video",
+    attached: "Video attached. The next check will schedule it.",
+    approve: "Approve this Reel",
+    approved: "Approved. The next check will schedule it.",
+    mode: "Publishing",
+    autopilot: "Autopilot",
+    approve_first: "Approve first",
+    scripted: "The script is ready. Upload the finished video to continue.",
+    awaiting: "Waiting for approval before this Reel is scheduled."
   },
   es: {
     title: "Reels",
@@ -58,7 +70,18 @@ const REELS_COPY = {
     empty_jobs: "El primer Reel se pone en cola después del onboarding y de una conexión de Instagram calificada.",
     hook: "Gancho",
     insight: "Dato",
-    cta: "Llamado"
+    cta: "Llamado",
+    upload: "Subir video (.mp4 o .mov)",
+    videoUrl: "O pega un enlace del video",
+    attach: "Adjuntar video",
+    attached: "Video adjuntado. La siguiente revisión lo programa.",
+    approve: "Aprobar este Reel",
+    approved: "Aprobado. La siguiente revisión lo programa.",
+    mode: "Publicación",
+    autopilot: "Automático",
+    approve_first: "Aprobar primero",
+    scripted: "El guion está listo. Sube el video terminado para continuar.",
+    awaiting: "Esperando aprobación antes de programar este Reel."
   }
 };
 
@@ -85,11 +108,13 @@ export function renderRealtorReels(ui) {
   const wrap = ui.el("section", { class: "acq realtor-reels", id: "realtor-reels" });
   wrap.append(ui.el("h2", { text: copy.title }));
   wrap.append(ui.el("p", { text: copy.body }));
-  const onboarding = ui.state.realtorOnboarding;
-  if (onboarding && onboarding.market) {
-    wrap.append(ui.el("p", { class: "mute", text: copy.market + ": " + onboarding.market }));
+  const market = marketLine(ui.state);
+  if (market) {
+    wrap.append(ui.el("p", { class: "mute", text: copy.market + ": " + market }));
   }
-  if (!onboarding || !onboarding.completed_at) {
+  const board = (ui.state && ui.state.realtorOnboarding) || {};
+  const success = (ui.state && ui.state.realtorSuccess) || {};
+  if (!board.completed_at && !success.onboarding_completed_at) {
     wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [copy.finish]));
   }
   wrap.append(eligibilityCard(ui, copy, language));
@@ -120,6 +145,10 @@ function eligibilityCard(ui, copy, language) {
     }
     row.append(ui.button(pipeline.automation_paused ? copy.resume : copy.pause, () => {
       reelAction(ui, { action: pipeline.automation_paused ? "resume" : "pause" });
+    }));
+    const mode = pipeline.publish_mode === "approve_first" ? "approve_first" : "autopilot";
+    row.append(ui.button(copy.mode + ": " + (mode === "approve_first" ? copy.approve_first : copy.autopilot), () => {
+      reelAction(ui, { action: "set_mode", publish_mode: mode === "approve_first" ? "autopilot" : "approve_first" });
     }));
     card.append(row);
   }
@@ -158,18 +187,80 @@ function timelineCard(ui, copy) {
     if (script.insight) item.append(ui.el("p", { text: copy.insight + ": " + script.insight }));
     if (script.cta) item.append(ui.el("p", { text: copy.cta + ": " + script.cta }));
     if (job.scheduled_local) item.append(ui.el("p", { class: "mute", text: copy.peak + ": " + job.scheduled_local + " " + (job.timezone || "") }));
+    if (job.status === "scripted" || job.status === "rendering") {
+      item.append(ui.el("p", { class: "mute", text: copy.scripted }));
+      if (ui.state.canEdit) item.append(attachForm(ui, job, copy));
+    }
     if (job.render_url) {
       const video = ui.el("video", { controls: true, src: job.render_url, playsinline: true });
       video.style.width = "100%";
       video.style.maxWidth = "280px";
       item.append(video);
     }
-    if (ui.state.canEdit && ["queued", "scripting", "rendering", "rendered", "scheduled", "failed", "paused"].includes(job.status)) {
+    const mode = (ui.state.realtorPipeline && ui.state.realtorPipeline.publish_mode) === "approve_first" ? "approve_first" : "autopilot";
+    if (job.status === "rendered" && mode === "approve_first" && !job.approved_at) {
+      item.append(ui.el("p", { class: "mute", text: copy.awaiting }));
+      if (ui.state.canEdit) item.append(ui.button(copy.approve, () => reelAction(ui, { action: "approve", job_id: job.id })));
+    }
+    if (ui.state.canEdit && ["queued", "scripting", "scripted", "rendering", "rendered", "scheduled", "failed", "paused"].includes(job.status)) {
       item.append(ui.button(copy.skip, () => reelAction(ui, { action: "skip", job_id: job.id })));
     }
     card.append(item);
   });
   return card;
+}
+
+function marketLine(state) {
+  const onboarding = (state && state.realtorOnboarding) || {};
+  const success = (state && state.realtorSuccess) || {};
+  if (onboarding.market) return onboarding.market;
+  return [success.target_city, success.target_county].filter(Boolean).join(", ");
+}
+
+function attachForm(ui, job, copy) {
+  const file = ui.el("input", {
+    type: "file",
+    accept: "video/mp4,video/quicktime,.mp4,.mov",
+    id: "reel-file-" + job.id
+  });
+  const url = ui.el("input", {
+    type: "url",
+    placeholder: "https://",
+    id: "reel-url-" + job.id
+  });
+  const form = ui.el("form", { class: "reel-attach", "data-job": job.id }, [
+    ui.el("label", { text: copy.upload }, [file]),
+    ui.el("label", { text: copy.videoUrl }, [url]),
+    ui.button(copy.attach, null, "submit")
+  ]);
+  if (form.addEventListener) {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const picked = file.files && file.files[0];
+      submitAttachedVideo(ui, job, picked, url.value);
+    });
+  }
+  return form;
+}
+
+async function submitAttachedVideo(ui, job, file, videoUrl) {
+  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const copy = REELS_COPY[language];
+  const saved = await submitReelVideo({
+    supabase: ui.state.supabase,
+    businessId: ui.state.businessId,
+    jobId: job.id,
+    file,
+    videoUrl,
+    language
+  });
+  if (!saved.ok) {
+    ui.toast(saved.error || "Could not update that Reel.", "bad");
+    return;
+  }
+  ui.toast(copy.attached);
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
 }
 
 function eligibilityText(status, language) {

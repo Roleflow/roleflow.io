@@ -19,16 +19,13 @@ const MAP = [
   "Setup (#onboarding): business, offer, Instagram, worker, voice notes, then go live. Go live turns agents on.",
   "SOPs (#sops): the shared brief, per-agent instructions, version history, a quality score, and a conversation simulator. Live setter sync is off, so a save stays in the panel.",
   "Calendar (#calendar): record a booked call by Instagram handle, then set show-up to scheduled, showed, no-show, or cancelled. Connecting Google Calendar is separate and lives in Settings.",
-  "Billing (#billing): record cash collected on a deal the website sourced. $397/mo is Content + DM SDR Agent. $497/mo adds Local GEO. The Month 3+ Top-5 rule applies only to $497/mo.",
+  "Billing (#billing): plan and subscription status for this workspace. Old billing links open Settings. $397/mo is Content + DM SDR Agent. $497/mo adds Local GEO. The Month 3+ Top-5 rule applies only to $497/mo.",
   "Chats (#chats): threads stored for this business. Full history appears when the event stream is connected.",
   "Opportunities (#opportunities): the lead list, from Open through Postponed. Filters, notes, and a message queue that does not send while live sync is off.",
   "Performance (#performance): origins such as story, post, reel, ad, or a keyword, plus a 12-month projection from numbers the user types.",
-  "Content (#content): files and links an agent can send, plus recordings.",
-  "Voice Gen (#voice): the owner's own voice notes by slot, including a Comment recording and the plain-language note for when to send it. A cloned voice is not used. Older comment-voice links open this page.",
-  "Lead Warmer (#warmer) and Outreacher (#outreacher): shown as coming later. Their pages do not turn them on.",
   "Agentic Setter (#setter): the business brief, the system prompt, version restore, reply delay, and a simulator. The simulator uses the selected model and does not send an Instagram message.",
-  "Follow Up Boss (#followup): quiet hours, stage, booking, and a cap. It stays off until it is turned on.",
   "Settings (#settings): the model key, Instagram connect, the eight configuration questions, sales links, and team invites.",
+  "Old panel links for Outreacher, Lead Warmer, Follow-ups, CTAs, and Voice Gen open Dashboard.",
   "Admin roster (/admin/): one card per business. Open enters that business."
 ].join("\n");
 
@@ -38,7 +35,7 @@ const SYSTEM = [
   "Roleflow publishes monthly plans: $397/mo Content + DM SDR Agent, and $497/mo with Local GEO. The Month 3+ Top-5 rule applies only to $497/mo. Point people to /pricing/.",
   "Colors you may mention if asked: navy #0A1226, gold #E8B04A, orange #FF8A3D, magenta #C0409A.",
   "Use only the workspace snapshot in this prompt and the page map. If a number is missing, say it is not in this workspace yet. Do not invent counts, revenue, or connections.",
-  "When you tell someone where to click, include the hash from the map, such as #outbound.",
+  "When you tell someone where to click, include the hash from the map, such as #settings or #calendar. Old Outreacher, Lead Warmer, Follow-ups, CTAs, and Voice Gen links open Dashboard.",
   "If someone asks whether a lead is talking to a bot, the setter's line is: Diego's team uses an AI assistant to keep up with conversations. Diego personally reviews them and takes the calls.",
   "Do not mention other software brands, vendors, or panel products.",
   "Page map:",

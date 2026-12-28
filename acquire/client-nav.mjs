@@ -2,7 +2,9 @@ export const NAV_GROUPS = [
   { id: "insights", label: { en: "Insights", es: "Información" }, items: [
     { tab: "dashboard", icon: "grid", tone: "t1", label: { en: "Dashboard", es: "Panel" } },
     { tab: "performance", icon: "trend", tone: "t3", label: { en: "Performance", es: "Rendimiento" } },
-    { tab: "assistant", icon: "clipboard", tone: "t2", label: { en: "Roleflow Assistant", es: "Asistente Roleflow" } }
+    { tab: "assistant", icon: "clipboard", tone: "t2", label: { en: "Roleflow Assistant", es: "Asistente Roleflow" } },
+    { tab: "geo", icon: "pin", tone: "t4", label: { en: "GEO Page", es: "Página GEO" } },
+    { tab: "visibility", icon: "trend", tone: "t3", label: { en: "AI Visibility", es: "Visibilidad IA" } }
   ] },
   { id: "crm", label: { en: "CRM", es: "CRM" }, items: [
     { tab: "chats", icon: "inbox", tone: "t2", label: { en: "Chats", es: "Chats" } },
@@ -10,20 +12,19 @@ export const NAV_GROUPS = [
     { tab: "calendar", icon: "clipboard", tone: "t4", label: { en: "Calendar", es: "Calendario" } }
   ] },
   { id: "strategy", label: { en: "Strategy", es: "Estrategia" }, items: [
-    { tab: "sops", icon: "clipboard", tone: "t1", label: { en: "SOPs", es: "SOPs" } },
-    { tab: "ctas", icon: "comment", tone: "t3", label: { en: "CTAs", es: "CTAs" } },
-    { tab: "voice", icon: "send", tone: "t5", label: { en: "Voice Gen", es: "Voz" } }
+    // SOPs stays until Diego confirms whether it is removed or moved into Setter (P6.6).
+    { tab: "sops", icon: "clipboard", tone: "t1", label: { en: "SOPs", es: "SOPs" } }
   ] },
   { id: "workforce", label: { en: "Agent Workforce", es: "Equipo de agentes" }, items: [
-    { tab: "warmer", icon: "users", tone: "t4", soon: true, label: { en: "Lead Warmer", es: "Calentador" } },
-    { tab: "outreacher", icon: "send", tone: "t5", label: { en: "Outreacher", es: "Prospección" } },
-    { tab: "setter", icon: "inbox", tone: "t2", label: { en: "Agentic Setter", es: "Setter" } },
-    { tab: "followup", icon: "trend", tone: "t3", label: { en: "Follow-ups", es: "Seguimientos" } }
+    { tab: "setter", icon: "inbox", tone: "t2", label: { en: "Agentic Setter", es: "Setter" } }
   ] },
   { id: "account", label: { en: "Account", es: "Cuenta" }, items: [
     { tab: "settings", icon: "settings", tone: "t1", label: { en: "Settings", es: "Ajustes" } }
   ] }
 ];
+
+// Core workspaces Roleflow, VAM, Caleb Wat, and Acquisition use this list, including GEO Page and AI Visibility.
+// Realtor/LO workspaces use Reels, GEO Page, AI Visibility, and Billing.
 
 const ALIASES = {
   inbox: "chats",
@@ -32,12 +33,14 @@ const ALIASES = {
   onboarding: "sops",
   prompts: "setter",
   inbound: "setter",
-  outbound: "outreacher",
-  agents: "outreacher",
-  overview: "outreacher",
-  followups: "followup",
-  reminders: "followup",
-  content: "ctas",
+  outbound: "dashboard",
+  agents: "dashboard",
+  overview: "dashboard",
+  followups: "dashboard",
+  followup: "dashboard",
+  reminders: "dashboard",
+  content: "dashboard",
+  ctas: "dashboard",
   stats: "performance",
   reports: "performance",
   links: "settings",
@@ -48,7 +51,14 @@ const ALIASES = {
   billing: "settings",
   controls: "settings",
   settings: "settings",
-  commentvoice: "voice"
+  commentvoice: "dashboard",
+  voice: "dashboard",
+  voicegen: "dashboard",
+  "voice-gen": "dashboard",
+  warmer: "dashboard",
+  leadwarmer: "dashboard",
+  "lead-warmer": "dashboard",
+  outreacher: "dashboard"
 };
 
 export function canonicalTab(raw) {

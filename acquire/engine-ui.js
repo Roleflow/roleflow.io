@@ -462,55 +462,23 @@ function knowledgeBlock(ctx) {
 }
 
 function paintBilling(host, ctx) {
-  const { state, el, money, shareCents, button } = ctx;
+  const { state, el } = ctx;
   const es = state.language === "es";
-  const revenue = (state.deals || []).filter((deal) => deal.attributed !== false).reduce((sum, deal) => sum + (Number(deal.amount_cents) || 0), 0);
-  const share = shareCents(revenue, state.settings && state.settings.share_bps);
+  const on = state.settings && state.settings.system_enabled;
+  host.append(el("h2", { text: es ? "Plan" : "Plan" }));
   const kpis = el("div", { class: "kpis" });
   const cards = es
-    ? [["Ventas del sitio registradas", money(revenue), "Efectivo que registras en tratos originados por el sitio"], ["Regla del mes 3", money(share), "Solo en $497/mes, y solo si hay Top-5: $797/mes o 10% de las ventas del sitio"]]
-    : [["Recorded website sales", money(revenue), "Cash you entered on deals the website sourced"], ["Month-3 rule", money(share), "On $497/mo only, and only if Top-5 is reached: $797/mo or 10% of website sales"]];
+    ? [["Suscripción", "Roleflow", on ? "El espacio de trabajo está activo." : "El espacio de trabajo está apagado."], ["Estado del plan", "Core", "Los espacios actuales siguen en el módulo core."]]
+    : [["Subscription", "Roleflow", on ? "The workspace is on." : "The workspace is off."], ["Plan status", "Core", "Existing workspaces stay on the core module."]];
   cards.forEach(([label, value, note]) => {
     const card = el("article", { class: "kpi" });
     card.append(el("span", { text: label }), el("strong", { text: value }), el("em", { text: note }));
     kpis.append(card);
   });
-  host.append(el("h2", { text: es ? "Facturación" : "Billing" }));
   host.append(kpis);
   host.append(el("p", { class: "mute", text: es
-    ? "Registra el efectivo de las ventas del sitio. En $497/mes, desde el mes 3 y solo si hay Top-5, eliges $797/mes o el 10% de esas ventas. Si no hay Top-5, sigues en $497/mes. Los resultados varían; no es una garantía."
-    : "Record website-sale cash when the lead pays. On $497/mo, from month 3 and only if Top-5 is reached, choose $797/mo or 10% of those sales. If Top-5 is not reached, stay at $497/mo. Results vary; not a guarantee." }));
-  if (state.canEdit && ctx.recordGrowth) {
-    const form = el("form", { class: "agent", id: "record-growth" });
-    const amount = el("input", { id: "growth-amount", type: "number", min: "0", step: "0.01", "aria-label": es ? "Efectivo cobrado" : "Cash collected" });
-    const note = el("input", { id: "growth-note", type: "text", maxlength: "500", "aria-label": es ? "Nota" : "Note" });
-    form.append(el("label", { text: es ? "Efectivo cobrado" : "Cash collected" }, [amount]));
-    form.append(el("label", { text: es ? "Nota" : "Note" }, [note]));
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      ctx.recordGrowth(amount.value, note.value);
-    });
-    form.append(button(es ? "Registrar crecimiento" : "Record growth", null, "submit"));
-    host.append(form);
-  }
-  const tableWrap = el("div", { class: "table-wrap" });
-  const table = el("table", { class: "leads" });
-  table.append(el("thead", {}, [el("tr", {}, [el("th", { text: "When" }), el("th", { text: "Amount" }), el("th", { text: "Share" }), el("th", { text: "Note" })])]));
-  const body = el("tbody");
-  const deals = state.deals || [];
-  if (!deals.length) body.append(el("tr", {}, [el("td", { colspan: "4", text: "No attributed revenue recorded yet." })]));
-  deals.forEach((deal) => {
-    body.append(el("tr", {}, [
-      el("td", { text: ctx.when(deal.closed_on || deal.created_at) }),
-      el("td", { text: money(deal.amount_cents, deal.currency) }),
-      el("td", { text: money(shareCents(deal.amount_cents, state.settings && state.settings.share_bps), deal.currency) }),
-      el("td", { text: deal.notes || "" })
-    ]));
-  });
-  table.append(body);
-  tableWrap.append(table);
-  host.append(tableWrap);
-  host.append(el("a", { class: "btn sm", href: "#pipeline" }, ["Open the pipeline"]));
+    ? "El estado del plan y de la suscripción se muestra aquí. Los bloques de participación en ingresos y tratos registrados ya no forman parte de este panel."
+    : "Plan and subscription status are shown here. Revenue share and recorded deals are no longer part of this panel." }));
 }
 
 const WIZARD = ["profile", "offer", "connect", "worker", "voice", "live"];
@@ -653,7 +621,7 @@ function paintOnboarding(host, ctx) {
         await ctx.uploadVoice(chosen, { slot: slot.value, title: title.input.value, niche: settings.niche || "", variant: "", hint: "" });
       }));
     }
-    card.append(el("a", { class: "btn sm", href: "#voice" }, ["Open all voice-note slots"]));
+    card.append(el("a", { class: "btn sm", href: "#setter" }, ["Open the setter"]));
     if (state.canEdit && state.supabase) card.append(button("Continue to go live", () => advanceWizard(ctx, "live")));
   }
 

@@ -36,6 +36,11 @@ body.realtor-lo{text-align:left}
 .realtor-note{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(232,176,74,.08);color:var(--ink)}
 .realtor-error{color:#f0b8b8}
 .realtor-links{display:flex;flex-wrap:wrap;gap:12px}
+.realtor-reel{display:grid;gap:8px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--bg)}
+.realtor-reel video{width:100%;max-width:280px;border-radius:16px;background:#0b0d12}
+.reel-attach{display:grid;gap:8px}
+.reel-attach label{display:grid;gap:6px}
+.reel-attach input{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 @media (max-width:640px){
   .realtor-shell{padding:16px 16px 48px}
   .realtor-card{padding:16px}
