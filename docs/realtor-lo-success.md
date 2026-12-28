@@ -9,7 +9,7 @@ This module is additive. It does not change public `/pricing`, Trial Reels, or c
 - Migration: `supabase/migrations/20261228140000_realtor_lo_success.sql` (**NOT APPLIED**)
 - Webhook: `realtor-lo-billing`
 
-Tables: `realtor_lo_success`, `realtor_lo_momentum`, `realtor_lo_past_clients`. Storage bucket: `realtor-lo-imports`.
+Tables: `realtor_lo_success`, `realtor_lo_momentum`.
 
 ## Apply after review
 
@@ -28,7 +28,7 @@ The webhook initializes `realtor_lo_success`. Failed payments set `past_due` / `
 
 ## Client flow
 
-The signed-in owner completes name, role, brokerage or lender, NMLS for Loan Officers, county, city, Instagram, and booking link. Optional past-client CSV columns: `name`, `phone`, `email`, `language`, `last_transaction`. Booking links also save to `acq_onboarding.booking_link` and `acq_settings.booking_fallback_url`. Instagram uses the existing Connect Instagram flow and reads `ig_connections`.
+The signed-in owner completes name, role, brokerage or lender, NMLS for Loan Officers, county, city, Instagram, and booking link. Booking links also save to `acq_onboarding.booking_link` and `acq_settings.booking_fallback_url`. Instagram uses the existing Connect Instagram flow and reads `ig_connections`.
 
 ## Operator flow
 

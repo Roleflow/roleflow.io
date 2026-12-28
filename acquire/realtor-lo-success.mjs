@@ -8,8 +8,6 @@ export const PILLAR_STATUSES = ["pending", "in_progress", "live", "blocked"];
 export const PLAN_TIERS = ["starter_397", "upgrade_797", "upgrade_897"];
 export const PAYMENT_STATUSES = ["incomplete", "active", "past_due", "paused", "canceled"];
 export const DUNNING_STATES = ["none", "day0", "day3", "day5", "paused"];
-export const IMPORT_STATUSES = ["none", "skipped", "uploaded", "imported", "failed"];
-export const CSV_HEADERS = ["name", "phone", "email", "language", "last_transaction"];
 export const ONBOARDING_LINK = "https://www.roleflow.io/account/realtor-lo/";
 export const SUPPORT_CONTACT = "diego@roleflow.io";
 
@@ -40,9 +38,6 @@ export function emptyRecord(overrides) {
     target_city: "",
     preferred_language: "en",
     booking_link: "",
-    past_client_csv_path: "",
-    past_client_import_status: "none",
-    past_client_import_count: 0,
     onboarding_started_at: null,
     onboarding_completed_at: null,
     checkout_at: null,
@@ -198,58 +193,6 @@ export function upgradeReady(record, momentum, nowMs) {
   return { eligible: false, basis: "" };
 }
 
-export function parseCsv(text) {
-  const raw = String(text || "").replace(/^\uFEFF/, "");
-  const lines = raw.split(/\r?\n/).filter((line) => line.trim());
-  if (!lines.length) return { ok: false, error: "empty", rows: [] };
-  const header = splitCsvLine(lines[0]).map((cell) => cell.trim().toLowerCase().replace(/\s+/g, "_"));
-  const missing = CSV_HEADERS.filter((name) => !header.includes(name) && !(name === "phone" && header.includes("email")));
-  const hasContact = header.includes("phone") || header.includes("email");
-  if (!header.includes("name") || !hasContact) {
-    return { ok: false, error: "headers", rows: [], missing };
-  }
-  const rows = [];
-  for (let i = 1; i < lines.length; i += 1) {
-    const cells = splitCsvLine(lines[i]);
-    const row = {};
-    header.forEach((key, index) => {
-      row[key] = String(cells[index] || "").trim();
-    });
-    if (!row.name) continue;
-    if (!row.phone && !row.email) continue;
-    rows.push({
-      name: row.name.slice(0, 120),
-      phone: String(row.phone || "").slice(0, 40),
-      email: String(row.email || "").slice(0, 160),
-      language: normalizePreferredLanguage(row.language === "spanish" || row.language === "español" ? "es" : row.language),
-      last_transaction: String(row.last_transaction || "").slice(0, 80)
-    });
-  }
-  if (!rows.length) return { ok: false, error: "no_rows", rows: [] };
-  if (rows.length > 2000) return { ok: false, error: "too_many", rows: [] };
-  return { ok: true, error: "", rows };
-}
-
-function splitCsvLine(line) {
-  const out = [];
-  let current = "";
-  let quoted = false;
-  for (let i = 0; i < line.length; i += 1) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (quoted && line[i + 1] === '"') {
-        current += '"';
-        i += 1;
-      } else quoted = !quoted;
-    } else if (ch === "," && !quoted) {
-      out.push(current);
-      current = "";
-    } else current += ch;
-  }
-  out.push(current);
-  return out;
-}
-
 export function fillTemplate(template, vars) {
   return String(template || "").replace(/\{([a-z0-9_]+)\}/gi, (_all, key) => {
     const value = vars && vars[key];
@@ -284,11 +227,11 @@ export const TEMPLATES = {
   t0_email: {
     en: {
       subject: "Welcome to Roleflow, {first_name} — let's get you set up in 24 hours",
-      body: "Hi {first_name},\n\nWelcome to Roleflow! Your plan is active, and we're excited to help you get more conversations and booked calls from Instagram.\n\nTo launch everything within the next 24 hours, please complete your onboarding here:\n{onboarding_link}\n\nIt takes about 10 minutes. We'll ask for:\n- Your full name and whether you're a Realtor or Loan Officer\n- Your brokerage or lender (and your NMLS # if you're a Loan Officer)\n- The county or city you want to focus on\n- Connecting your Instagram account\n- Your booking link (Calendly or your Roleflow calendar)\n- Optional: a CSV of past clients, if you'd like us to help you reconnect with them\n\nOnce that's done, our team builds and launches your Trial Reels, your bilingual Instagram DM assistant, your local visibility page, and your lead pipeline.\n\nQuestions? Just reply to this email.\n\nTalk soon,\nDiego\nRoleflow"
+      body: "Hi {first_name},\n\nWelcome to Roleflow! Your plan is active, and we're excited to help you get more conversations and booked calls from Instagram.\n\nTo launch everything within the next 24 hours, please complete your onboarding here:\n{onboarding_link}\n\nIt takes about 10 minutes. We'll ask for:\n- Your full name and whether you're a Realtor or Loan Officer\n- Your brokerage or lender (and your NMLS # if you're a Loan Officer)\n- The county or city you want to focus on\n- Connecting your Instagram account\n- Your booking link (Calendly or your Roleflow calendar)\n\nOnce that's done, our team builds and launches your Trial Reels, your bilingual Instagram DM assistant, your local visibility page, and your lead pipeline.\n\nQuestions? Just reply to this email.\n\nTalk soon,\nDiego\nRoleflow"
     },
     es: {
       subject: "Te damos la bienvenida a Roleflow, {first_name}: dejemos todo listo en 24 horas",
-      body: "Hola {first_name}:\n\n¡Te damos la bienvenida a Roleflow! Tu plan ya está activo y nos encanta poder ayudarte a conseguir más conversaciones y citas desde Instagram.\n\nPara lanzar todo en las próximas 24 horas, completa tu onboarding aquí:\n{onboarding_link}\n\nTe tomará unos 10 minutos. Te pediremos:\n- Tu nombre completo y si eres Realtor o Loan Officer\n- Tu brokerage o lender (y tu número NMLS si eres Loan Officer)\n- El condado o la ciudad donde quieres enfocarte\n- Conectar tu cuenta de Instagram\n- Tu link para agendar citas (Calendly o tu calendario de Roleflow)\n- Opcional: un CSV con tus clientes anteriores, si quieres que te ayudemos a reconectar con ellos\n\nCuando termines, nuestro equipo prepara y lanza tus Trial Reels, tu asistente bilingüe de DMs en Instagram, tu página de visibilidad local y tu pipeline de leads.\n\nSi tienes cualquier pregunta, solo responde a este correo.\n\nHablamos pronto,\nDiego\nRoleflow"
+      body: "Hola {first_name}:\n\n¡Te damos la bienvenida a Roleflow! Tu plan ya está activo y nos encanta poder ayudarte a conseguir más conversaciones y citas desde Instagram.\n\nPara lanzar todo en las próximas 24 horas, completa tu onboarding aquí:\n{onboarding_link}\n\nTe tomará unos 10 minutos. Te pediremos:\n- Tu nombre completo y si eres Realtor o Loan Officer\n- Tu brokerage o lender (y tu número NMLS si eres Loan Officer)\n- El condado o la ciudad donde quieres enfocarte\n- Conectar tu cuenta de Instagram\n- Tu link para agendar citas (Calendly o tu calendario de Roleflow)\n\nCuando termines, nuestro equipo prepara y lanza tus Trial Reels, tu asistente bilingüe de DMs en Instagram, tu página de visibilidad local y tu pipeline de leads.\n\nSi tienes cualquier pregunta, solo responde a este correo.\n\nHablamos pronto,\nDiego\nRoleflow"
     }
   },
   t0_dm: {
@@ -400,15 +343,6 @@ export const COPY = {
     igRetry: "Instagram didn't open. You can try again.",
     booking: "Booking link",
     bookingHint: "Use a Calendly link or your Roleflow calendar. It must start with https://",
-    csv: "Past-client CSV (optional)",
-    csvHint: "Columns: name, phone or email, language, last_transaction. Used only with your consent for reactivation.",
-    csvSkip: "Skip CSV import",
-    csvUpload: "Upload CSV",
-    csvNone: "No CSV imported yet",
-    csvSkipped: "CSV import skipped",
-    csvUploaded: "CSV uploaded",
-    csvImported: "CSV imported",
-    csvFailed: "CSV import failed",
     save: "Save progress",
     complete: "Mark onboarding complete",
     saved: "Saved.",
@@ -472,15 +406,6 @@ export const COPY = {
     igRetry: "Instagram no abrió. Puedes intentarlo de nuevo.",
     booking: "Link para agendar citas",
     bookingHint: "Usa un link de Calendly o tu calendario de Roleflow. Debe empezar con https://",
-    csv: "CSV de clientes anteriores (opcional)",
-    csvHint: "Columnas: name, phone o email, language, last_transaction. Se usa solo con tu consentimiento para reconectar.",
-    csvSkip: "Omitir importación CSV",
-    csvUpload: "Subir CSV",
-    csvNone: "Todavía no hay CSV importado",
-    csvSkipped: "Importación CSV omitida",
-    csvUploaded: "CSV subido",
-    csvImported: "CSV importado",
-    csvFailed: "La importación CSV falló",
     save: "Guardar progreso",
     complete: "Marcar onboarding completo",
     saved: "Guardado.",
@@ -534,7 +459,6 @@ export function previewRecord() {
     target_city: "Houston",
     preferred_language: "es",
     booking_link: "https://calendar.example/ana",
-    past_client_import_status: "skipped",
     onboarding_started_at: "2026-12-27T12:00:00Z",
     checkout_at: "2026-12-27T12:00:00Z",
     t0_sent_at: "2026-12-27T12:05:00Z",

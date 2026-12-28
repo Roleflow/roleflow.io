@@ -15,9 +15,6 @@ create table if not exists public.realtor_lo_success (
   target_city text not null default '',
   preferred_language text not null default 'en',
   booking_link text not null default '',
-  past_client_csv_path text not null default '',
-  past_client_import_status text not null default 'none',
-  past_client_import_count integer not null default 0,
   onboarding_started_at timestamptz,
   onboarding_completed_at timestamptz,
   checkout_at timestamptz,
@@ -53,7 +50,6 @@ create table if not exists public.realtor_lo_success (
   constraint realtor_lo_success_module_check check (module = 'realtor_lo'),
   constraint realtor_lo_success_role_check check (role in ('', 'realtor', 'loan_officer')),
   constraint realtor_lo_success_language_check check (preferred_language in ('en', 'es', 'both')),
-  constraint realtor_lo_success_import_check check (past_client_import_status in ('none', 'skipped', 'uploaded', 'imported', 'failed')),
   constraint realtor_lo_success_pillar_reels_check check (pillar_trial_reels_status in ('pending', 'in_progress', 'live', 'blocked')),
   constraint realtor_lo_success_pillar_dm_check check (pillar_dm_setter_status in ('pending', 'in_progress', 'live', 'blocked')),
   constraint realtor_lo_success_pillar_geo_check check (pillar_geo_page_status in ('pending', 'in_progress', 'live', 'blocked')),
@@ -61,8 +57,7 @@ create table if not exists public.realtor_lo_success (
   constraint realtor_lo_success_plan_check check (plan_tier in ('starter_397', 'upgrade_797', 'upgrade_897')),
   constraint realtor_lo_success_payment_check check (payment_status in ('incomplete', 'active', 'past_due', 'paused', 'canceled')),
   constraint realtor_lo_success_dunning_check check (dunning_state in ('none', 'day0', 'day3', 'day5', 'paused')),
-  constraint realtor_lo_success_rank_check check (geo_ai_rank is null or geo_ai_rank >= 1),
-  constraint realtor_lo_success_import_count_check check (past_client_import_count >= 0)
+  constraint realtor_lo_success_rank_check check (geo_ai_rank is null or geo_ai_rank >= 1)
 );
 
 create unique index if not exists realtor_lo_success_subscription_idx
@@ -97,22 +92,6 @@ create table if not exists public.realtor_lo_momentum (
 
 create index if not exists realtor_lo_momentum_business_idx
   on public.realtor_lo_momentum (business_id, period_month desc);
-
-create table if not exists public.realtor_lo_past_clients (
-  id uuid primary key default gen_random_uuid(),
-  business_id uuid not null references public.acq_workspaces (id) on delete cascade,
-  name text not null default '',
-  phone text not null default '',
-  email text not null default '',
-  language text not null default 'en',
-  last_transaction text not null default '',
-  created_at timestamptz not null default now(),
-  constraint realtor_lo_past_clients_language_check check (language in ('en', 'es', 'both')),
-  constraint realtor_lo_past_clients_name_check check (char_length(btrim(name)) > 0)
-);
-
-create index if not exists realtor_lo_past_clients_business_idx
-  on public.realtor_lo_past_clients (business_id, created_at desc);
 
 create table if not exists private.realtor_lo_stripe_events (
   event_id text primary key,
@@ -352,7 +331,6 @@ grant execute on function public.realtor_lo_save_booking(uuid, text) to authenti
 
 alter table public.realtor_lo_success enable row level security;
 alter table public.realtor_lo_momentum enable row level security;
-alter table public.realtor_lo_past_clients enable row level security;
 
 drop policy if exists realtor_lo_success_read on public.realtor_lo_success;
 create policy realtor_lo_success_read on public.realtor_lo_success
@@ -375,71 +353,13 @@ create policy realtor_lo_momentum_write on public.realtor_lo_momentum
   using (public.is_admin())
   with check (public.is_admin());
 
-drop policy if exists realtor_lo_past_clients_read on public.realtor_lo_past_clients;
-create policy realtor_lo_past_clients_read on public.realtor_lo_past_clients
-  for select to authenticated using (public.acq_can_read(business_id));
-drop policy if exists realtor_lo_past_clients_write on public.realtor_lo_past_clients;
-create policy realtor_lo_past_clients_write on public.realtor_lo_past_clients
-  for all to authenticated
-  using (public.acq_can_edit(business_id))
-  with check (public.acq_can_edit(business_id));
-
 grant select, insert, update on public.realtor_lo_success to authenticated;
 grant select on public.realtor_lo_momentum to authenticated;
 grant select, insert, update, delete on public.realtor_lo_momentum to authenticated;
-grant select, insert, update, delete on public.realtor_lo_past_clients to authenticated;
 grant all on public.realtor_lo_success to service_role;
 grant all on public.realtor_lo_momentum to service_role;
-grant all on public.realtor_lo_past_clients to service_role;
 revoke all on public.realtor_lo_success from anon;
 revoke all on public.realtor_lo_momentum from anon;
-revoke all on public.realtor_lo_past_clients from anon;
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values (
-  'realtor-lo-imports',
-  'realtor-lo-imports',
-  false,
-  1048576,
-  array['text/csv', 'text/plain', 'application/vnd.ms-excel']
-)
-on conflict (id) do update
-  set public = false,
-      file_size_limit = excluded.file_size_limit,
-      allowed_mime_types = excluded.allowed_mime_types;
-
-drop policy if exists realtor_lo_imports_read on storage.objects;
-create policy realtor_lo_imports_read on storage.objects
-  for select to authenticated
-  using (
-    bucket_id = 'realtor-lo-imports'
-    and public.acq_can_read(public.storage_agent_id(name))
-  );
-drop policy if exists realtor_lo_imports_insert on storage.objects;
-create policy realtor_lo_imports_insert on storage.objects
-  for insert to authenticated
-  with check (
-    bucket_id = 'realtor-lo-imports'
-    and public.acq_can_edit(public.storage_agent_id(name))
-  );
-drop policy if exists realtor_lo_imports_update on storage.objects;
-create policy realtor_lo_imports_update on storage.objects
-  for update to authenticated
-  using (
-    bucket_id = 'realtor-lo-imports'
-    and public.acq_can_edit(public.storage_agent_id(name))
-  )
-  with check (
-    bucket_id = 'realtor-lo-imports'
-    and public.acq_can_edit(public.storage_agent_id(name))
-  );
-drop policy if exists realtor_lo_imports_delete on storage.objects;
-create policy realtor_lo_imports_delete on storage.objects
-  for delete to authenticated
-  using (
-    bucket_id = 'realtor-lo-imports'
-    and public.acq_can_edit(public.storage_agent_id(name))
-  );
 
 -- Admins can update operator fields because the guard trigger lets is_admin() through.
 drop policy if exists realtor_lo_success_admin_update on public.realtor_lo_success;

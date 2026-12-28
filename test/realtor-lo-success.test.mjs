@@ -8,7 +8,6 @@ import {
   dunningFromFailure,
   missingFields,
   onboardingComplete,
-  parseCsv,
   previewRecord,
   renderTemplate,
   slaStatus,
@@ -58,14 +57,11 @@ assert.equal(upgradeReady({ ...month3, geo_ai_rank: 9 }, { geo_page_leads: 5 }, 
 assert.equal(upgradeReady({ ...month3, geo_ai_rank: 9 }, { geo_page_leads: 2 }, Date.parse("2026-12-15T00:00:00Z")).eligible, false);
 assert.equal(upgradeReady(month3, { geo_page_leads: 8 }, Date.parse("2026-10-15T00:00:00Z")).eligible, false);
 
-const csv = parseCsv("name,phone,email,language,last_transaction\nLuis,555,luis@example.com,es,2024\n");
-assert.equal(csv.ok, true);
-assert.equal(csv.rows[0].name, "Luis");
-assert.equal(parseCsv("foo,bar\n1,2").ok, false);
-
 const welcome = renderTemplate("t0_email", "en", realtor, {});
 assert.match(welcome, /Welcome to Roleflow, Ana/);
 assert.match(welcome, /account\/realtor-lo/);
+assert.doesNotMatch(welcome, /CSV|past clients|clientes anteriores/i);
+assert.doesNotMatch(renderTemplate("t0_email", "es", realtor, {}), /CSV|past clients|clientes anteriores/i);
 assert.equal(assertClientSafe(welcome), true);
 assert.equal(assertClientSafe(renderTemplate("upgrade", "es", realtor, { upgrade_price: "$797", geo_leads: 5, ai_rank: 4 })), true);
 Object.values(COPY).forEach((pack) => {
@@ -103,9 +99,9 @@ assert.match(sql, /starter_397/);
 assert.match(sql, /upgrade_797/);
 assert.match(sql, /upgrade_897/);
 assert.match(sql, /acq_can_read\(business_id\)/);
-assert.match(sql, /realtor-lo-imports/);
 assert.match(sql, /NOT APPLIED/);
 assert.doesNotMatch(sql, /drop table/i);
+assert.doesNotMatch(sql, /past_client|realtor_lo_past_clients|realtor-lo-imports/);
 
 assert.match(read("account/realtor-lo/realtor-lo.css"), /label\[hidden\]\{display:none\}/);
 assert.match(read("account/realtor-lo/realtor-lo.css"), /white-space:pre-wrap/);
@@ -114,7 +110,11 @@ assert.match(clientPage, /Connect Instagram|igConnect/);
 assert.match(clientPage, /realtor_lo_complete_onboarding/);
 assert.match(clientPage, /Week-1|pillars/);
 assert.doesNotMatch(clientPage, /zernio|grok bot|tailortalk/i);
+assert.doesNotMatch(clientPage, /csv|past.client|past_client|realtor-lo-imports/i);
 assert.doesNotMatch(read("admin/realtor-lo/app.js") + read("admin/realtor-lo/index.html"), /zernio|grok bot|tailortalk/i);
+assert.doesNotMatch(read("admin/realtor-lo/app.js") + read("admin/realtor-lo/index.html"), /csv|past.client|past_client/i);
+assert.doesNotMatch(JSON.stringify(COPY), /csv|past.client|clientes anteriores/i);
+assert.doesNotMatch(JSON.stringify(TEMPLATES), /csv|past clients|clientes anteriores/i);
 assert.match(read("account/index.html"), /\/account\/realtor-lo\//);
 assert.match(read("admin/index.html"), /\/admin\/realtor-lo\//);
 assert.match(read("supabase/config.toml"), /\[functions\.realtor-lo-billing\]\nverify_jwt = false/);

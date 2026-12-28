@@ -7,7 +7,6 @@ import {
   missingFields,
   normalizeLanguage,
   onboardingComplete,
-  parseCsv,
   previewRecord,
   slaStatus,
   upgradeReady
@@ -70,19 +69,6 @@ function field(copy, key, label, value, type) {
 
 function statusLabel(copy, status) {
   return copy[status] || copy.pending;
-}
-
-function importLabel(copy, record) {
-  const status = record.past_client_import_status || "none";
-  const labels = {
-    none: copy.csvNone,
-    skipped: copy.csvSkipped,
-    uploaded: copy.csvUploaded,
-    imported: copy.csvImported,
-    failed: copy.csvFailed
-  };
-  const count = record.past_client_import_count ? " · " + record.past_client_import_count : "";
-  return (labels[status] || status) + count;
 }
 
 function paint() {
@@ -170,18 +156,6 @@ function paint() {
     el("button", { class: "btn", type: "button", text: copy.igConnect, onclick: connectInstagram })
   ]);
   root.append(igCard);
-
-  const csvCard = el("section", { class: "realtor-card" }, [
-    el("h2", { text: copy.csv }),
-    el("p", { text: copy.csvHint }),
-    el("input", { id: "csv-file", type: "file", accept: ".csv,text/csv,text/plain" }),
-    el("div", { class: "realtor-actions" }, [
-      el("button", { class: "btn", type: "button", text: copy.csvUpload, onclick: uploadCsv }),
-      el("button", { class: "btn ghost", type: "button", text: copy.csvSkip, onclick: skipCsv })
-    ]),
-    el("p", { class: "mute", text: importLabel(copy, state.record) })
-  ]);
-  root.append(csvCard);
 
   const pillars = [
     ["trial", state.record.pillar_trial_reels_status],
@@ -315,64 +289,6 @@ async function connectInstagram() {
   }
   state.error = plan.error || copy.igRetry;
   state.note = "";
-  paint();
-}
-
-async function skipCsv() {
-  const copy = clientCopy(state.language);
-  state.record.past_client_import_status = "skipped";
-  if (preview) {
-    state.note = copy.preview;
-    paint();
-    return;
-  }
-  await state.supabase.from("realtor_lo_success").update({ past_client_import_status: "skipped" }).eq("business_id", state.businessId);
-  state.note = copy.saved;
-  paint();
-}
-
-async function uploadCsv() {
-  const copy = clientCopy(state.language);
-  const input = document.getElementById("csv-file");
-  const file = input && input.files && input.files[0];
-  if (!file) return;
-  const text = await file.text();
-  const parsed = parseCsv(text);
-  if (!parsed.ok) {
-    state.error = copy.csvHint;
-    paint();
-    return;
-  }
-  if (preview) {
-    state.record.past_client_import_status = "imported";
-    state.record.past_client_import_count = parsed.rows.length;
-    state.note = copy.preview;
-    paint();
-    return;
-  }
-  const path = state.businessId + "/past-clients.csv";
-  const uploaded = await state.supabase.storage.from("realtor-lo-imports").upload(path, file, { upsert: true, contentType: "text/csv" });
-  if (uploaded.error) {
-    state.error = uploaded.error.message;
-    paint();
-    return;
-  }
-  await state.supabase.from("realtor_lo_past_clients").delete().eq("business_id", state.businessId);
-  const inserted = await state.supabase.from("realtor_lo_past_clients").insert(parsed.rows.map((row) => ({ ...row, business_id: state.businessId })));
-  if (inserted.error) {
-    state.error = inserted.error.message;
-    paint();
-    return;
-  }
-  await state.supabase.from("realtor_lo_success").update({
-    past_client_csv_path: path,
-    past_client_import_status: "imported",
-    past_client_import_count: parsed.rows.length
-  }).eq("business_id", state.businessId);
-  state.record.past_client_import_status = "imported";
-  state.record.past_client_import_count = parsed.rows.length;
-  state.note = copy.saved;
-  state.error = "";
   paint();
 }
 
