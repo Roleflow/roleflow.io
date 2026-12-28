@@ -313,7 +313,7 @@ async function load() {
   const listed = await state.supabase.from("realtor_lo_success").select("*").order("updated_at", { ascending: false });
   if (listed.error) {
     state.error = /schema cache|does not exist|PGRST205/i.test(listed.error.message || "")
-      ? "Apply supabase/migrations/20261228140000_realtor_lo_success.sql, then refresh."
+      ? "Apply supabase/migrations/20261228160000_realtor_lo_success.sql, then refresh."
       : listed.error.message;
     paint();
     return;

@@ -832,3 +832,5 @@ body.admin-panel .connect-banner .roster-biz{display:flex;flex-wrap:wrap;align-i
 .dash-switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dash-switch[disabled]{opacity:.45;cursor:not-allowed}
 .admin-only{font-size:.8rem;margin-top:10px}
+.realtor-reels{display:grid;gap:16px}
+.realtor-reels video{border-radius:16px;background:#0b0d12}

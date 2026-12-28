@@ -1,0 +1,70 @@
+# Realtor/LO module, billing, and onboarding
+
+Phase 2 adds a second product module beside the existing core panel. Apply the migration yourself. This change does not deploy Edge Functions.
+
+## What stays the same
+
+`acq_workspaces.product_module` defaults to `core`. Existing Roleflow, VAM, Caleb Wat, and Acquisition workspaces keep that value and the current navigation. Core sign-up stays invitation-only.
+
+## Migration
+
+Apply `supabase/migrations/20261227120000_realtor_lo_module.sql` after review. It:
+
+- adds `product_module` (`core` or `realtor_lo`)
+- adds `acq_workspace_billing`, `acq_realtor_onboarding`, and `acq_realtor_sales`
+- records Realtor Stripe event ids in `private.realtor_stripe_events`
+- lets a Realtor/LO account sign up with `signup_product=realtor_lo` and does **not** open a core workspace for that account
+- provisions the Realtor workspace only after paid checkout
+
+## Plans
+
+| Months | Plan | Env |
+| --- | --- | --- |
+| 1–2 | `$397/mo` | `STRIPE_REALTOR_INTRO_397_PRICE_ID` |
+| 1–2 | `$497/mo` | `STRIPE_REALTOR_INTRO_497_PRICE_ID` |
+| 3+ | `$797/mo` flat | `STRIPE_REALTOR_FLAT_797_PRICE_ID` |
+| 3+ | 10% of website sales | `STRIPE_REALTOR_SHARE_10_PRICE_ID` |
+
+Print the catalog with `node scripts/realtor-stripe-catalog.mjs`. Create the prices in Stripe. Never commit live price secrets.
+
+Month 3+ is chosen at checkout (`flat_797` or `share_10`). After the second paid invoice, `realtor-billing` switches the subscription price with no proration.
+
+## Edge Functions
+
+Deploy after the migration:
+
+1. `realtor-checkout` with `verify_jwt = false`. Status is public. Checkout, portal, and plan switch require the user JWT.
+2. `realtor-billing` with `verify_jwt = false`. It checks `Stripe-Signature`.
+
+Function secrets:
+
+| Name | Purpose |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Checkout, portal, plan switch, meter events |
+| `STRIPE_REALTOR_WEBHOOK_SECRET` | Realtor webhook signature. Falls back to `STRIPE_WEBHOOK_SECRET` |
+| `STRIPE_REALTOR_INTRO_397_PRICE_ID` | $397 intro price |
+| `STRIPE_REALTOR_INTRO_497_PRICE_ID` | $497 intro price |
+| `STRIPE_REALTOR_FLAT_797_PRICE_ID` | $797 month 3+ price |
+| `STRIPE_REALTOR_SHARE_10_PRICE_ID` | Metered 10% price |
+| `STRIPE_REALTOR_SHARE_METER_EVENT_NAME` | Meter event for the 10% fee. Reporting stays inert until this is set |
+| `REALTOR_SITE_ORIGIN` | Optional. Default `https://www.roleflow.io` |
+| `REALTOR_GRACE_DAYS` | Optional. Default `7` |
+
+Point a Stripe webhook at `https://<project>.supabase.co/functions/v1/realtor-billing` for:
+
+- `checkout.session.completed`
+- `customer.subscription.updated`
+- `customer.subscription.deleted`
+- `invoice.paid`
+- `invoice.payment_failed`
+- `invoice.upcoming`
+
+Enable the Stripe Customer Portal for plan switches and card updates.
+
+## Pages
+
+- `/signup/realtor/` — bilingual self-serve sign-up and checkout
+- `/account/realtor-onboarding/` — bilingual onboarding after checkout
+- `/account/acquisition/` — Realtor/LO workspaces see Reels, GEO Page, AI Visibility, and Billing only
+
+Failed payments show a recovery banner and a portal link. `cancel_at_period_end` keeps access until the period ends.

@@ -6,7 +6,7 @@ This module is additive. It does not change public `/pricing`, Trial Reels, or c
 
 - Client page: `/account/realtor-lo/`
 - Admin page: `/admin/realtor-lo/`
-- Migration: `supabase/migrations/20261228140000_realtor_lo_success.sql` (**NOT APPLIED**)
+- Migration: `supabase/migrations/20261228160000_realtor_lo_success.sql` (**NOT APPLIED**)
 - Webhook: `realtor-lo-billing`
 
 Tables: `realtor_lo_success`, `realtor_lo_momentum`.

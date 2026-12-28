@@ -83,7 +83,7 @@ assert.equal(interpretRealtorLoEvent({ type: "invoice.payment_failed", data: { o
 assert.equal(billingPatch({ kind: "payment_failed", failedAt: "2026-12-28T00:00:00Z" }).dunning_state, "day0");
 assert.equal(billingPatch({ kind: "canceled", reason: "cancellation_requested" }, "2026-12-28T00:00:00Z").payment_status, "canceled");
 
-const sql = read("supabase/migrations/20261228140000_realtor_lo_success.sql");
+const sql = read("supabase/migrations/20261228160000_realtor_lo_success.sql");
 assert.match(sql, /create table if not exists public\.realtor_lo_success/);
 assert.match(sql, /nmls_number/);
 assert.match(sql, /t0_sent_at/);

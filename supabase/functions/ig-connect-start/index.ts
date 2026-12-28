@@ -2,7 +2,7 @@
 // Returns the hosted consent URL. No vendor name is returned to the browser.
 
 import { clientSafeText } from "../_shared/client-safe.js";
-import { instagramAuthUrl, startConnect } from "../_shared/ig-gateway.js";
+import { instagramAuthUrl, REALTOR_IG_SCOPES, startConnect } from "../_shared/ig-gateway.js";
 import { adminClient, cors, json, loadGatewayConfig, userClientFrom } from "../_shared/gateway-http.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
   }
   const config = await loadGatewayConfig(admin);
   if (!config.apiKey) return json(200, { configured: false, error: "Instagram connect is not available yet." });
-  const business = await admin.from("acq_workspaces").select("id, name").eq("id", businessId).maybeSingle();
+  const business = await admin.from("acq_workspaces").select("id, name, product_module").eq("id", businessId).maybeSingle();
   if (business.error || !business.data) return json(404, { error: "That business was not found." });
   const existing = await admin.from("ig_gateway_accounts").select("profile_id").eq("business_id", businessId).maybeSingle();
   let result;
@@ -39,6 +39,7 @@ Deno.serve(async (req) => {
       webhookSecret: config.webhookSecret,
       existingProfileId: existing.data && existing.data.profile_id,
       business: { id: businessId, name: business.data.name },
+      scopes: business.data.product_module === "realtor_lo" ? REALTOR_IG_SCOPES : undefined,
       fetchImpl: fetch
     });
   } catch (_error) {
