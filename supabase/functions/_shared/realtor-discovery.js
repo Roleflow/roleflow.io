@@ -20,7 +20,25 @@ export function seedKey(county, state, role) {
 }
 
 export function seededCompetitors(county, state, role) {
-  return (COUNTY_SEEDS[seedKey(county, state, role)] || []).slice(0, TOP_N);
+  const exact = COUNTY_SEEDS[seedKey(county, state, role)]
+    || COUNTY_SEEDS[seedKey(county, String(state || "").toLowerCase(), role)]
+    || [];
+  return exact.slice(0, TOP_N);
+}
+
+export function localDiscoverySeed(county, state, role, city) {
+  const place = [city, county, state].map((part) => String(part || "").trim()).filter(Boolean).join(" ");
+  const compact = String(city || county || "Local").replace(/\s+/g, "");
+  const kind = role === "loan_officer" ? "loan_officer" : (role && role !== "realtor" && role !== "both" ? role : "realtor");
+  return {
+    county: String(county || "").trim(),
+    city: String(city || "").trim(),
+    state: String(state || "").trim().toUpperCase(),
+    role: kind,
+    place: place || "Local market",
+    source: "local_market_fallback",
+    hashtags: [compact + "Realtor", compact + "RealEstate", "CasasEn" + compact, compact + "Local"].filter((tag) => tag.length > 4)
+  };
 }
 
 export function rankViralReels(rows) {
@@ -69,7 +87,10 @@ export function createDiscoveryProvider(env, fetchImpl) {
       }
       const seeded = seededCompetitors(input.county, input.state, input.role);
       if (seeded.length >= TOP_N) return seeded;
-      const discovered = await discoverFromHashtags(fetchImpl, input);
+      const discovered = await discoverFromHashtags(fetchImpl, {
+        ...input,
+        localSeed: localDiscoverySeed(input.county, input.state, input.role, input.city)
+      });
       const merged = [];
       const seen = new Set();
       seeded.concat(discovered).forEach((row) => {
@@ -113,8 +134,8 @@ async function discoverFromHashtags(fetchImpl, input) {
   const apiKey = String(input.apiKey || "");
   const accountId = String(input.accountId || "");
   if (!apiKey || !accountId || !fetchImpl) return [];
-  const county = String(input.county || "").replace(/\s+/g, "");
-  const tags = [county + "Realtor", county + "RealEstate", "CasasEn" + county].filter((tag) => tag.length > 4);
+  const fallback = input.localSeed || localDiscoverySeed(input.county, input.state, input.role, input.city);
+  const tags = (fallback.hashtags || []).slice();
   const found = [];
   for (const tag of tags) {
     const url = "https://api.zernio.com/v2/accounts/" + encodeURIComponent(accountId)

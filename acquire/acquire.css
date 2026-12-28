@@ -834,3 +834,6 @@ body.admin-panel .connect-banner .roster-biz{display:flex;flex-wrap:wrap;align-i
 .admin-only{font-size:.8rem;margin-top:10px}
 .realtor-reels{display:grid;gap:16px}
 .realtor-reels video{border-radius:16px;background:#0b0d12}
+.reel-attach{display:grid;gap:8px;margin-top:8px}
+.reel-attach label{display:grid;gap:6px}
+.reel-attach input{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px}

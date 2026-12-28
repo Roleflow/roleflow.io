@@ -268,7 +268,8 @@ const migrationNames = [
   "20261227120000_realtor_lo_module.sql",
   "20261228140000_realtor_trial_reels.sql",
   "20261228160000_realtor_lo_success.sql",
-  "20261228180000_realtor_lo_high_ticket_business_types.sql"
+  "20261228180000_realtor_lo_high_ticket_business_types.sql",
+  "20261228210000_realtor_reels_scripted_render.sql"
 ];
 assert.deepEqual(
   migrationNames,

@@ -18,7 +18,7 @@ export function isDue(nextDue, nowMs = Date.now()) {
 }
 
 export function openJobStatuses() {
-  return ["queued", "scripting", "rendering", "rendered", "scheduled"];
+  return ["queued", "scripting", "scripted", "rendering", "rendered", "scheduled"];
 }
 
 export function shouldEnqueueGeneration(input) {

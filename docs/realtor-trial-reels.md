@@ -7,7 +7,8 @@ Post-onboarding automation for `realtor_lo` workspaces. Apply after the Phase 2 
 1. Apply `supabase/migrations/20261227120000_realtor_lo_module.sql` if it is not already applied.
 2. Apply `supabase/migrations/20261228140000_realtor_trial_reels.sql`. This timestamp does not collide with `20261227120000`.
 3. Deploy `realtor-reels`, `realtor-reels-tick`, `ig-connect-start`, and `ig-connect-finish`.
-4. Run the renderer in `workers/realtor-reels-renderer/`.
+4. Apply `supabase/migrations/20261228210000_realtor_reels_scripted_render.sql`.
+5. Run the renderer in `workers/realtor-reels-renderer/`, or upload a finished `.mp4` / `.mov` from the Reels panel once a job is `scripted`.
 
 ## Environment
 
@@ -23,6 +24,9 @@ Post-onboarding automation for `realtor_lo` workspaces. Apply after the Phase 2 
 ## Product rules
 
 - Accounts under 200 followers are stored as `ineligible_under_200_followers`. They do not get Trial Reels and do not fall back to regular public Reels.
+- A queued job is scripted for the workspace county, city, and high-ticket business type. Any US county or city gets bilingual copy without a scraper URL. Maricopa County keeps its verified Home in Five facts.
+- A `scripted` job stays there until a client or operator uploads an `.mp4` or `.mov`, or pastes an https video link. That moves it to `rendered`.
+- Autopilot schedules a rendered Reel on the next tick. Approve-first waits for an approval on that Reel. Accounts under 200 followers stay ineligible.
 - Onboarding can be saved more than once. `realtor_reels_enqueue_pipeline` is idempotent while a job is already open.
 - One new Reel is queued every 3 days for qualified, billed, connected workspaces.
 - Peak hour uses best-time analytics when at least 8 posts exist, otherwise 12:00 local time.
