@@ -95,7 +95,10 @@ export function profileIdFrom(payload) {
   return String((profile && (profile._id || profile.id)) || (payload && (payload._id || payload.id)) || "");
 }
 
-export function connectQuery({ profileId, state }) {
+export const CORE_IG_SCOPES = "messaging,comments";
+export const REALTOR_IG_SCOPES = "messaging,comments,posting,analytics";
+
+export function connectQuery({ profileId, state, scopes }) {
   const redirect = CALLBACK_URL + "?state=" + encodeURIComponent(state);
   // welcome=false skips the hosted welcome screen. brandName, logoUrl, and
   // welcomeTheme only apply with welcome=true, and that screen stays
@@ -106,7 +109,7 @@ export function connectQuery({ profileId, state }) {
   return {
     profileId,
     redirect_url: redirect,
-    scopes: "messaging,comments",
+    scopes: scopes || CORE_IG_SCOPES,
     welcome: "false"
   };
 }
@@ -218,7 +221,7 @@ export async function startConnect(input) {
     }
   }
   const state = signState({ b: input.business.id, e: now + STATE_MS, n: nonce }, secret);
-  const query = connectQuery({ profileId, state, logoUrl: input.logoUrl });
+  const query = connectQuery({ profileId, state, logoUrl: input.logoUrl, scopes: input.scopes });
   const response = await fetchImpl(API_BASE + "/connect/instagram?" + new URLSearchParams(query).toString(), {
     headers: authHeaders(apiKey)
   });

@@ -1,0 +1,59 @@
+// Client actions for the Realtor/LO Reels dashboard. The browser never sees a
+// vendor name. Eligibility re-check reads the connected Instagram account.
+
+import { adminClient, cors, json, loadGatewayConfig, userClientFrom } from "../_shared/gateway-http.js";
+import { refreshEligibility } from "../_shared/realtor-reels-pipeline.js";
+import { eligibilityNotice } from "../_shared/realtor-eligibility.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "Use POST." });
+  const userClient = userClientFrom(req);
+  const { data: userData, error: userError } = await userClient.auth.getUser();
+  if (userError || !userData.user) return json(401, { error: "Sign in required." });
+  let body: { business_id?: string; action?: string; job_id?: string; paused?: boolean; language?: string } = {};
+  try { body = await req.json(); } catch (_error) { body = {}; }
+  const businessId = String(body.business_id || "");
+  if (!UUID.test(businessId)) return json(400, { error: "That business was not found." });
+  const allowed = await userClient.rpc("acq_can_edit", { p_workspace: businessId });
+  if (allowed.error || allowed.data !== true) return json(403, { error: "You can't edit this business." });
+  const admin = adminClient();
+  const action = String(body.action || "recheck");
+  if (action === "recheck") {
+    const ig = await admin.from("ig_gateway_accounts").select("account_id, status").eq("business_id", businessId).maybeSingle();
+    if (!ig.data || ig.data.status !== "connected" || !ig.data.account_id) {
+      return json(200, { ok: false, error: "Connect Instagram to check eligibility." });
+    }
+    const config = await loadGatewayConfig(admin);
+    const gate = await refreshEligibility(admin, {
+      businessId,
+      accountId: ig.data.account_id,
+      apiKey: config.apiKey,
+      fetchImpl: fetch
+    });
+    return json(200, {
+      ok: true,
+      eligibility: gate.status,
+      followers: gate.followers,
+      notice: eligibilityNotice(gate.status, body.language === "es" ? "es" : "en")
+    });
+  }
+  if (action === "pause" || action === "resume") {
+    const saved = await userClient.rpc("realtor_reels_set_paused", {
+      p_business: businessId,
+      p_paused: action === "pause"
+    });
+    if (saved.error) return json(200, { ok: false, error: "Could not update automation." });
+    return json(200, { ok: true, paused: action === "pause" });
+  }
+  if (action === "skip") {
+    const jobId = String(body.job_id || "");
+    if (!UUID.test(jobId)) return json(400, { error: "That Reel was not found." });
+    const saved = await userClient.rpc("realtor_reels_skip_job", { p_business: businessId, p_job: jobId });
+    if (saved.error) return json(200, { ok: false, error: "Could not skip that Reel." });
+    return json(200, { ok: true });
+  }
+  return json(400, { error: "Unknown action." });
+});
