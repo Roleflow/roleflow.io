@@ -1,3 +1,4 @@
+import { resolveSession } from "../../auth/callback.js";
 import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import {
   COPY,
@@ -202,10 +203,12 @@ async function boot() {
     return;
   }
   const supabase = getSupabase();
-  const session = await supabase.auth.getSession();
-  const user = session.data.session && session.data.session.user;
+  const resolved = await resolveSession(supabase, location.href);
+  const user = resolved.session && resolved.session.user;
   if (!user) {
-    location.replace("/login/?next=" + encodeURIComponent("/account/realtor-onboarding/" + location.search));
+    const next = "/account/realtor-onboarding/" + location.search;
+    const notice = resolved.errorMessage ? "&notice=" + encodeURIComponent(resolved.errorMessage) : "";
+    location.replace("/login/?next=" + encodeURIComponent(next) + notice);
     return;
   }
   paint({ ready: false, note: params.get("checkout") === "success" ? copy.waiting : copy.body });

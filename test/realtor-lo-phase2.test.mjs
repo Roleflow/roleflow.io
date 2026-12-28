@@ -172,8 +172,9 @@ const stamp = String(Math.floor(now / 1000));
 const header = "t=" + stamp + ",v1=" + await hmacHex(secret, stamp + "." + payload);
 assert.equal((await verifyStripeSignature(payload, header, secret, now)).ok, true);
 assert.equal((await verifyStripeSignature(payload, header, secret, now + 10 * 60 * 1000)).reason, "tolerance");
-assert.match(read("supabase/functions/realtor-billing/index.ts"), /realtor_note_stripe_event/);
-assert.match(read("supabase/functions/realtor-billing/index.ts"), /verifyStripeSignature/);
+assert.match(read("supabase/functions/_shared/realtor-billing-handler.js"), /realtor_note_stripe_event/);
+assert.match(read("supabase/functions/realtor-billing/index.ts"), /handleRealtorBilling/);
+assert.match(read("supabase/functions/_shared/realtor-billing-handler.js"), /verifyStripeSignature/);
 
 assert.equal(validateOnboarding({}).ok, false);
 const valid = validateOnboarding({

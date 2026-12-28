@@ -47,5 +47,6 @@ catalog.forEach((row) => {
   console.log("");
 });
 console.log("Webhook endpoint: /functions/v1/realtor-billing");
-console.log("Webhook secret env: STRIPE_REALTOR_WEBHOOK_SECRET (falls back to STRIPE_WEBHOOK_SECRET)");
-console.log("Events: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, invoice.upcoming");
+console.log("Webhook secret env: STRIPE_WEBHOOK_SECRET (STRIPE_REALTOR_WEBHOOK_SECRET wins when set)");
+console.log("Public price envs: STRIPE_PLAN_397_PRICE_ID, STRIPE_PLAN_497_PRICE_ID, STRIPE_PLAN_797_PRICE_ID");
+console.log("Events: checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted, invoice.paid, invoice.payment_failed, invoice.upcoming");

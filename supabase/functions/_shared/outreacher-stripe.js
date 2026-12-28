@@ -1,4 +1,5 @@
 import { hmacHex, timingSafeEqual } from "./outreacher-token.js";
+import { isSelfServePlanEvent } from "./self-serve-billing.js";
 
 export async function verifyStripeSignature(rawBody, header, secret, nowMs, toleranceSec = 300) {
   if (!secret) return { ok: false, reason: "missing_secret" };
@@ -22,6 +23,9 @@ export function interpretStripeEvent(event) {
   const object = event && event.data && event.data.object ? event.data.object : {};
   if (object.metadata && object.metadata.product_module === "realtor_lo") {
     return { kind: "ignore", reason: "realtor_lo" };
+  }
+  if (isSelfServePlanEvent(event)) {
+    return { kind: "ignore", reason: "self_serve_plan" };
   }
   if (type === "checkout.session.completed") {
     const paid = object.payment_status === "paid" || object.payment_status === "no_payment_required" || object.status === "complete";
