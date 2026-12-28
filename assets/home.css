@@ -36,6 +36,9 @@ main{overflow-x:clip}
 .nav-links a:hover{color:#fff}
 .soon{margin-left:6px;color:#c4b6ef;font-size:.75rem;font-style:italic;font-family:var(--serif)}
 .nav-actions{display:flex;align-items:center;gap:8px;justify-self:end}
+.lang-toggle{display:flex;align-items:center;gap:4px}
+.lang-toggle button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#d7dcf0;font:600 .78rem var(--b);cursor:pointer}
+.lang-toggle button[aria-pressed="true"]{background:rgba(255,255,255,.12);color:#fff}
 .nav-access{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#fff;font:600 .95rem var(--b);text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 .nav-access:hover{background:rgba(255,255,255,.08)}
 .nav-access-link{display:none}

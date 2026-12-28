@@ -10,7 +10,6 @@ import {
   dunningFromFailure,
   emptyRecord,
   missingFields,
-  nmlsRequired,
   normalizeRole,
   otherBusinessRequired,
   previewClients,
@@ -132,7 +131,6 @@ function paint() {
     el("h2", { text: row.full_name || "Client" }),
     el("p", { text: "Business type: " + (businessTypeLabel(row, "en") || "pending") }),
     el("p", { text: companyLabel(row.role, "en") + ": " + (row.brokerage_or_lender || "pending") }),
-    nmlsRequired(row.role) ? el("p", { text: "NMLS #: " + (row.nmls_number || "pending") }) : null,
     el("p", { text: "SLA: " + sla.checkpoint + " · " + Math.floor(sla.hours) + "h · due " + (sla.due.join(", ") || "none") }),
     el("p", { text: "Missing: " + (missing || "none") }),
     el("p", { text: "Instagram: " + (ig.status || "disconnected") + (ig.username ? " @" + ig.username : "") }),
@@ -148,7 +146,7 @@ function paint() {
 
   const business = el("section", { class: "realtor-card realtor-form" }, [el("h2", { text: "Business type" })]);
   const roleSelect = el("select", { id: "admin_role" });
-  roleSelect.append(el("option", { value: "", text: "—" }));
+  roleSelect.append(el("option", { value: "", text: "Elegir" }));
   BUSINESS_TYPES.forEach((slug) => roleSelect.append(el("option", { value: slug, text: clientCopy("en")[slug] })));
   roleSelect.value = normalizeRole(row.role);
   business.append(el("label", { text: "Business type" }, [roleSelect]));
@@ -162,13 +160,8 @@ function paint() {
     companyInput
   ]);
   business.append(companyWrap);
-  const nmlsInput = el("input", { id: "admin_nmls_number", inputmode: "numeric", value: row.nmls_number || "" });
-  const nmlsWrap = el("label", { text: "NMLS #" }, [nmlsInput]);
-  nmlsWrap.hidden = !nmlsRequired(roleSelect.value);
-  business.append(nmlsWrap);
   roleSelect.addEventListener("change", () => {
     otherWrap.hidden = !otherBusinessRequired(roleSelect.value);
-    nmlsWrap.hidden = !nmlsRequired(roleSelect.value);
     document.getElementById("admin-company-label").textContent = companyLabel(roleSelect.value, "en");
   });
   business.append(el("button", { class: "btn", type: "button", text: "Save business type", onclick: saveBusiness }));
@@ -276,7 +269,7 @@ async function saveBusiness() {
     role,
     business_type_other: role === "other" ? document.getElementById("admin_business_type_other").value.trim() : "",
     brokerage_or_lender: document.getElementById("admin_brokerage_or_lender").value.trim(),
-    nmls_number: document.getElementById("admin_nmls_number").value.trim()
+    nmls_number: ""
   };
   if (preview) {
     Object.assign(row, patch);

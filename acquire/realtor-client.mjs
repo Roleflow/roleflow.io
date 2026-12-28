@@ -10,11 +10,15 @@ export const BUSINESS_ROLES = [
   "consulting",
   "local_service",
   "info_product",
-  "realtor",
-  "loan_officer",
-  "both",
   "business"
 ];
+export const LEGACY_BUSINESS_ROLES = ["realtor", "loan_officer", "both"];
+
+export function normalizeBusinessRole(role) {
+  const value = String(role || "").trim();
+  if (LEGACY_BUSINESS_ROLES.includes(value)) return "business";
+  return BUSINESS_ROLES.includes(value) ? value : "business";
+}
 
 export function billingPlan(billing) {
   const row = billing || {};
@@ -86,37 +90,32 @@ export function activationComplete(state) {
 }
 
 export function roleLabel(role, language) {
-  const es = language === "es";
-  if (role === "loan_officer") return es ? "oficial de préstamos" : "loan officer";
-  if (role === "both") return es ? "agente y oficial de préstamo" : "real estate agent and loan officer";
-  if (role === "realtor") return es ? "agente de bienes raíces" : "real estate agent";
-  if (role === "coaching") return es ? "coach" : "coach";
-  if (role === "agency") return es ? "agencia" : "agency";
-  if (role === "consulting") return es ? "consultor" : "consultant";
-  if (role === "local_service") return es ? "servicio local de alto ticket" : "local high-ticket service";
-  if (role === "info_product") return es ? "producto educativo" : "education business";
+  const es = language !== "en";
+  const normalized = normalizeBusinessRole(role);
+  if (normalized === "coaching") return es ? "coach" : "coach";
+  if (normalized === "agency") return es ? "agencia" : "agency";
+  if (normalized === "consulting") return es ? "consultor" : "consultant";
+  if (normalized === "local_service") return es ? "servicio local de alto ticket" : "local high-ticket service";
+  if (normalized === "info_product") return es ? "producto educativo" : "education business";
   return es ? "negocio de alto ticket" : "high-ticket business";
 }
 
 export function businessTypeDisplay(role, language) {
-  const es = language === "es";
+  const es = language !== "en";
   const labels = {
     coaching: es ? "Coaching / Consultoría" : "Coaching / Consulting",
     agency: es ? "Agencia / Servicio B2B" : "Agency / B2B Service",
     consulting: es ? "Consultoría / Asesoría" : "Consulting / Advisory",
     local_service: es ? "Servicio local de alto ticket / Clínica" : "Local High-Ticket Service / Clinic",
     info_product: es ? "Producto educativo / Formación" : "Info Product / Education",
-    realtor: es ? "Bienes raíces" : "Real Estate",
-    loan_officer: es ? "Oficial de préstamo / Hipoteca" : "Loan Officer / Mortgage",
-    both: es ? "Bienes raíces e hipoteca" : "Real Estate and Mortgage",
     business: es ? "Otro negocio de alto ticket" : "Other High-Ticket Business"
   };
-  return labels[role] || labels.business;
+  return labels[normalizeBusinessRole(role)] || labels.business;
 }
 
 export function buildRealtorSetterPrompt(answers) {
   const row = answers || {};
-  const language = row.language === "es" ? "es" : "en";
+  const language = row.language === "en" ? "en" : "es";
   const name = String(row.full_name || "").trim() || (language === "es" ? "el profesional" : "the professional");
   const company = String(row.company || "").trim();
   const role = roleLabel(row.role, language);
@@ -156,81 +155,7 @@ export function starterFaqs(profile) {
   const name = String(profile.display_name || profile.full_name || "").trim();
   const city = String(profile.city || profile.county || "").trim();
   const county = String(profile.county || "").trim();
-  const role = String(profile.role || "business");
-  const loan = role === "loan_officer";
-  const housing = role === "realtor" || role === "both";
-  if (loan) {
-    return [
-      {
-        question_en: "Who is a local loan officer for buyers in " + city + ", " + county + " County?",
-        answer_en: name + " is a loan officer serving borrowers in " + city + " and " + county + " County. This page lists contact details and a way to book a conversation. It does not quote a rate or promise approval.",
-        question_es: "¿Quién es un oficial de préstamos local para compradores en " + city + ", condado de " + county + "?",
-        answer_es: name + " es oficial de préstamos y atiende a prestatarios en " + city + " y el condado de " + county + ". Esta página muestra datos de contacto y una forma de agendar. No cotiza una tasa ni promete aprobación.",
-        source: "manual",
-        sort_order: 0
-      },
-      {
-        question_en: "What should I prepare before a mortgage conversation in " + county + " County?",
-        answer_en: "Typical items include income records, asset statements, identification, and a list of monthly debts. Requirements vary by loan type. Confirm current details directly.",
-        question_es: "¿Qué debo preparar antes de hablar de una hipoteca en el condado de " + county + "?",
-        answer_es: "Suelen pedirse comprobantes de ingreso, estados de cuentas, identificación y una lista de deudas mensuales. Los requisitos cambian según el tipo de préstamo. Confirme los detalles actuales directamente.",
-        source: "manual",
-        sort_order: 1
-      },
-      {
-        question_en: "Can I ask mortgage questions in Spanish in " + city + "?",
-        answer_en: "Yes. This page is published in English and Spanish, and the contact form accepts either language.",
-        question_es: "¿Puedo hacer preguntas de hipoteca en español en " + city + "?",
-        answer_es: "Sí. Esta página está en inglés y en español, y el formulario acepta cualquiera de los dos idiomas.",
-        source: "manual",
-        sort_order: 2
-      },
-      {
-        question_en: "How do I contact " + name + " about a home loan in " + county + " County?",
-        answer_en: "Use the form on this page, or the booking link when one is listed. Include the city, whether you are buying or refinancing, and a preferred contact method.",
-        question_es: "¿Cómo contacto a " + name + " por un préstamo en el condado de " + county + "?",
-        answer_es: "Use el formulario de esta página, o el enlace de agenda si aparece. Incluya la ciudad, si compra o refinancia, y un medio de contacto.",
-        source: "manual",
-        sort_order: 3
-      }
-    ];
-  }
-  if (housing) {
-    return [
-      {
-        question_en: "Who is a local Realtor for buyers in " + city + ", " + county + " County?",
-        answer_en: name + " is a Realtor serving buyers and sellers in " + city + " and " + county + " County. This page lists the areas served and a way to book a conversation.",
-        question_es: "¿Quién es un Realtor local para compradores en " + city + ", condado de " + county + "?",
-        answer_es: name + " es Realtor y atiende a compradores y vendedores en " + city + " y el condado de " + county + ". Esta página indica las zonas y una forma de agendar una conversación.",
-        source: "manual",
-        sort_order: 0
-      },
-      {
-        question_en: "What should a first-time buyer ask before touring homes in " + county + " County?",
-        answer_en: "Ask about recent comparable sales, property taxes, HOA rules if any, and inspection timing. A local Realtor can walk through those items without promising a price or a closing date.",
-        question_es: "¿Qué debe preguntar un comprador primerizo antes de ver casas en el condado de " + county + "?",
-        answer_es: "Conviene preguntar por ventas comparables recientes, impuestos, reglas de HOA si aplican y plazos de inspección. Un Realtor local puede revisar esos puntos sin prometer un precio ni una fecha de cierre.",
-        source: "manual",
-        sort_order: 1
-      },
-      {
-        question_en: "Do you work with Spanish-speaking buyers in " + city + "?",
-        answer_en: "Yes. This page is published in English and Spanish so buyers can read the same facts in either language.",
-        question_es: "¿Atiende a compradores de habla hispana en " + city + "?",
-        answer_es: "Sí. Esta página está en inglés y en español para que el comprador lea los mismos datos en cualquiera de los dos idiomas.",
-        source: "manual",
-        sort_order: 2
-      },
-      {
-        question_en: "How do I contact " + name + " about a home in " + county + " County?",
-        answer_en: "Use the form on this page, or the booking link when one is listed. Include the city, timing, and whether you are buying, selling, or both.",
-        question_es: "¿Cómo contacto a " + name + " por una casa en el condado de " + county + "?",
-        answer_es: "Use el formulario de esta página, o el enlace de agenda si aparece. Incluya la ciudad, el plazo y si compra, vende o ambas cosas.",
-        source: "manual",
-        sort_order: 3
-      }
-    ];
-  }
+  const role = normalizeBusinessRole(profile.role);
   const labelEn = roleLabel(role, "en");
   const labelEs = roleLabel(role, "es");
   return [

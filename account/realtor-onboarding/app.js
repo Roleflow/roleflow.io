@@ -77,16 +77,15 @@ function paint(state) {
   const role = el("select", { id: "role" });
   role.append(el("option", { value: "", text: copy.role_placeholder }));
   const options = BUSINESS_TYPE_OPTIONS.slice();
-  if (answers.role === "both") options.push(["both", "both"]);
+  const selectedRole = answers.role === "realtor" || answers.role === "loan_officer" || answers.role === "both" ? "business" : answers.role;
   options.forEach(([value]) => {
     const option = el("option", { value, text: copy[value] });
-    if (answers.role === value) option.selected = true;
+    if (selectedRole === value) option.selected = true;
     role.append(option);
   });
   form.append(el("label", { text: copy.role }, [role]));
   form.append(field("full_name", copy.full_name, answers.full_name));
   form.append(field("company", copy.company, answers.company));
-  form.append(field("license_id", copy.license_id, answers.license_id));
   const stateSelect = selectField(
     "state",
     copy.state,
@@ -171,7 +170,6 @@ async function submit(event, state) {
     role: document.getElementById("role").value,
     full_name: document.getElementById("full_name").value,
     company: document.getElementById("company").value,
-    license_id: document.getElementById("license_id").value,
     county: document.getElementById("county").value,
     state: document.getElementById("state").value,
     timezone: document.getElementById("timezone").value,

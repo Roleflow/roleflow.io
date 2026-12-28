@@ -16,15 +16,15 @@ export function escapeHtml(value) {
 }
 
 export function pageTitle(profile) {
-  const role = geoRoleLabel(profile.role, "en");
+  const role = geoRoleLabel(profile.role, "es");
   const city = profile.city || "";
-  return profile.display_name + " · " + role + " in " + city;
+  return profile.display_name + " · " + role + " en " + city;
 }
 
 export function pageDescription(profile) {
-  const role = geoRolePhrase(profile.role, "en");
-  const county = profile.county ? profile.county + " County" : "the local area";
-  const text = profile.display_name + " is a " + role + " serving the Latino community in " + (profile.city || "") + " and " + county + ". Read local questions in English and Spanish, then send a note or book a conversation.";
+  const role = geoRolePhrase(profile.role, "es");
+  const county = profile.county ? "el condado de " + profile.county : "la zona local";
+  const text = profile.display_name + " es " + role + " y atiende a la comunidad latina en " + (profile.city || "") + " y " + county + ". Lea preguntas locales en español e inglés, luego envíe una nota o agende una conversación.";
   if (text.length <= 160) return text;
   return text.slice(0, 157).replace(/\s+\S*$/, "") + "...";
 }
@@ -62,8 +62,7 @@ export function normalizeProfile(raw) {
 function credentialLine(profile, lang) {
   const bits = [];
   if (profile.brokerage) bits.push(profile.brokerage);
-  if (profile.role === "loan_officer" && profile.nmls_id) bits.push("NMLS " + profile.nmls_id);
-  else if (profile.license_number) {
+  if (profile.license_number) {
     bits.push((lang === "es" ? "Credencial " : "Credential ") + profile.license_number);
   }
   return bits.join(" · ");
@@ -82,8 +81,8 @@ function faqHtml(faqs, lang) {
 function leadForm(profile, leadEndpoint) {
   const action = escapeHtml(leadEndpoint || "");
   return `<section class="geo-lead" id="contact">
-<h2>Ask a question · Haga una pregunta</h2>
-<p class="note">Send a note in English or Spanish. This form does not promise a rate, a price, or a ranking.</p>
+<h2>Haga una pregunta · Ask a question</h2>
+<p class="note">Envíe una nota en español o inglés. Este formulario no promete una tarifa, un precio ni un ranking.</p>
 <form method="post" action="${action}" data-geo-lead>
 <input type="hidden" name="city_slug" value="${escapeHtml(profile.city_slug)}">
 <input type="hidden" name="name_slug" value="${escapeHtml(profile.name_slug)}">
@@ -91,8 +90,8 @@ function leadForm(profile, leadEndpoint) {
 <label>Name · Nombre <input name="name" required maxlength="120" autocomplete="name"></label>
 <label>Email <input name="email" type="email" required maxlength="320" autocomplete="email"></label>
 <label>Phone · Teléfono <input name="phone" maxlength="40" autocomplete="tel"></label>
-<label>Language · Idioma
-<select name="lang"><option value="en">English</option><option value="es">Español</option></select>
+<label>Idioma · Language
+<select name="lang"><option value="es">Español</option><option value="en">English</option></select>
 </label>
 <label>Message · Mensaje <textarea name="message" required maxlength="2000" rows="4"></textarea></label>
 <label class="hp" aria-hidden="true">Company <input name="company_website" tabindex="-1" autocomplete="off"></label>
@@ -129,7 +128,7 @@ export function renderGeoPage(rawProfile, options) {
   if (profile.contact_email) contactBits.push('<a href="mailto:' + escapeHtml(profile.contact_email) + '">' + escapeHtml(profile.contact_email) + "</a>");
   const leadEndpoint = opts.leadEndpoint || "";
   const html = `<!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -145,8 +144,8 @@ export function renderGeoPage(rawProfile, options) {
 <meta property="og:description" content="${escapeHtml(desc)}">
 <meta property="og:url" content="${escapeHtml(canonical)}">
 <meta property="og:image" content="${escapeHtml(origin)}/og-image.png">
-<meta property="og:locale" content="en_US">
-<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${escapeHtml(title)}">
 <meta name="twitter:description" content="${escapeHtml(desc)}">
@@ -159,10 +158,10 @@ ${JSON.stringify(jsonld, null, 1)}
 </script>
 </head>
 <body class="geo agent-page">
-<a class="skip" href="#content">Skip to content</a>
+<a class="skip" href="#content">Saltar al contenido</a>
 <header class="top">
 <a class="brand" href="/"><img alt="" src="/assets/logo.jpg" width="34" height="34">Roleflow</a>
-<p class="lang"><a href="#en" hreflang="en" lang="en">EN</a> <span aria-hidden="true">|</span> <a href="#es" hreflang="es" lang="es">ES</a></p>
+<p class="lang"><a href="#es" hreflang="es" lang="es">ES</a> <span aria-hidden="true">|</span> <a href="#en" hreflang="en" lang="en">EN</a></p>
 </header>
 <main id="content" class="wrap">
 <nav class="crumbs" aria-label="Breadcrumb"><ol>
@@ -170,28 +169,28 @@ ${JSON.stringify(jsonld, null, 1)}
 <li><span>${escapeHtml(profile.city)}</span></li>
 <li><span aria-current="page">${escapeHtml(profile.display_name)}</span></li>
 </ol></nav>
-<p class="kicker">${escapeHtml(roleEn)} · ${escapeHtml(profile.city)}, ${escapeHtml(profile.county)} County</p>
-<h1>${escapeHtml(profile.display_name)}</h1>
-<section id="en" lang="en">
-<p class="answer">${escapeHtml(bioEn)}</p>
-${credEn ? '<p class="note">' + escapeHtml(credEn) + "</p>" : ""}
-<p>Serves ${escapeHtml(profile.city)} and ${escapeHtml(profile.county)} County${profile.state ? ", " + escapeHtml(profile.state) : ""}.</p>
-${faqHtml(faqs, "en")}
-</section>
-<section id="es" lang="es">
 <p class="kicker">${escapeHtml(roleEs)} · ${escapeHtml(profile.city)}, condado de ${escapeHtml(profile.county)}</p>
+<h1>${escapeHtml(profile.display_name)}</h1>
+<section id="es" lang="es">
 <p class="answer">${escapeHtml(bioEs)}</p>
 ${credEs ? '<p class="note">' + escapeHtml(credEs) + "</p>" : ""}
 <p>Atiende ${escapeHtml(profile.city)} y el condado de ${escapeHtml(profile.county)}${profile.state ? ", " + escapeHtml(profile.state) : ""}.</p>
 ${faqHtml(faqs, "es")}
 </section>
+<section id="en" lang="en">
+<p class="kicker">${escapeHtml(roleEn)} · ${escapeHtml(profile.city)}, ${escapeHtml(profile.county)} County</p>
+<p class="answer">${escapeHtml(bioEn)}</p>
+${credEn ? '<p class="note">' + escapeHtml(credEn) + "</p>" : ""}
+<p>Serves ${escapeHtml(profile.city)} and ${escapeHtml(profile.county)} County${profile.state ? ", " + escapeHtml(profile.state) : ""}.</p>
+${faqHtml(faqs, "en")}
+</section>
 ${book}
 ${contactBits.length ? '<p class="note">' + contactBits.join(" · ") + "</p>" : ""}
 ${leadForm(profile, leadEndpoint)}
-<p class="note">Pages are hosted on Roleflow. Facts on this page come from the professional profile and local questions. Rankings and business outcomes are not guaranteed.</p>
+<p class="note">Las páginas se publican en Roleflow. Los datos salen del perfil profesional y de preguntas locales. Los rankings y los resultados de negocio no están garantizados.</p>
 </main>
 <footer class="geo-foot"><div class="foot-in">
-<p class="fine">© Roleflow. Hosted local page. <a href="mailto:diego@roleflow.io">diego@roleflow.io</a></p>
+<p class="fine">© Roleflow. Página local publicada. <a href="mailto:diego@roleflow.io">diego@roleflow.io</a></p>
 </div></footer>
 <script>
 (function () {

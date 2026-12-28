@@ -36,9 +36,8 @@ const realtor = {
 };
 assert.equal(validateIntake(realtor, { igStatus: "connected" }).ok, true);
 assert.equal(validateIntake({ ...realtor, booking_link: "http://calendar.example/ana" }).ok, false);
-assert.equal(validateIntake({ ...realtor, role: "loan_officer" }).errors.nmls_number, "nmls_number");
-assert.equal(validateIntake({ ...realtor, role: "loan_officer", nmls_number: "123456" }, { igStatus: "connected" }).ok, true);
-assert.equal(nmlsRequired("loan_officer"), true);
+assert.equal(validateIntake({ ...realtor, role: "loan_officer" }, { igStatus: "connected" }).ok, true);
+assert.equal(nmlsRequired("loan_officer"), false);
 assert.equal(nmlsRequired("hvac"), false);
 assert.equal(nmlsRequired("realtor"), false);
 assert.equal(validateIntake({ ...realtor, role: "hvac", brokerage_or_lender: "Chen Climate" }, { igStatus: "connected" }).ok, true);
@@ -52,16 +51,16 @@ BUSINESS_TYPES.forEach((slug) => {
   assert.equal(typeof COPY.es[slug], "string", slug + " es");
   assert.equal(validateIntake({ ...realtor, role: slug, nmls_number: slug === "loan_officer" ? "123456" : "", business_type_other: slug === "other" ? "Pool construction" : "" }, { igStatus: "connected" }).ok, true, slug);
 });
-assert.equal(companyLabel("realtor", "en"), "Brokerage");
-assert.equal(companyLabel("realtor", "es"), "Brokerage / Corredora");
-assert.equal(companyLabel("loan_officer", "en"), "Lender / Brokerage");
-assert.equal(companyLabel("loan_officer", "es"), "Prestamista / Brokerage");
+assert.equal(companyLabel("realtor", "en"), "Business / Company Name");
+assert.equal(companyLabel("realtor", "es"), "Nombre de tu negocio / empresa");
+assert.equal(companyLabel("loan_officer", "en"), "Business / Company Name");
+assert.equal(companyLabel("loan_officer", "es"), "Nombre de tu negocio / empresa");
 assert.equal(companyLabel("hvac", "en"), "Business / Company Name");
 assert.equal(companyLabel("med_spa", "es"), "Nombre de tu negocio / empresa");
 assert.equal(businessTypeLabel({ role: "hvac" }, "es"), "HVAC / Climatización");
 assert.equal(businessTypeLabel({ role: "other", business_type_other: "Pool construction" }, "en"), "Pool construction");
-assert.equal(COPY.en.realtor, "Realtor / Real Estate Agent");
-assert.equal(COPY.es.loan_officer, "Oficial de Préstamos / LO");
+assert.equal(COPY.en.realtor, undefined);
+assert.equal(COPY.es.loan_officer, undefined);
 assert.equal(onboardingComplete(realtor, "disconnected"), false);
 assert.deepEqual(missingFields(realtor, "disconnected").includes("instagram"), true);
 
@@ -90,8 +89,8 @@ assert.equal(upgradeReady(month3, { geo_page_leads: 8 }, Date.parse("2026-10-15T
 const welcome = renderTemplate("t0_email", "en", realtor, {});
 assert.match(welcome, /Welcome to Roleflow, Ana/);
 assert.match(welcome, /account\/realtor-lo/);
-assert.match(welcome, /Realtor \/ Real Estate Agent/);
-assert.match(welcome, /Brokerage/);
+assert.match(welcome, /Coaching \/ Consulting|High-Ticket Coaching/);
+assert.match(welcome, /Business \/ Company Name/);
 assert.doesNotMatch(welcome, /whether you're a Realtor or Loan Officer/);
 assert.doesNotMatch(welcome, /CSV|past clients|clientes anteriores/i);
 const hvacWelcome = renderTemplate("t0_email", "en", { ...realtor, role: "hvac", brokerage_or_lender: "Chen Climate" }, {});
@@ -103,7 +102,7 @@ assert.match(hvacWelcomeEs, /HVAC \/ Climatización/);
 assert.match(hvacWelcomeEs, /Nombre de tu negocio \/ empresa/);
 assert.doesNotMatch(renderTemplate("t0_email", "es", realtor, {}), /CSV|past clients|clientes anteriores/i);
 assert.equal(previewClients().some((row) => row.role === "hvac"), true);
-assert.equal(previewClients().some((row) => row.role === "loan_officer"), true);
+assert.equal(previewClients().some((row) => row.role === "agency"), true);
 assert.equal(assertClientSafe(welcome), true);
 assert.equal(assertClientSafe(renderTemplate("upgrade", "es", realtor, { upgrade_price: "$797", geo_leads: 5, ai_rank: 4 })), true);
 Object.values(COPY).forEach((pack) => {

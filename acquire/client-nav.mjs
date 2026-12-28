@@ -78,14 +78,14 @@ export function navLabel(item, language) {
 export function readLanguage(storage) {
   try {
     const value = storage && storage.getItem("roleflow.lang");
-    return value === "es" ? "es" : "en";
+    return value === "en" ? "en" : "es";
   } catch (_error) {
-    return "en";
+    return "es";
   }
 }
 
 export function writeLanguage(storage, language) {
-  const next = language === "es" ? "es" : "en";
+  const next = language === "en" ? "en" : "es";
   try {
     if (storage) storage.setItem("roleflow.lang", next);
   } catch (_error) {

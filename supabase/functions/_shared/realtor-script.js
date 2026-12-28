@@ -2,62 +2,9 @@
 // Verified county facts stay in VERIFIED. Any other US county or city gets
 // conservative bilingual copy without invented local program numbers.
 
-export const SCRIPT_KEYWORDS = ["CASA", "GUIA", "FHA", "ITIN"];
-
-const HOUSING_ROLES = new Set(["realtor", "loan_officer", "both"]);
-
-const VERIFIED = {
-  "maricopa|AZ": {
-    county: "Maricopa County",
-    state: "AZ",
-    stateName: "Arizona",
-    cities: "Phoenix o el West Valley",
-    programEs: "Home in Five",
-    programEn: "Home in Five",
-    insightEs: "En Maricopa existe un programa que pocos explican bien: Home in Five. Te cubre hasta el seis por ciento para enganche y cierre, y con préstamo FHA entras desde el tres punto cinco por ciento. ¿Los requisitos reales? Crédito mínimo de seiscientos cuarenta, y completar un curso de ocho horas.",
-    insightEn: "Maricopa County has a program few people explain well: Home in Five. It can cover up to six percent for down payment and closing, and an FHA loan starts at three point five percent down. The real requirements: a minimum 640 credit score, and an eight-hour homebuyer course.",
-    facts: [
-      "Home in Five serves Maricopa County with down payment and closing cost assistance up to 6%, minimum 640 FICO, and an 8-hour HUD-approved course.",
-      "2026 HUD FHA 1-unit loan limit in Maricopa County is $557,750."
-    ],
-    faq: {
-      questionEs: "¿Cuánta ayuda para el enganche puedo recibir al comprar casa en Maricopa County en 2026?",
-      answerEs: "En Maricopa County puedes acceder a hasta 6% de ayuda para enganche y costos de cierre con Home in Five (crédito mínimo 640 FICO) o hasta 4% con Arizona Home Plus (crédito mínimo 620 FICO), además de préstamos FHA desde 3.5% de enganche con límite 2026 de $557,750. Solo se puede usar un programa de asistencia por compra y se requiere completar un curso HUD de 8 horas.",
-      questionEn: "How much down payment assistance can homebuyers get in Maricopa County, AZ in 2026?",
-      answerEn: "Maricopa County buyers can qualify for up to 6% in down payment and closing cost assistance through the Maricopa-exclusive Home in Five program (640 minimum FICO) or up to 4% through statewide Arizona Home Plus (620 minimum FICO), paired with FHA financing starting at 3.5% down up to the 2026 Maricopa FHA 1-unit limit of $557,750. Only one DPA program may be used per purchase, and an 8-hour HUD-approved homebuyer education course is required."
-    }
-  }
-};
+export const SCRIPT_KEYWORDS = ["GUIA", "CITA", "INFO", "PASO"];
 
 const SERVICE_COPY = {
-  realtor: {
-    keyword: "CASA",
-    hookEs: "Si pagas renta en {place}, deja de pensar que necesitas el veinte por ciento para comprar casa.",
-    hookEn: "If you pay rent in {place}, stop thinking you need twenty percent down to buy a home.",
-    insightEs: "En {place} muchos compradores primerizos empiezan con un préstamo FHA desde el tres punto cinco por ciento, si el crédito y los documentos califican. Un profesional local puede decirte qué papeles pedir antes de ver casas.",
-    insightEn: "In {place} many first-time buyers start with an FHA loan from three point five percent down, when credit and documents qualify. A local professional can tell you which papers to gather before you tour homes.",
-    ctaEs: "Si quieres ver si calificas este mes, guarda este video y comenta {keyword}, y te mando la guía gratis por mensaje.",
-    ctaEn: "If you want to see whether you qualify this month, save this video and comment {keyword}, and I will send the free guide by message.",
-    faqQEs: "¿Cómo empezar a comprar casa en {place}?",
-    faqAEs: "En {place} conviene revisar crédito, juntar taxes, paystubs y estados de cuenta, y preguntar por préstamos FHA desde 3.5% de enganche cuando el prestatario califica. Los programas locales cambian; confirma los requisitos actuales con un profesional con licencia.",
-    faqQEn: "How can a first-time buyer start in {place}?",
-    faqAEn: "In {place}, start by reviewing credit, gathering tax returns, paystubs, and bank statements, and asking about FHA loans from 3.5% down when the borrower qualifies. Local programs change, so confirm current rules with a licensed professional.",
-    fact: "FHA loans can start at 3.5% down when the borrower qualifies. Local assistance rules vary by county."
-  },
-  loan_officer: {
-    keyword: "FHA",
-    hookEs: "Si estás pagando renta en {place}, el enganche no tiene que ser el veinte por ciento para empezar.",
-    hookEn: "If you are paying rent in {place}, the down payment does not have to be twenty percent to get started.",
-    insightEs: "En {place} un oficial de préstamo puede revisar crédito, ingresos y documentos, y decirte si un préstamo FHA desde el tres punto cinco por ciento encaja. Los programas locales cambian; confirma las reglas actuales antes de ofertar.",
-    insightEn: "In {place} a loan officer can review credit, income, and documents, and tell you whether an FHA loan from three point five percent down fits. Local programs change, so confirm current rules before you write an offer.",
-    ctaEs: "Si quieres revisar tus números este mes, guarda este video y comenta {keyword}, y te mando la guía gratis por mensaje.",
-    ctaEn: "If you want to review your numbers this month, save this video and comment {keyword}, and I will send the free guide by message.",
-    faqQEs: "¿Qué revisa un oficial de préstamo en {place}?",
-    faqAEs: "En {place} conviene revisar crédito, ingresos, deudas y documentos antes de buscar casa. Un oficial de préstamo con licencia puede explicar opciones FHA desde 3.5% cuando el prestatario califica.",
-    faqQEn: "What does a loan officer review in {place}?",
-    faqAEn: "In {place}, review credit, income, debts, and documents before you shop for a home. A licensed loan officer can explain FHA options from 3.5% down when the borrower qualifies.",
-    fact: "A licensed loan officer can explain FHA options from 3.5% down when the borrower qualifies. Local assistance rules vary."
-  },
   hvac: {
     keyword: "CLIMA",
     hookEs: "Si el aire en {place} ya no enfría como antes, no esperes a que falle en el día más caliente.",
@@ -228,7 +175,9 @@ const SERVICE_COPY = {
   }
 };
 
-SERVICE_COPY.both = SERVICE_COPY.realtor;
+SERVICE_COPY.realtor = SERVICE_COPY.coaching_consulting;
+SERVICE_COPY.loan_officer = SERVICE_COPY.coaching_consulting;
+SERVICE_COPY.both = SERVICE_COPY.coaching_consulting;
 SERVICE_COPY.business = SERVICE_COPY.other;
 SERVICE_COPY.coaching = SERVICE_COPY.coaching_consulting;
 SERVICE_COPY.consulting = SERVICE_COPY.coaching_consulting;
@@ -240,11 +189,7 @@ export function marketKey(county, state) {
   return name + "|" + String(state || "").trim().toUpperCase();
 }
 
-export function verifiedMarket(county, state) {
-  const keyed = VERIFIED[marketKey(county, state)];
-  if (keyed) return keyed;
-  const name = String(county || "").replace(/\s+County$/i, "").trim().toLowerCase();
-  if (name === "maricopa" && !String(state || "").trim()) return VERIFIED["maricopa|AZ"];
+export function verifiedMarket() {
   return null;
 }
 
@@ -274,14 +219,14 @@ export function placeLabel(input) {
 export function normalizeBusinessRole(role) {
   const value = String(role || "").trim();
   if (SERVICE_COPY[value]) return value;
-  if (value === "loan officer") return "loan_officer";
+  if (value === "realtor" || value === "loan_officer" || value === "both") return "coaching_consulting";
   if (value === "coaching" || value === "consulting") return "coaching_consulting";
   if (value === "local_service" || value === "info_product" || value === "business") return "other";
   return value ? "other" : "business";
 }
 
-export function isHousingRole(role) {
-  return HOUSING_ROLES.has(normalizeBusinessRole(role));
+export function isHousingRole() {
+  return false;
 }
 
 function fill(template, vars) {
@@ -323,7 +268,7 @@ export function localMarketSeed(input) {
     role,
     place,
     source: "local_market_fallback",
-    hashtags: [compact + "Local", compact + "Homes", "CasasEn" + compact].filter((tag) => tag.length > 4)
+    hashtags: [compact + "Local", compact + "Latino", "Negocio" + compact].filter((tag) => tag.length > 4)
   };
 }
 
@@ -335,25 +280,20 @@ export function buildReelScript(input) {
   const role = normalizeBusinessRole(input && input.role);
   const handle = String((input && input.igHandle) || "").replace(/^@/, "");
   const place = placeLabel({ city, county, state });
-  const verified = isHousingRole(role) ? verifiedMarket(county, state) : null;
   const copy = serviceCopy(role, input && input.businessTypeOther);
-  const keyword = String((input && input.keyword) || (isHousingRole(role) ? pickKeyword(input && input.sequence) : copy.keyword) || "GUIA").toUpperCase();
+  const keyword = String((input && input.keyword) || copy.keyword || "GUIA").toUpperCase();
   const vars = { place, keyword, service: String((input && input.businessTypeOther) || "this service") };
-  const hookEs = verified
-    ? "Si pagas renta en " + verified.cities + ", deja de pensar que necesitas sesenta mil dólares para comprar casa."
-    : fill(copy.hookEs, vars);
-  const hookEn = verified
-    ? "If you pay rent in Phoenix or the West Valley, stop thinking you need sixty thousand dollars to buy a home."
-    : fill(copy.hookEn, vars);
-  const insightEs = verified ? verified.insightEs : fill(copy.insightEs, vars);
-  const insightEn = verified ? verified.insightEn : fill(copy.insightEn, vars);
+  const hookEs = fill(copy.hookEs, vars);
+  const hookEn = fill(copy.hookEn, vars);
+  const insightEs = fill(copy.insightEs, vars);
+  const insightEn = fill(copy.insightEn, vars);
   const ctaEs = fill(copy.ctaEs, vars);
   const ctaEn = fill(copy.ctaEn, vars);
   const hook = language === "en" ? hookEn : hookEs;
   const insight = language === "en" ? insightEn : insightEs;
   const cta = language === "en" ? ctaEn : ctaEs;
   const voiceover = [hook, insight, cta].join(" ");
-  const faq = verified ? verified.faq : {
+  const faq = {
     questionEs: fill(copy.faqQEs, vars),
     answerEs: fill(copy.faqAEs, vars),
     questionEn: fill(copy.faqQEn, vars),
@@ -391,7 +331,7 @@ export function buildReelScript(input) {
       graduationStrategy: "SS_PERFORMANCE",
       minFollowers: 200
     },
-    verifiedFacts: verified ? verified.facts : [copy.fact],
+    verifiedFacts: [copy.fact],
     marketSeed: seed,
     geoHandoff: {
       county: place,
@@ -399,7 +339,7 @@ export function buildReelScript(input) {
       faqs: [faq],
       faqQuestionEs: faq.questionEs,
       faqQuestionEn: faq.questionEn,
-      keyFacts: verified ? verified.facts : []
+      keyFacts: []
     }
   };
 }
@@ -407,10 +347,10 @@ export function buildReelScript(input) {
 function captionFor({ language, place, keyword, hook, housing }) {
   const tag = String(place || "Local").replace(/[^A-Za-z0-9]+/g, "");
   if (language === "en") {
-    const extra = housing ? " #FirstTimeBuyer #FHA" : " #LocalBusiness";
+    const extra = " #LocalBusiness #LatinoMarket";
     return hook + "\n\nSave this video and comment " + keyword + " for the free " + place + " guide.\n\n#" + tag + extra;
   }
-  const extra = housing ? " #PrimerosCompradores #CasaPropia" : " #NegocioLocal";
+  const extra = " #NegocioLocal #MercadoLatino";
   return hook + "\n\nGuarda este video y comenta " + keyword + " para enviarte la guía gratis de " + place + ".\n\n#" + tag + extra;
 }
 

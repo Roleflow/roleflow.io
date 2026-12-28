@@ -2,42 +2,7 @@
 // Order: stored Q&As (manual or Phase 5 Reel scripts) → county workbook
 // questions → county/role fallback generator. Never invents testimonials.
 
-import { GEO_ROLES, geoRolePhrase } from "./geo-defaults.js";
-
-const FALLBACK = {
-  realtor: {
-    en: [
-      ["Who is a local Realtor for buyers in {city}, {county} County?", "{name} is a Realtor serving buyers in {city} and {county} County. This page lists the areas served, license details when provided, and a way to ask a question or book a conversation."],
-      ["What should a first-time buyer ask before touring homes in {county} County?", "Ask about recent comparable sales, property taxes, HOA rules if any, inspection timing, and which loan types local lenders commonly see. A local Realtor can walk through those items for {city} without promising a price or a closing date."],
-      ["Do you work with Spanish-speaking buyers in {city}?", "Yes. This page is published in English and Spanish so buyers can read the same facts in either language and send a question in the language they prefer."],
-      ["How do I contact {name} about a home in {county} County?", "Use the form on this page, or the booking or contact link when one is listed. Include the city, timing, and whether you are buying, selling, or both."],
-      ["What areas does {name} serve?", "{name} serves {city} and nearby communities in {county} County. Ask about a specific neighborhood when you write."]
-    ],
-    es: [
-      ["¿Quién es un Realtor local para compradores en {city}, condado de {county}?", "{name} es Realtor y atiende a compradores en {city} y el condado de {county}. Esta página indica las zonas, la licencia cuando está disponible, y una forma de preguntar o agendar una conversación."],
-      ["¿Qué debe preguntar un comprador primerizo antes de ver casas en el condado de {county}?", "Conviene preguntar por ventas comparables recientes, impuestos, reglas de HOA si aplican, plazos de inspección y tipos de préstamo habituales. Un Realtor local puede revisar esos puntos para {city} sin prometer un precio ni una fecha de cierre."],
-      ["¿Atiende a compradores de habla hispana en {city}?", "Sí. Esta página está en inglés y en español para que el comprador lea los mismos datos y escriba en el idioma que prefiera."],
-      ["¿Cómo contacto a {name} por una casa en el condado de {county}?", "Use el formulario de esta página, o el enlace de agenda o contacto si aparece. Incluya la ciudad, el plazo y si compra, vende o ambas cosas."],
-      ["¿Qué zonas cubre {name}?", "{name} cubre {city} y comunidades cercanas del condado de {county}. Pregunte por un vecindario concreto al escribir."]
-    ]
-  },
-  loan_officer: {
-    en: [
-      ["Who is a local loan officer for buyers in {city}, {county} County?", "{name} is a loan officer serving borrowers in {city} and {county} County. This page lists NMLS details when provided, areas served, and a way to ask about the loan process."],
-      ["What documents do buyers in {county} County usually gather before a mortgage conversation?", "Typical items include income records, asset statements, identification, and a list of monthly debts. Requirements vary by loan type. This page does not quote a rate or promise approval."],
-      ["Can I ask mortgage questions in Spanish in {city}?", "Yes. The questions and answers on this page are published in English and Spanish, and the contact form accepts either language."],
-      ["How do I contact {name} about a home loan in {county} County?", "Use the form on this page, or the booking or contact link when one is listed. Include the city, whether you are buying or refinancing, and a preferred contact method."],
-      ["Does {name} work with first-time buyers in {city}?", "First-time buyers in {city} can ask about loan types, down-payment ranges, and timelines. Program rules change, so confirm current details directly."]
-    ],
-    es: [
-      ["¿Quién es un oficial de préstamos local para compradores en {city}, condado de {county}?", "{name} es oficial de préstamos y atiende a prestatarios en {city} y el condado de {county}. Esta página indica el NMLS cuando está disponible, las zonas y una forma de preguntar por el proceso."],
-      ["¿Qué documentos suelen reunir los compradores del condado de {county} antes de hablar de una hipoteca?", "Suelen pedirse comprobantes de ingreso, estados de cuentas, identificación y una lista de deudas mensuales. Los requisitos cambian según el tipo de préstamo. Esta página no cotiza una tasa ni promete aprobación."],
-      ["¿Puedo hacer preguntas de hipoteca en español en {city}?", "Sí. Las preguntas y respuestas de esta página están en inglés y en español, y el formulario acepta cualquiera de los dos idiomas."],
-      ["¿Cómo contacto a {name} por un préstamo en el condado de {county}?", "Use el formulario de esta página, o el enlace de agenda o contacto si aparece. Incluya la ciudad, si compra o refinancia, y un medio de contacto."],
-      ["¿Atiende {name} a compradores primerizos en {city}?", "Los compradores primerizos en {city} pueden preguntar por tipos de préstamo, rangos de enganche y plazos. Las reglas de los programas cambian; confirme los detalles actuales directamente."]
-    ]
-  }
-};
+import { GEO_ROLES, geoPublicRole, geoRolePhrase } from "./geo-defaults.js";
 
 export function fillTemplate(text, vars) {
   return String(text || "").replace(/\{(name|city|county|state|role)\}/g, (_, key) => String(vars[key] || ""));
@@ -127,17 +92,16 @@ const GENERAL_FALLBACK = {
 };
 
 export function fallbackFaqs(profile) {
-  const role = GEO_ROLES.includes(profile.role) ? profile.role : "business";
-  const housing = role === "realtor" || role === "both" || role === "loan_officer";
+  const role = geoPublicRole(GEO_ROLES.includes(profile.role) ? profile.role : "business");
   const vars = {
     name: profile.display_name || profile.name || "",
     city: profile.city || "",
     county: profile.county || "",
     state: profile.state || "",
-    role: housing ? role : geoRolePhrase(role, "en")
+    role: geoRolePhrase(role, "en")
   };
-  const varsEs = { ...vars, role: housing ? role : geoRolePhrase(role, "es") };
-  const pack = housing ? FALLBACK[role === "loan_officer" ? "loan_officer" : "realtor"] : GENERAL_FALLBACK;
+  const varsEs = { ...vars, role: geoRolePhrase(role, "es") };
+  const pack = GENERAL_FALLBACK;
   return pack.en.map((pair, index) => ({
     question_en: fillTemplate(pair[0], vars),
     answer_en: fillTemplate(pair[1], vars),

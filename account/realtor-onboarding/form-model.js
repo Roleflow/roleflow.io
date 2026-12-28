@@ -6,11 +6,9 @@ export const ROLES = [
   "consulting",
   "local_service",
   "info_product",
-  "realtor",
-  "loan_officer",
-  "both",
   "business"
 ];
+export const LEGACY_ROLES = ["realtor", "loan_officer", "both"];
 export const US_MARKETS = markets;
 
 export const BUSINESS_TYPE_OPTIONS = [
@@ -19,17 +17,16 @@ export const BUSINESS_TYPE_OPTIONS = [
   ["consulting", "consulting"],
   ["local_service", "local_service"],
   ["info_product", "info_product"],
-  ["realtor", "realtor"],
-  ["loan_officer", "loan_officer"],
   ["business", "business"]
 ];
 
 export function normalizeLanguage(value) {
-  return value === "es" ? "es" : "en";
+  return value === "en" ? "en" : "es";
 }
 
 export function normalizeRole(value) {
   const role = String(value || "").trim();
+  if (LEGACY_ROLES.includes(role)) return "business";
   return ROLES.includes(role) ? role : "";
 }
 
@@ -137,13 +134,10 @@ export const COPY = {
     consulting: "Consulting / Advisory",
     local_service: "Local High-Ticket Service / Clinic",
     info_product: "Info Product / Education",
-    realtor: "Real Estate",
-    loan_officer: "Loan Officer / Mortgage",
-    both: "Real Estate and Mortgage",
     business: "Other High-Ticket Business",
     full_name: "Full name",
     company: "Company / Brand name",
-    license_id: "Optional credential / license ID",
+    license_id: "Optional credential",
     market: "Local market",
     county: "County",
     state: "State",
@@ -176,13 +170,10 @@ export const COPY = {
     consulting: "Consultoría / Asesoría",
     local_service: "Servicio local de alto ticket / Clínica",
     info_product: "Producto educativo / Formación",
-    realtor: "Bienes raíces",
-    loan_officer: "Oficial de préstamo / Hipoteca",
-    both: "Bienes raíces e hipoteca",
     business: "Otro negocio de alto ticket",
     full_name: "Nombre completo",
     company: "Nombre de la empresa / marca",
-    license_id: "Credencial o licencia opcional",
+    license_id: "Credencial opcional",
     market: "Mercado local",
     county: "Condado",
     state: "Estado",

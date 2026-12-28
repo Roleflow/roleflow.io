@@ -4,6 +4,14 @@ function config() {
   return window.ROLEFLOW_SUPABASE || {};
 }
 
+function publicLang() {
+  try {
+    return localStorage.getItem("roleflow.public.lang") === "en" ? "en" : "es";
+  } catch (_error) {
+    return "es";
+  }
+}
+
 function paymentLink(plan) {
   const links = window.PLAN_PAYMENT_LINKS || {};
   const href = String(links[plan] || "").trim();
@@ -53,11 +61,11 @@ async function openCheckout(button) {
   }
   const supabase = config();
   if (!supabase.SUPABASE_URL || !supabase.SUPABASE_ANON_KEY) {
-    setStatus(button, "Checkout is not configured yet. Apply to work together.");
+    setStatus(button, publicLang() === "en" ? "Checkout is not configured yet." : "El checkout todavía no está configurado.");
     return;
   }
   button.disabled = true;
-  setStatus(button, "Opening checkout…");
+  setStatus(button, publicLang() === "en" ? "Opening checkout…" : "Abriendo el checkout…");
   try {
     const response = await fetch(supabase.SUPABASE_URL + "/functions/v1/plan-checkout", {
       method: "POST",
@@ -73,9 +81,9 @@ async function openCheckout(button) {
       window.location.href = payload.url;
       return;
     }
-    setStatus(button, (payload && payload.error) || "Checkout is not available right now. Apply to work together.");
+    setStatus(button, (payload && payload.error) || (publicLang() === "en" ? "Checkout is not available right now." : "El checkout no está disponible ahora."));
   } catch (_error) {
-    setStatus(button, "Checkout is not available right now. Apply to work together.");
+    setStatus(button, publicLang() === "en" ? "Checkout is not available right now." : "El checkout no está disponible ahora.");
   }
   button.disabled = false;
 }
