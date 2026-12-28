@@ -2,11 +2,16 @@ import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import { resolveSession } from "../../auth/callback.js";
 import { beginInstagramConnect } from "../../acquire/connect-instagram.js";
 import {
+  BUSINESS_TYPES,
   clientCopy,
+  companyLabel,
   emptyRecord,
   missingFields,
+  nmlsRequired,
   normalizeLanguage,
+  normalizeRole,
   onboardingComplete,
+  otherBusinessRequired,
   previewRecord,
   slaStatus,
   upgradeReady
@@ -82,8 +87,8 @@ function paint() {
       el("p", { class: "mute", text: copy.lede })
     ]),
     el("div", { class: "realtor-lang", role: "group", "aria-label": copy.language }, [
-      el("button", { type: "button", "aria-pressed": state.language === "en" ? "true" : "false", text: copy.english, onclick: () => { writeLang("en"); paint(); } }),
-      el("button", { type: "button", "aria-pressed": state.language === "es" ? "true" : "false", text: copy.spanish, onclick: () => { writeLang("es"); paint(); } })
+      el("button", { type: "button", "aria-pressed": state.language === "en" ? "true" : "false", text: copy.english, onclick: () => setLanguage("en") }),
+      el("button", { type: "button", "aria-pressed": state.language === "es" ? "true" : "false", text: copy.spanish, onclick: () => setLanguage("es") })
     ])
   ]);
   root.append(top);
@@ -116,21 +121,50 @@ function paint() {
   const form = el("form", { class: "realtor-card realtor-form", id: "realtor-lo-form" });
   form.append(el("h2", { text: copy.progress }));
   form.append(field(copy, "full_name", copy.full_name, state.record.full_name));
-  const role = el("select", { id: "role", name: "role" }, [
-    el("option", { value: "", text: "—" }),
-    el("option", { value: "realtor", text: copy.realtor }),
-    el("option", { value: "loan_officer", text: copy.loan_officer })
+  const selectedRole = normalizeRole(state.record.role);
+  const types = el("fieldset", { class: "realtor-types", id: "business-type" }, [
+    el("legend", { text: copy.role })
   ]);
-  role.value = state.record.role || "";
-  form.append(el("label", { text: copy.role }, [role]));
-  form.append(field(copy, "brokerage_or_lender", copy.brokerage, state.record.brokerage_or_lender));
-  const nmlsWrap = el("label", { text: copy.nmls, id: "nmls-wrap" }, [
+  const grid = el("div", { class: "realtor-type-grid", role: "radiogroup", "aria-label": copy.role });
+  BUSINESS_TYPES.forEach((slug) => {
+    const id = "role-" + slug;
+    const input = el("input", { type: "radio", name: "role", id, value: slug });
+    if (selectedRole === slug) input.checked = true;
+    grid.append(el("label", { class: "realtor-type", for: id }, [
+      input,
+      el("span", { text: copy[slug] })
+    ]));
+  });
+  types.append(grid);
+  form.append(types);
+  const otherWrap = el("label", { id: "other-wrap" }, [
+    el("span", { text: copy.otherBusiness }),
+    el("input", { id: "business_type_other", name: "business_type_other", value: state.record.business_type_other || "" }),
+    el("span", { class: "mute", text: copy.otherBusinessHint })
+  ]);
+  otherWrap.hidden = !otherBusinessRequired(selectedRole);
+  otherWrap.querySelector("input").required = otherBusinessRequired(selectedRole);
+  form.append(otherWrap);
+  const companyCaption = el("span", { id: "company-label", text: companyLabel(selectedRole, state.language) });
+  form.append(el("label", { id: "company-wrap" }, [
+    companyCaption,
+    el("input", { id: "brokerage_or_lender", name: "brokerage_or_lender", value: state.record.brokerage_or_lender || "" })
+  ]));
+  const nmlsWrap = el("label", { id: "nmls-wrap" }, [
+    el("span", { text: copy.nmls }),
     el("input", { id: "nmls_number", name: "nmls_number", inputmode: "numeric", value: state.record.nmls_number || "" }),
     el("span", { class: "mute", text: copy.nmlsHint })
   ]);
-  nmlsWrap.hidden = role.value !== "loan_officer";
-  role.addEventListener("change", () => { nmlsWrap.hidden = role.value !== "loan_officer"; });
+  nmlsWrap.hidden = !nmlsRequired(selectedRole);
   form.append(nmlsWrap);
+  form.addEventListener("change", (event) => {
+    if (!event.target || event.target.name !== "role") return;
+    const role = event.target.value;
+    nmlsWrap.hidden = !nmlsRequired(role);
+    otherWrap.hidden = !otherBusinessRequired(role);
+    otherWrap.querySelector("input").required = otherBusinessRequired(role);
+    companyCaption.textContent = companyLabel(role, state.language);
+  });
   form.append(field(copy, "target_county", copy.county, state.record.target_county));
   form.append(field(copy, "target_city", copy.city, state.record.target_city));
   const preferred = el("select", { id: "preferred_language", name: "preferred_language" }, [
@@ -202,13 +236,19 @@ function metric(label, value) {
   ]);
 }
 
+function selectedRoleValue(form) {
+  const checked = form.querySelector('input[name="role"]:checked');
+  return checked ? checked.value : "";
+}
+
 function readForm() {
   const form = document.getElementById("realtor-lo-form");
   if (!form) return { ...state.record };
   return {
     ...state.record,
     full_name: form.full_name.value,
-    role: form.role.value,
+    role: selectedRoleValue(form),
+    business_type_other: form.business_type_other ? form.business_type_other.value : "",
     brokerage_or_lender: form.brokerage_or_lender.value,
     nmls_number: form.nmls_number ? form.nmls_number.value : "",
     target_county: form.target_county.value,
@@ -216,6 +256,20 @@ function readForm() {
     preferred_language: form.preferred_language.value,
     booking_link: form.booking_link.value
   };
+}
+
+function keepForm() {
+  if (document.getElementById("realtor-lo-form")) state.record = { ...state.record, ...readForm() };
+}
+
+function setLanguage(language) {
+  keepForm();
+  writeLang(language);
+  const url = new URL(location.href);
+  url.searchParams.set("lang", state.language);
+  history.replaceState(null, "", url);
+  if (preview) state.note = clientCopy(state.language).preview;
+  paint();
 }
 
 async function saveProgress(event) {
@@ -230,6 +284,7 @@ async function saveProgress(event) {
   const saved = await state.supabase.from("realtor_lo_success").update({
     full_name: state.record.full_name,
     role: state.record.role,
+    business_type_other: state.record.role === "other" ? state.record.business_type_other : "",
     brokerage_or_lender: state.record.brokerage_or_lender,
     nmls_number: state.record.nmls_number,
     target_county: state.record.target_county,
@@ -348,7 +403,14 @@ async function loadRecord() {
 async function boot() {
   writeLang(state.language);
   if (preview) {
-    state.record = previewRecord();
+    const previewRole = normalizeRole(params.get("role"));
+    state.record = previewRecord(previewRole ? {
+      role: previewRole,
+      nmls_number: previewRole === "loan_officer" ? "123456" : "",
+      business_type_other: previewRole === "other" ? "Pool construction" : "",
+      brokerage_or_lender: previewRole === "hvac" ? "Chen Climate" : (previewRole === "loan_officer" ? "Ortega Lending" : "Ruiz Realty"),
+      full_name: previewRole === "hvac" ? "Maya Chen" : (previewRole === "loan_officer" ? "Luis Ortega" : "Ana Ruiz")
+    } : {});
     state.businessId = state.record.business_id;
     state.ig = { status: "disconnected", username: "" };
     state.momentum = { reel_views: 1280, dm_conversations: 14, booked_calls: 3, geo_page_leads: 1 };

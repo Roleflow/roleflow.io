@@ -2,12 +2,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  BUSINESS_TYPES,
   COPY,
   TEMPLATES,
   assertClientSafe,
+  businessTypeLabel,
+  companyLabel,
   dunningFromFailure,
   missingFields,
+  nmlsRequired,
   onboardingComplete,
+  otherBusinessRequired,
+  previewClients,
   previewRecord,
   renderTemplate,
   slaStatus,
@@ -32,6 +38,30 @@ assert.equal(validateIntake(realtor, { igStatus: "connected" }).ok, true);
 assert.equal(validateIntake({ ...realtor, booking_link: "http://calendar.example/ana" }).ok, false);
 assert.equal(validateIntake({ ...realtor, role: "loan_officer" }).errors.nmls_number, "nmls_number");
 assert.equal(validateIntake({ ...realtor, role: "loan_officer", nmls_number: "123456" }, { igStatus: "connected" }).ok, true);
+assert.equal(nmlsRequired("loan_officer"), true);
+assert.equal(nmlsRequired("hvac"), false);
+assert.equal(nmlsRequired("realtor"), false);
+assert.equal(validateIntake({ ...realtor, role: "hvac", brokerage_or_lender: "Chen Climate" }, { igStatus: "connected" }).ok, true);
+assert.equal(validateIntake({ ...realtor, role: "hvac", nmls_number: "" }, { igStatus: "connected" }).ok, true);
+assert.equal(validateIntake({ ...realtor, role: "other" }).errors.business_type_other, "business_type_other");
+assert.equal(validateIntake({ ...realtor, role: "other", business_type_other: "Pool construction" }, { igStatus: "connected" }).ok, true);
+assert.equal(otherBusinessRequired("other"), true);
+assert.equal(otherBusinessRequired("roofing"), false);
+BUSINESS_TYPES.forEach((slug) => {
+  assert.equal(typeof COPY.en[slug], "string", slug + " en");
+  assert.equal(typeof COPY.es[slug], "string", slug + " es");
+  assert.equal(validateIntake({ ...realtor, role: slug, nmls_number: slug === "loan_officer" ? "123456" : "", business_type_other: slug === "other" ? "Pool construction" : "" }, { igStatus: "connected" }).ok, true, slug);
+});
+assert.equal(companyLabel("realtor", "en"), "Brokerage");
+assert.equal(companyLabel("realtor", "es"), "Brokerage / Corredora");
+assert.equal(companyLabel("loan_officer", "en"), "Lender / Brokerage");
+assert.equal(companyLabel("loan_officer", "es"), "Prestamista / Brokerage");
+assert.equal(companyLabel("hvac", "en"), "Business / Company Name");
+assert.equal(companyLabel("med_spa", "es"), "Nombre de tu negocio / empresa");
+assert.equal(businessTypeLabel({ role: "hvac" }, "es"), "HVAC / Climatización");
+assert.equal(businessTypeLabel({ role: "other", business_type_other: "Pool construction" }, "en"), "Pool construction");
+assert.equal(COPY.en.realtor, "Realtor / Real Estate Agent");
+assert.equal(COPY.es.loan_officer, "Oficial de Préstamos / LO");
 assert.equal(onboardingComplete(realtor, "disconnected"), false);
 assert.deepEqual(missingFields(realtor, "disconnected").includes("instagram"), true);
 
@@ -60,8 +90,20 @@ assert.equal(upgradeReady(month3, { geo_page_leads: 8 }, Date.parse("2026-10-15T
 const welcome = renderTemplate("t0_email", "en", realtor, {});
 assert.match(welcome, /Welcome to Roleflow, Ana/);
 assert.match(welcome, /account\/realtor-lo/);
+assert.match(welcome, /Realtor \/ Real Estate Agent/);
+assert.match(welcome, /Brokerage/);
+assert.doesNotMatch(welcome, /whether you're a Realtor or Loan Officer/);
 assert.doesNotMatch(welcome, /CSV|past clients|clientes anteriores/i);
+const hvacWelcome = renderTemplate("t0_email", "en", { ...realtor, role: "hvac", brokerage_or_lender: "Chen Climate" }, {});
+assert.match(hvacWelcome, /HVAC/);
+assert.match(hvacWelcome, /Business \/ Company Name/);
+assert.doesNotMatch(hvacWelcome, /brokerage or lender/i);
+const hvacWelcomeEs = renderTemplate("t0_email", "es", { ...realtor, role: "hvac", brokerage_or_lender: "Chen Climate" }, {});
+assert.match(hvacWelcomeEs, /HVAC \/ Climatización/);
+assert.match(hvacWelcomeEs, /Nombre de tu negocio \/ empresa/);
 assert.doesNotMatch(renderTemplate("t0_email", "es", realtor, {}), /CSV|past clients|clientes anteriores/i);
+assert.equal(previewClients().some((row) => row.role === "hvac"), true);
+assert.equal(previewClients().some((row) => row.role === "loan_officer"), true);
 assert.equal(assertClientSafe(welcome), true);
 assert.equal(assertClientSafe(renderTemplate("upgrade", "es", realtor, { upgrade_price: "$797", geo_leads: 5, ai_rank: 4 })), true);
 Object.values(COPY).forEach((pack) => {
@@ -100,19 +142,57 @@ assert.match(sql, /upgrade_797/);
 assert.match(sql, /upgrade_897/);
 assert.match(sql, /acq_can_read\(business_id\)/);
 assert.match(sql, /NOT APPLIED/);
+assert.match(sql, /role in \('', 'realtor', 'loan_officer'\)/);
 assert.doesNotMatch(sql, /drop table/i);
 assert.doesNotMatch(sql, /past_client|realtor_lo_past_clients|realtor-lo-imports/);
+assert.doesNotMatch(sql, /business_type_other/);
+assert.doesNotMatch(sql, /'hvac'/);
 
-assert.match(read("account/realtor-lo/realtor-lo.css"), /label\[hidden\]\{display:none\}/);
+const highTicketSql = read("supabase/migrations/20261228180000_realtor_lo_high_ticket_business_types.sql");
+assert.match(highTicketSql, /add column if not exists business_type_other/);
+assert.match(highTicketSql, /drop constraint if exists realtor_lo_success_role_check/);
+assert.match(highTicketSql, /'hvac'/);
+assert.match(highTicketSql, /'roofing'/);
+assert.match(highTicketSql, /'solar'/);
+assert.match(highTicketSql, /'remodeling'/);
+assert.match(highTicketSql, /'plumbing_electrical'/);
+assert.match(highTicketSql, /'med_spa'/);
+assert.match(highTicketSql, /'dental'/);
+assert.match(highTicketSql, /'legal'/);
+assert.match(highTicketSql, /'insurance'/);
+assert.match(highTicketSql, /'coaching_consulting'/);
+assert.match(highTicketSql, /'agency'/);
+assert.match(highTicketSql, /'other'/);
+assert.match(highTicketSql, /'realtor'/);
+assert.match(highTicketSql, /'loan_officer'/);
+assert.match(highTicketSql, /realtor_lo_complete_onboarding/);
+assert.doesNotMatch(highTicketSql, /drop table/i);
+assert.doesNotMatch(highTicketSql, /drop policy/i);
+assert.doesNotMatch(highTicketSql, /disable row level security/i);
+
+assert.match(read("account/realtor-lo/realtor-lo.css"), /label\[hidden\]/);
+assert.match(read("account/realtor-lo/realtor-lo.css"), /realtor-type-grid/);
 assert.match(read("account/realtor-lo/realtor-lo.css"), /white-space:pre-wrap/);
 const clientPage = read("account/realtor-lo/app.js") + read("account/realtor-lo/index.html");
 assert.match(clientPage, /Connect Instagram|igConnect/);
 assert.match(clientPage, /realtor_lo_complete_onboarding/);
 assert.match(clientPage, /Week-1|pillars/);
+assert.match(clientPage, /BUSINESS_TYPES/);
+assert.match(clientPage, /business_type_other/);
+assert.match(clientPage, /nmlsRequired/);
+assert.match(clientPage, /companyLabel/);
 assert.doesNotMatch(clientPage, /zernio|grok bot|tailortalk/i);
 assert.doesNotMatch(clientPage, /csv|past.client|past_client|realtor-lo-imports/i);
-assert.doesNotMatch(read("admin/realtor-lo/app.js") + read("admin/realtor-lo/index.html"), /zernio|grok bot|tailortalk/i);
-assert.doesNotMatch(read("admin/realtor-lo/app.js") + read("admin/realtor-lo/index.html"), /csv|past.client|past_client/i);
+const adminPage = read("admin/realtor-lo/app.js") + read("admin/realtor-lo/index.html");
+assert.match(adminPage, /Filter by business type/);
+assert.match(adminPage, /Save business type/);
+assert.match(adminPage, /businessTypeLabel/);
+assert.match(adminPage, /previewClients/);
+assert.match(adminPage, /realtor-client/);
+assert.match(read("account/realtor-lo/app.js"), /setLanguage/);
+assert.match(read("account/realtor-lo/realtor-lo.css"), /realtor-client/);
+assert.doesNotMatch(adminPage, /zernio|grok bot|tailortalk/i);
+assert.doesNotMatch(adminPage, /csv|past.client|past_client/i);
 assert.doesNotMatch(JSON.stringify(COPY), /csv|past.client|clientes anteriores/i);
 assert.doesNotMatch(JSON.stringify(TEMPLATES), /csv|past clients|clientes anteriores/i);
 assert.match(read("account/index.html"), /\/account\/realtor-lo\//);

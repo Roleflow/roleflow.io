@@ -2,7 +2,23 @@
    No DOM. Client pages import this module. */
 
 export const MODULE = "realtor_lo";
-export const ROLES = ["realtor", "loan_officer"];
+export const BUSINESS_TYPES = [
+  "realtor",
+  "loan_officer",
+  "hvac",
+  "roofing",
+  "solar",
+  "remodeling",
+  "plumbing_electrical",
+  "med_spa",
+  "dental",
+  "legal",
+  "insurance",
+  "coaching_consulting",
+  "agency",
+  "other"
+];
+export const ROLES = BUSINESS_TYPES;
 export const LANGUAGES = ["en", "es", "both"];
 export const PILLAR_STATUSES = ["pending", "in_progress", "live", "blocked"];
 export const PLAN_TIERS = ["starter_397", "upgrade_797", "upgrade_897"];
@@ -32,6 +48,7 @@ export function emptyRecord(overrides) {
     module: MODULE,
     full_name: "",
     role: "",
+    business_type_other: "",
     brokerage_or_lender: "",
     nmls_number: "",
     target_county: "",
@@ -90,12 +107,39 @@ export function nmlsRequired(role) {
   return role === "loan_officer";
 }
 
+export function otherBusinessRequired(role) {
+  return role === "other";
+}
+
+export function companyFieldKind(role) {
+  if (role === "realtor") return "brokerage";
+  if (role === "loan_officer") return "lender";
+  return "company";
+}
+
+export function companyLabel(role, language) {
+  const copy = clientCopy(language);
+  return copy[companyFieldKind(role)] || copy.company;
+}
+
+export function businessTypeLabel(record, language) {
+  const copy = clientCopy(language);
+  const role = normalizeRole(record && record.role);
+  if (!role) return "";
+  if (role === "other") {
+    const custom = String((record && record.business_type_other) || "").trim();
+    return custom || copy.other;
+  }
+  return copy[role] || role;
+}
+
 export function validateIntake(input, extras) {
   const row = { ...emptyRecord(), ...(input || {}) };
   const igStatus = extras && extras.igStatus;
   const errors = {};
   row.full_name = String(row.full_name || "").trim().slice(0, 120);
   row.role = normalizeRole(row.role);
+  row.business_type_other = String(row.business_type_other || "").trim().slice(0, 120);
   row.brokerage_or_lender = String(row.brokerage_or_lender || "").trim().slice(0, 160);
   row.nmls_number = String(row.nmls_number || "").trim().slice(0, 20);
   row.target_county = String(row.target_county || "").trim().slice(0, 80);
@@ -104,6 +148,7 @@ export function validateIntake(input, extras) {
   row.booking_link = String(row.booking_link || "").trim().slice(0, 300);
   if (!row.full_name) errors.full_name = "full_name";
   if (!row.role) errors.role = "role";
+  if (otherBusinessRequired(row.role) && !row.business_type_other) errors.business_type_other = "business_type_other";
   if (!row.brokerage_or_lender) errors.brokerage_or_lender = "brokerage_or_lender";
   if (nmlsRequired(row.role) && !/^\d{4,12}$/.test(row.nmls_number)) errors.nmls_number = "nmls_number";
   if (row.nmls_number && !/^\d{4,12}$/.test(row.nmls_number)) errors.nmls_number = "nmls_number";
@@ -202,6 +247,7 @@ export function fillTemplate(template, vars) {
 
 export function templateVars(record, extras) {
   const extra = extras || {};
+  const language = extra.language || (record && record.preferred_language) || "en";
   const area = [record && record.target_city, record && record.target_county].filter(Boolean).join(", ");
   return {
     first_name: firstName(record && record.full_name) || extra.first_name || "",
@@ -219,7 +265,10 @@ export function templateVars(record, extras) {
     support_contact: SUPPORT_CONTACT,
     missing_fields: extra.missing_fields || "",
     target_area: area,
-    period_end: extra.period_end || ""
+    period_end: extra.period_end || "",
+    business_type: businessTypeLabel(record, language) || extra.business_type || "",
+    company_name: (record && record.brokerage_or_lender) || extra.company_name || "",
+    company_label: companyLabel(record && record.role, language)
   };
 }
 
@@ -227,11 +276,11 @@ export const TEMPLATES = {
   t0_email: {
     en: {
       subject: "Welcome to Roleflow, {first_name} — let's get you set up in 24 hours",
-      body: "Hi {first_name},\n\nWelcome to Roleflow! Your plan is active, and we're excited to help you get more conversations and booked calls from Instagram.\n\nTo launch everything within the next 24 hours, please complete your onboarding here:\n{onboarding_link}\n\nIt takes about 10 minutes. We'll ask for:\n- Your full name and whether you're a Realtor or Loan Officer\n- Your brokerage or lender (and your NMLS # if you're a Loan Officer)\n- The county or city you want to focus on\n- Connecting your Instagram account\n- Your booking link (Calendly or your Roleflow calendar)\n\nOnce that's done, our team builds and launches your Trial Reels, your bilingual Instagram DM assistant, your local visibility page, and your lead pipeline.\n\nQuestions? Just reply to this email.\n\nTalk soon,\nDiego\nRoleflow"
+      body: "Hi {first_name},\n\nWelcome to Roleflow! Your plan is active, and we're excited to help you get more conversations and booked calls from Instagram.\n\nTo launch everything within the next 24 hours, please complete your onboarding here:\n{onboarding_link}\n\nIt takes about 10 minutes. We'll ask for:\n- Your full name and business type ({business_type})\n- Your {company_label} (and your NMLS # if you are a Loan Officer)\n- The county or city you want to focus on\n- Connecting your Instagram account\n- Your booking link (Calendly or your Roleflow calendar)\n\nOnce that's done, our team builds and launches your Trial Reels, your bilingual Instagram DM assistant, your local visibility page, and your lead pipeline.\n\nQuestions? Just reply to this email.\n\nTalk soon,\nDiego\nRoleflow"
     },
     es: {
       subject: "Te damos la bienvenida a Roleflow, {first_name}: dejemos todo listo en 24 horas",
-      body: "Hola {first_name}:\n\n¡Te damos la bienvenida a Roleflow! Tu plan ya está activo y nos encanta poder ayudarte a conseguir más conversaciones y citas desde Instagram.\n\nPara lanzar todo en las próximas 24 horas, completa tu onboarding aquí:\n{onboarding_link}\n\nTe tomará unos 10 minutos. Te pediremos:\n- Tu nombre completo y si eres Realtor o Loan Officer\n- Tu brokerage o lender (y tu número NMLS si eres Loan Officer)\n- El condado o la ciudad donde quieres enfocarte\n- Conectar tu cuenta de Instagram\n- Tu link para agendar citas (Calendly o tu calendario de Roleflow)\n\nCuando termines, nuestro equipo prepara y lanza tus Trial Reels, tu asistente bilingüe de DMs en Instagram, tu página de visibilidad local y tu pipeline de leads.\n\nSi tienes cualquier pregunta, solo responde a este correo.\n\nHablamos pronto,\nDiego\nRoleflow"
+      body: "Hola {first_name}:\n\n¡Te damos la bienvenida a Roleflow! Tu plan ya está activo y nos encanta poder ayudarte a conseguir más conversaciones y citas desde Instagram.\n\nPara lanzar todo en las próximas 24 horas, completa tu onboarding aquí:\n{onboarding_link}\n\nTe tomará unos 10 minutos. Te pediremos:\n- Tu nombre completo y el tipo de negocio ({business_type})\n- Tu {company_label} (y tu número NMLS si eres Loan Officer)\n- El condado o la ciudad donde quieres enfocarte\n- Conectar tu cuenta de Instagram\n- Tu link para agendar citas (Calendly o tu calendario de Roleflow)\n\nCuando termines, nuestro equipo prepara y lanza tus Trial Reels, tu asistente bilingüe de DMs en Instagram, tu página de visibilidad local y tu pipeline de leads.\n\nSi tienes cualquier pregunta, solo responde a este correo.\n\nHablamos pronto,\nDiego\nRoleflow"
     }
   },
   t0_dm: {
@@ -307,7 +356,7 @@ export function renderTemplate(id, language, record, extras) {
   const pack = TEMPLATES[id];
   if (!pack) return "";
   const chosen = pack[lang] || pack.en;
-  const vars = templateVars(record || emptyRecord(), extras);
+  const vars = templateVars(record || emptyRecord(), { ...(extras || {}), language: lang });
   if (typeof chosen === "string") return fillTemplate(chosen, vars);
   return fillTemplate((chosen.subject ? chosen.subject + "\n\n" : "") + chosen.body, vars);
 }
@@ -318,17 +367,33 @@ export function clientCopy(language) {
 
 export const COPY = {
   en: {
-    title: "Realtor and Loan Officer onboarding",
+    title: "High-ticket business onboarding",
     lede: "Finish these steps so Roleflow can launch your system. Answers save to this workspace.",
     language: "Language",
     english: "English",
     spanish: "Español",
     progress: "Onboarding progress",
     full_name: "Full name",
-    role: "I am a",
-    realtor: "Realtor",
-    loan_officer: "Loan Officer",
-    brokerage: "Brokerage or lender",
+    role: "Business type",
+    realtor: "Realtor / Real Estate Agent",
+    loan_officer: "Loan Officer (LO)",
+    hvac: "HVAC",
+    roofing: "Roofing",
+    solar: "Solar",
+    remodeling: "Home Remodeling / General Contractor",
+    plumbing_electrical: "Plumbing / Electrical",
+    med_spa: "Med Spa / Aesthetics",
+    dental: "Dental / Cosmetic Dentistry",
+    legal: "Law Firm / Legal Services",
+    insurance: "Insurance Agency",
+    coaching_consulting: "High-Ticket Coaching / Consulting",
+    agency: "Marketing / Creative Agency",
+    other: "Other High-Ticket Business",
+    otherBusiness: "Describe your business",
+    otherBusinessHint: "Required when you choose Other High-Ticket Business.",
+    brokerage: "Brokerage",
+    lender: "Lender / Brokerage",
+    company: "Business / Company Name",
     nmls: "NMLS #",
     nmlsHint: "Required for Loan Officers. Used on content and page disclosures.",
     county: "Target county",
@@ -351,7 +416,7 @@ export const COPY = {
     signin: "Sign in to continue onboarding.",
     missingTable: "This onboarding workspace is not available yet. Ask Roleflow to finish setup.",
     start: "Start onboarding",
-    startBody: "Open a Realtor / Loan Officer onboarding record for this business.",
+    startBody: "Open a high-ticket business onboarding record for this workspace.",
     pillars: "Week-1 launch tracker",
     pillarsLede: "Roleflow updates these as each part goes live. Nothing here is a results promise.",
     trial: "Trial Reels queue",
@@ -381,17 +446,33 @@ export const COPY = {
     previewSaved: "Preview save checked. Nothing is stored."
   },
   es: {
-    title: "Onboarding para Realtor y Loan Officer",
+    title: "Onboarding para negocios high-ticket",
     lede: "Completa estos pasos para que Roleflow lance tu sistema. Las respuestas se guardan en este espacio.",
     language: "Idioma",
     english: "English",
     spanish: "Español",
     progress: "Progreso del onboarding",
     full_name: "Nombre completo",
-    role: "Soy",
-    realtor: "Realtor",
-    loan_officer: "Loan Officer",
-    brokerage: "Brokerage o lender",
+    role: "Tipo de negocio",
+    realtor: "Agente Inmobiliario / Realtor",
+    loan_officer: "Oficial de Préstamos / LO",
+    hvac: "HVAC / Climatización",
+    roofing: "Techos / Roofing",
+    solar: "Energía Solar",
+    remodeling: "Remodelación / Contratista General",
+    plumbing_electrical: "Plomería / Electricidad",
+    med_spa: "Med Spa / Estética",
+    dental: "Clínica Dental / Odontología Estética",
+    legal: "Despacho Legal / Abogados",
+    insurance: "Agencia de Seguros",
+    coaching_consulting: "Coaching / Consultoría High-Ticket",
+    agency: "Agencia de Marketing / Creativa",
+    other: "Otro negocio high-ticket",
+    otherBusiness: "Describe tu negocio",
+    otherBusinessHint: "Obligatorio si eliges Otro negocio high-ticket.",
+    brokerage: "Brokerage / Corredora",
+    lender: "Prestamista / Brokerage",
+    company: "Nombre de tu negocio / empresa",
     nmls: "NMLS #",
     nmlsHint: "Obligatorio para Loan Officers. Se usa en el contenido y en los avisos de la página.",
     county: "Condado objetivo",
@@ -414,7 +495,7 @@ export const COPY = {
     signin: "Inicia sesión para continuar el onboarding.",
     missingTable: "Este espacio de onboarding todavía no está disponible. Pide a Roleflow que termine la configuración.",
     start: "Empezar onboarding",
-    startBody: "Abre un registro de onboarding Realtor / Loan Officer para este negocio.",
+    startBody: "Abre un registro de onboarding high-ticket para este espacio.",
     pillars: "Seguimiento del lanzamiento de la semana 1",
     pillarsLede: "Roleflow actualiza esto cuando cada parte queda activa. Nada aquí es una promesa de resultados.",
     trial: "Cola de Trial Reels",
@@ -449,7 +530,7 @@ export function assertClientSafe(text) {
   return !GUARANTEE.test(String(text || ""));
 }
 
-export function previewRecord() {
+export function previewRecord(overrides) {
   return emptyRecord({
     business_id: "11111111-1111-4111-8111-111111111111",
     full_name: "Ana Ruiz",
@@ -467,6 +548,39 @@ export function previewRecord() {
     pillar_geo_page_status: "pending",
     pillar_crm_status: "live",
     payment_status: "active",
-    plan_tier: "starter_397"
+    plan_tier: "starter_397",
+    ...(overrides || {})
   });
+}
+
+export function previewClients() {
+  return [
+    previewRecord(),
+    previewRecord({
+      business_id: "22222222-2222-4222-8222-222222222222",
+      full_name: "Luis Ortega",
+      role: "loan_officer",
+      brokerage_or_lender: "Ortega Lending",
+      nmls_number: "123456",
+      preferred_language: "en",
+      booking_link: "https://calendar.example/luis"
+    }),
+    previewRecord({
+      business_id: "33333333-3333-4333-8333-333333333333",
+      full_name: "Maya Chen",
+      role: "hvac",
+      brokerage_or_lender: "Chen Climate",
+      preferred_language: "en",
+      booking_link: "https://calendar.example/maya"
+    }),
+    previewRecord({
+      business_id: "44444444-4444-4444-8444-444444444444",
+      full_name: "Jordan Hale",
+      role: "other",
+      business_type_other: "Pool construction",
+      brokerage_or_lender: "Hale Pools",
+      preferred_language: "en",
+      booking_link: "https://calendar.example/jordan"
+    })
+  ];
 }
