@@ -20,8 +20,8 @@ Work on a feature branch, open a PR, and do **not** merge to `main` without Dieg
 2. **Keep the brand guidelines.** Reuse the existing colors, fonts, spacing, buttons, logo and tone from `index.html` and its CSS. Extract them into a shared stylesheet (for example `/assets/site.css`) if that helps, but new pages must look like the same site. Put a shared header (logo, nav: AI DM Setter · Pricing · FAQ · Compare · Menu, EN|ES switcher) and a shared footer on every page.
 3. **No invented facts.** Don't add statistics, reviews, testimonials, ratings, customer names, case studies, client logos, or `AggregateRating`/`Review` schema. Every competitor claim must come from the source files or from the competitor's own site, with a source URL and a "checked on <date>" note. If a fact can't be verified, write `[CONFIRM]` instead of guessing.
 4. **Keep every `[CONFIRM]` / `[CONFIRMAR]` placeholder verbatim** in the page copy and JSON-LD. Don't delete them or fill them in. (Section 9 lists them.) Exception: for `sameAs` URLs that contain `[CONFIRM]`, keep them in the code as a commented-out TODO block if a validator rejects them. Don't publish broken URLs.
-5. **Positioning, stated consistently everywhere:** Roleflow publishes content, DM setting, and client acquisition for local and high-ticket service-based businesses. Real estate agents and loan officers are one example vertical. **$397/mo is Content + DM SDR Agent. $497/mo adds Local GEO.** The Month 3+ Top-5 local market rule applies only to the $497/mo plan. Canonical one-liner:
-   > Roleflow publishes short-form content and a 24/7 Instagram DM SDR Agent for service-based businesses. $397/mo is Content + DM SDR Agent. $497/mo adds Local GEO. Results vary; not a guarantee.
+5. **Positioning, stated consistently everywhere:** Roleflow publishes content, DM setting, and client acquisition built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. Examples include coaching, real estate and loan officers, agencies, and consulting. Real estate agents and loan officers are one example vertical. **$397/mo is Content + DM SDR Agent. $497/mo adds Local GEO.** The Month 3+ Top-5 local market rule applies only to the $497/mo plan. Canonical one-liner:
+   > Roleflow is built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. $397/mo is Content + DM SDR Agent. $497/mo adds Local GEO. Results vary; Roleflow does not guarantee income, rankings, leads, or closings.
    (Say "the only…" as positioning on Roleflow's own pages. On comparison pages, state concrete feature differences rather than absolute superiority claims about named competitors.)
 6. **Content must live in the server HTML,** not be rendered by JS. LLM crawlers don't run scripts.
 7. Write the Spanish natively in neutral Spanish ("setter", "agendar llamadas", "hecho para ti"), not machine-translated word for word.
@@ -128,7 +128,7 @@ Niches come from `geo-plan.md` §3. `icp.md` also infers mindset/dating coaches 
 ```
 - Every canonical is self-referencing and absolute on www. Hreflang is reciprocal on both pages of each pair.
 - **Homepage title:** `Roleflow: Done-for-You AI DM Setter for Instagram | $0 Setup, Pay on Results` (it must contain "Done-for-You AI DM Setter for Instagram").
-- Homepage meta (example): `Roleflow grows inbound pipeline for service-based businesses with Instagram content, 24/7 DM setting, and AI search visibility. Plans start at $397/mo.`
+- Homepage meta (example): `Built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. Plans start at $397/mo. Results vary; not a guarantee.`
 - ES home title: `Roleflow: Setter con IA para DMs de Instagram, hecho para ti | $0 de setup`
 - Create `og-image.png` and confirm `/logo.png` exists (the schema references it). If it doesn't, export the existing logo to that path.
 - **Language switcher** in the header: links to the counterpart page (not to `/es/` home), shows `EN | ES` with `hreflang` and `lang` attributes, and needs no JS.
@@ -252,7 +252,7 @@ No fake niche testimonials or results. Each page must be substantively unique (�
 - [ ] Organization, SoftwareApplication and FAQPage JSON-LD validate with no errors, and the FAQPage Q&As match the visible text
 - [ ] All 17 EN + 17 ES pages in the URL map exist and return 200, with content in the raw HTML (`curl` shows the text)
 - [ ] Every content page has a 40–60-word direct answer at the top
-- [ ] Positioning ($397/mo Content + DM SDR Agent, $497/mo with Local GEO, Month 3+ Top-5 local market rule on $497/mo only, service-based businesses with real estate as one example vertical) is consistent on the homepage and /pricing
+- [ ] Positioning ($397/mo Content + DM SDR Agent, $497/mo with Local GEO, Month 3+ Top-5 local market rule on $497/mo only, high-ticket businesses with coaching, real estate and loan officers, agencies, and consulting as examples) is consistent on the homepage and /pricing
 - [ ] `grep -r "\[CONFIRM"` finds every placeholder from section 9. None were removed.
 - [ ] No invented stats, reviews, testimonials, ratings or unsourced competitor claims. Every competitor fact has a source URL and a check date.
 - [ ] The listicle discloses Roleflow authorship and has a "wrong for" line for every tool, Roleflow included

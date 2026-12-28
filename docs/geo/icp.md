@@ -2,7 +2,7 @@
 Source: roleflow.io homepage (single-page site; no separate pricing/about/customers/use-case pages found). [I] = inference.
 
 ## Product
-Content, DM setting, and client acquisition for local and high-ticket service-based businesses, such as agencies, coaches, consultants, local service providers, and real estate agents and loan officers. Real estate is one example vertical. Pricing: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 local market rule on $497/mo only. Results vary; not a guarantee.
+Content, DM setting, and client acquisition built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. Examples include coaching, real estate and loan officers, agencies, and consulting. Real estate is one example vertical. Pricing: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 local market rule on $497/mo only. Results vary; Roleflow does not guarantee income, rankings, leads, or closings.
 
 ## Qualification (stated on site)
 - >20 DMs/day
