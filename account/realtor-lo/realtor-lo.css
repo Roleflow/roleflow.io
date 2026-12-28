@@ -11,7 +11,15 @@ body.realtor-lo{text-align:left}
 .realtor-card p,.realtor-card label{color:var(--mute)}
 .realtor-form{display:grid;gap:12px}
 .realtor-form label{display:grid;gap:6px;font-size:.9rem}
-.realtor-form label[hidden]{display:none}
+.realtor-form label[hidden],.realtor-form fieldset[hidden]{display:none}
+.realtor-types{border:0;margin:0;padding:0;display:grid;gap:8px}
+.realtor-types legend{color:var(--mute);font-size:.9rem;padding:0}
+.realtor-type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.realtor-form label.realtor-type{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg);color:var(--ink);cursor:pointer}
+.realtor-form label.realtor-type:has(input:checked){border-color:var(--m);background:rgba(192,64,154,.22)}
+.realtor-form label.realtor-type input{width:auto;margin:3px 0 0;padding:0;border:0;background:transparent;accent-color:var(--m)}
+.realtor-filter{display:grid;gap:6px;max-width:320px;color:var(--mute);font-size:.9rem}
+.realtor-filter select,.realtor-card select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:400 1rem/1.4 var(--b)}
 .realtor-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;margin:8px 0;color:var(--ink);font:400 .9rem/1.45 var(--b)}
 .realtor-form input,.realtor-form select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:400 1rem/1.4 var(--b)}
 .realtor-actions{display:flex;flex-wrap:wrap;gap:10px}

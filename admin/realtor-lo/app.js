@@ -1,13 +1,19 @@
 import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import { resolveSession } from "../../auth/callback.js";
 import {
+  BUSINESS_TYPES,
   PILLAR_STATUSES,
   PLAN_TIERS,
+  businessTypeLabel,
   clientCopy,
+  companyLabel,
   dunningFromFailure,
   emptyRecord,
   missingFields,
-  previewRecord,
+  nmlsRequired,
+  normalizeRole,
+  otherBusinessRequired,
+  previewClients,
   renderTemplate,
   slaStatus,
   upgradeReady
@@ -20,6 +26,7 @@ const state = {
   supabase: null,
   rows: [],
   selected: "",
+  filter: params.get("type") || "",
   ig: {},
   momentum: {},
   note: "",
@@ -43,8 +50,14 @@ function el(tag, attrs, children) {
   return node;
 }
 
+function visibleRows() {
+  const type = normalizeRole(state.filter);
+  return type ? state.rows.filter((row) => row.role === type) : state.rows;
+}
+
 function selectedRow() {
-  return state.rows.find((row) => row.business_id === state.selected) || state.rows[0] || null;
+  const rows = visibleRows();
+  return rows.find((row) => row.business_id === state.selected) || rows[0] || null;
 }
 
 function paint() {
@@ -52,7 +65,7 @@ function paint() {
   root.append(el("div", { class: "realtor-top" }, [
     el("div", {}, [
       el("p", { class: "side-kicker", text: "Roleflow admin" }),
-      el("h1", { text: "Realtor / Loan Officer success" }),
+      el("h1", { text: "High-ticket business success" }),
       el("p", { class: "mute", text: "24-hour SLA, Week-1 pillars, billing, and Month-3 upgrade review." })
     ]),
     el("p", { class: "realtor-links" }, [
@@ -64,14 +77,29 @@ function paint() {
   if (state.note) root.append(el("p", { class: "realtor-note", role: "status", text: state.note }));
   if (!state.rows.length) {
     root.append(el("section", { class: "realtor-card" }, [
-      el("h2", { text: "No realtor_lo clients yet" }),
+      el("h2", { text: "No high-ticket clients yet" }),
       el("p", { text: "A row appears after checkout initializes onboarding, or after a client starts /account/realtor-lo/." })
     ]));
     return;
   }
 
   const table = el("section", { class: "realtor-card" }, [el("h2", { text: "Clients" })]);
-  state.rows.forEach((row) => {
+  const filter = el("select", { id: "business-filter" }, [
+    el("option", { value: "", text: "All business types" })
+  ]);
+  BUSINESS_TYPES.forEach((slug) => filter.append(el("option", { value: slug, text: clientCopy("en")[slug] })));
+  filter.value = normalizeRole(state.filter);
+  filter.addEventListener("change", () => {
+    state.filter = filter.value;
+    state.selected = "";
+    paint();
+  });
+  table.append(el("label", { class: "realtor-filter", text: "Filter by business type" }, [filter]));
+  const rows = visibleRows();
+  if (!rows.length) {
+    table.append(el("p", { class: "mute", text: "No clients match this business type." }));
+  }
+  rows.forEach((row) => {
     const sla = slaStatus(row);
     const ig = state.ig[row.business_id] || {};
     table.append(el("button", {
@@ -80,7 +108,7 @@ function paint() {
       text: (row.full_name || "Unnamed") + " · " + (sla.complete ? "complete" : sla.checkpoint) + " · " + (row.payment_status || "incomplete"),
       onclick: () => { state.selected = row.business_id; paint(); }
     }));
-    table.append(el("p", { class: "mute", text: [row.role || "role pending", ig.status || "instagram unknown", row.plan_tier, row.dunning_state].filter(Boolean).join(" · ") }));
+    table.append(el("p", { class: "mute", text: [businessTypeLabel(row, "en") || "business type pending", ig.status || "instagram unknown", row.plan_tier, row.dunning_state].filter(Boolean).join(" · ") }));
   });
   root.append(table);
 
@@ -96,6 +124,9 @@ function paint() {
 
   root.append(el("section", { class: "realtor-card" }, [
     el("h2", { text: row.full_name || "Client" }),
+    el("p", { text: "Business type: " + (businessTypeLabel(row, "en") || "pending") }),
+    el("p", { text: companyLabel(row.role, "en") + ": " + (row.brokerage_or_lender || "pending") }),
+    nmlsRequired(row.role) ? el("p", { text: "NMLS #: " + (row.nmls_number || "pending") }) : null,
     el("p", { text: "SLA: " + sla.checkpoint + " · " + Math.floor(sla.hours) + "h · due " + (sla.due.join(", ") || "none") }),
     el("p", { text: "Missing: " + (missing || "none") }),
     el("p", { text: "Instagram: " + (ig.status || "disconnected") + (ig.username ? " @" + ig.username : "") }),
@@ -108,6 +139,34 @@ function paint() {
       slaButton("t24_escalated_at", "Mark T+24h escalation")
     ])
   ]));
+
+  const business = el("section", { class: "realtor-card realtor-form" }, [el("h2", { text: "Business type" })]);
+  const roleSelect = el("select", { id: "admin_role" });
+  roleSelect.append(el("option", { value: "", text: "—" }));
+  BUSINESS_TYPES.forEach((slug) => roleSelect.append(el("option", { value: slug, text: clientCopy("en")[slug] })));
+  roleSelect.value = normalizeRole(row.role);
+  business.append(el("label", { text: "Business type" }, [roleSelect]));
+  const otherInput = el("input", { id: "admin_business_type_other", value: row.business_type_other || "" });
+  const otherWrap = el("label", { text: "Custom business type" }, [otherInput]);
+  otherWrap.hidden = !otherBusinessRequired(roleSelect.value);
+  business.append(otherWrap);
+  const companyInput = el("input", { id: "admin_brokerage_or_lender", value: row.brokerage_or_lender || "" });
+  const companyWrap = el("label", { id: "admin-company-wrap" }, [
+    el("span", { id: "admin-company-label", text: companyLabel(roleSelect.value, "en") }),
+    companyInput
+  ]);
+  business.append(companyWrap);
+  const nmlsInput = el("input", { id: "admin_nmls_number", inputmode: "numeric", value: row.nmls_number || "" });
+  const nmlsWrap = el("label", { text: "NMLS #" }, [nmlsInput]);
+  nmlsWrap.hidden = !nmlsRequired(roleSelect.value);
+  business.append(nmlsWrap);
+  roleSelect.addEventListener("change", () => {
+    otherWrap.hidden = !otherBusinessRequired(roleSelect.value);
+    nmlsWrap.hidden = !nmlsRequired(roleSelect.value);
+    document.getElementById("admin-company-label").textContent = companyLabel(roleSelect.value, "en");
+  });
+  business.append(el("button", { class: "btn", type: "button", text: "Save business type", onclick: saveBusiness }));
+  root.append(business);
 
   const pillars = el("section", { class: "realtor-card realtor-form" }, [el("h2", { text: "Week-1 pillars" })]);
   [
@@ -200,6 +259,28 @@ async function markSla(column) {
   const saved = await state.supabase.from("realtor_lo_success").update({ [column]: new Date().toISOString() }).eq("business_id", row.business_id);
   if (saved.error) state.error = saved.error.message;
   else state.note = "Saved.";
+  await load();
+}
+
+async function saveBusiness() {
+  const row = selectedRow();
+  if (!row) return;
+  const role = normalizeRole(document.getElementById("admin_role").value);
+  const patch = {
+    role,
+    business_type_other: role === "other" ? document.getElementById("admin_business_type_other").value.trim() : "",
+    brokerage_or_lender: document.getElementById("admin_brokerage_or_lender").value.trim(),
+    nmls_number: document.getElementById("admin_nmls_number").value.trim()
+  };
+  if (preview) {
+    Object.assign(row, patch);
+    state.note = "Preview save checked. Nothing is stored.";
+    paint();
+    return;
+  }
+  const saved = await state.supabase.from("realtor_lo_success").update(patch).eq("business_id", row.business_id);
+  if (saved.error) state.error = saved.error.message;
+  else state.note = "Business type saved.";
   await load();
 }
 
@@ -313,7 +394,7 @@ async function load() {
   const listed = await state.supabase.from("realtor_lo_success").select("*").order("updated_at", { ascending: false });
   if (listed.error) {
     state.error = /schema cache|does not exist|PGRST205/i.test(listed.error.message || "")
-      ? "Apply supabase/migrations/20261228160000_realtor_lo_success.sql, then refresh."
+      ? "Apply supabase/migrations/20261228180000_realtor_lo_high_ticket_business_types.sql, then refresh."
       : listed.error.message;
     paint();
     return;
@@ -337,11 +418,12 @@ async function load() {
 
 async function boot() {
   if (preview) {
-    const row = previewRecord();
-    state.rows = [row];
-    state.selected = row.business_id;
-    state.ig[row.business_id] = { status: "connected", username: "ana.ruiz" };
-    state.momentum[row.business_id] = { reel_views: 1280, dm_conversations: 14, booked_calls: 3, geo_page_leads: 1 };
+    state.rows = previewClients();
+    state.selected = state.rows[0].business_id;
+    state.rows.forEach((row, index) => {
+      state.ig[row.business_id] = { status: index === 0 ? "connected" : "disconnected", username: index === 0 ? "ana.ruiz" : "" };
+      state.momentum[row.business_id] = { reel_views: 1280, dm_conversations: 14, booked_calls: 3, geo_page_leads: 1 };
+    });
     state.note = clientCopy("en").preview;
     paint();
     return;
