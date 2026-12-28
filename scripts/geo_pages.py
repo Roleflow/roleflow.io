@@ -16,7 +16,7 @@ FAQ_EN = [
     ("Will it sound fake?", "Voice notes are in your own voice, cloned from a short recording, and replies follow your offer and tone.", True),
     ("Do I still need my setters?", "Roleflow handles first response, follow-ups within 24 hours, and booking. Your closers take the calls.", True),
     ("Which channels?", "Instagram DMs only.", True),
-    ("How much does Roleflow cost?", "Published plans are $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales. See /pricing/. Results vary; not a guarantee.", True),
+    ("How much does Roleflow cost?", "$397/mo is Content + DM SDR Agent. $497/mo adds Local GEO and AI Visibility. The Month 3+ Top-5 rule applies only to the $497/mo plan: if Top-5 is reached, the client chooses $797/mo or 10% of website sales; otherwise the account stays at $497/mo. See /pricing/. Results vary; not a guarantee.", True),
     ("How does Roleflow compare with RipDrip?", "RipDrip's homepage says it builds a custom AI sales clone for an Instagram DM funnel, usually live in 72 hours, and that its team does the build. That page does not publish a price. Roleflow is a Client Acquisition System we build and run, with voice notes in your own voice. See the comparison for sources.", True),
     ("How does Roleflow compare with Mochi?", "Mochi's homepage lists monthly plans at $149, $297, and $497, a 7-day trial, and an Instagram inbox your team uses. Voice notes on the Essential and Pro cards are typed by setters. Roleflow builds and runs the Instagram DM system. See the comparison for sources.", True),
 ]
@@ -54,7 +54,7 @@ def src_es(items):
     lis = "".join(f"<li>{item}</li>" for item in items)
     return f"<h2>Fuentes</h2><ol class=\"sources\">{lis}</ol>"
 
-ROLE_ROW = ["Roleflow", "Built and run for you", "See /pricing/: $397/mo and $497/mo, then the month-3 county rule", "Instagram DMs only", "Yes, cloned from a short recording", "Yes, only within 24 hours", "Yes, qualified calls", "Roleflow builds and runs it"]
+ROLE_ROW = ["Roleflow", "Built and run for you", "See /pricing/: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 rule on $497/mo only", "Instagram DMs only", "Yes, cloned from a short recording", "Yes, only within 24 hours", "Yes, qualified calls", "Roleflow builds and runs it"]
 ROLE_ROW_ES = ["Roleflow", "Lo montamos y lo operamos", "No figura en esta página", "Solo DMs de Instagram", "Sí, clonadas de una grabación corta", "Sí, solo dentro de 24 horas", "Sí, llamadas calificadas", "Roleflow lo monta y lo opera"]
 VS_HEADERS = ["", "Model", "Pricing model", "Channels", "Personal voice notes", "Follow-ups", "Calendar booking", "Setup effort"]
 VS_HEADERS_ES = ["", "Modelo", "Modelo de precio", "Canales", "Notas de voz personales", "Seguimientos", "Agenda", "Esfuerzo de puesta en marcha"]

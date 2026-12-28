@@ -280,16 +280,24 @@ html.js-motion [data-reveal].is-in{opacity:1;transform:none;transition:transform
 .plan-grid{display:grid;gap:16px;margin-top:28px;text-align:left}
 .plan-card,.county-card{min-width:0;background:#0c101c;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:22px 18px;box-shadow:inset 0 0 36px rgba(180,140,255,.08),0 0 0 1px rgba(123,77,255,.18);display:flex;flex-direction:column}
 .plan-card-featured,.county-card{background:linear-gradient(180deg,rgba(123,77,255,.28),rgba(10,12,22,.92) 42%)}
-.plan-card h3,.county-card h3{font-size:1.35rem;margin:0 0 14px}
-.plan-card .value-stack{flex:1}
+.plan-card h3,.county-card h3{font-size:1.35rem;margin:0 0 10px}
 .plan-card .btn,.county-card .btn{margin-top:18px}
 .plan-card [data-checkout-status],.county-card [data-checkout-status]{min-height:2.8em}
+.plan-badge{align-self:flex-start;margin:0 0 10px;padding:6px 10px;border-radius:999px;background:rgba(255,138,61,.18);color:#FF8A3D;font:600 .75rem/1 var(--b);letter-spacing:.08em;text-transform:uppercase}
+.plan-billed,.plan-summary{color:var(--mute);margin:0 0 12px}
+.plan-group{margin-top:8px}
+.plan-group h4{margin:12px 0 0;color:#eadcff;font:600 .78rem/1.2 var(--b);letter-spacing:.14em;text-transform:uppercase}
+.plan-callout,.plan-bounds{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);color:var(--mute);font-size:.95rem}
+.plan-callout{border-color:rgba(255,138,61,.45);background:rgba(255,138,61,.1);color:var(--ink)}
+.plan-callout strong{color:#FF8A3D}
+.subhead{margin:36px 0 10px;font-size:1.45rem;text-align:left}
 .county-card{margin-top:28px;text-align:center}
 .county-card p{color:var(--mute)}
 .table-wrap{overflow:auto;margin-top:28px}
 .stack-table table{width:100%;border-collapse:collapse;text-align:left}
 .stack-table th,.stack-table td{padding:14px 12px;border-bottom:1px solid rgba(255,255,255,.1);vertical-align:top;color:var(--mute)}
 .stack-table th{color:var(--ink);font-weight:600}
+.matrix-table .matrix-cat th{padding-top:22px;color:#eadcff;font:600 .78rem/1.2 var(--b);letter-spacing:.14em;text-transform:uppercase;border-bottom:1px solid rgba(255,255,255,.16)}
 .disclaimer{margin:22px auto 0;max-width:46rem;padding:18px 18px 16px;border-radius:16px;border:1px solid rgba(255,138,61,.55);background:rgba(255,138,61,.12);color:var(--ink);text-align:left}
 .disclaimer strong{color:#FF8A3D}
 .latino-grid{display:grid;gap:14px;margin-top:28px}
@@ -362,8 +370,17 @@ html.js-motion [data-reveal].is-in{opacity:1;transform:none;transition:transform
   .stack-table th,.stack-table td{border:0;padding:6px 0}
   .stack-table th[scope="row"]{color:var(--ink);font:700 1.05rem var(--h)}
   .stack-table td::before{display:block;margin-bottom:4px;color:#b7bfd6;font:600 .72rem/1 var(--b);letter-spacing:.12em;text-transform:uppercase}
-  .stack-table td:nth-of-type(1)::before{content:"Hired stack"}
-  .stack-table td:nth-of-type(2)::before{content:"Roleflow"}
+  .stack-table td:nth-of-type(1)::before{content:"Detail"}
+  .stack-table td:nth-of-type(2)::before{content:"More"}
+  .time-table td:nth-of-type(1)::before{content:"Hours / week"}
+  .time-table td:nth-of-type(2)::before{content:"Hours / month (x 4.33)"}
+  .time-table td:nth-of-type(3)::before{content:"Hours / year (x 12)"}
+  .cost-table td:nth-of-type(1)::before{content:"Provider type"}
+  .cost-table td:nth-of-type(2)::before{content:"Low end"}
+  .cost-table td:nth-of-type(3)::before{content:"High end"}
+  .matrix-table td:nth-of-type(1)::before{content:"$397/mo"}
+  .matrix-table td:nth-of-type(2)::before{content:"$497/mo"}
+  .matrix-table .matrix-cat td{display:none}
   #redfin .stack-table td:nth-of-type(1)::before{content:"Figure"}
   #redfin .stack-table td:nth-of-type(2)::before{content:"Source"}
 }

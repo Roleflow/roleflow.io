@@ -240,7 +240,7 @@ assert.match(homepage, /href="\/pricing\/"/);
 assert.match(homepage, /id="latino"/);
 assert.match(homepage, /Latino realtors and loan/);
 assert.match(homepage, /\$397\/mo or \$497\/mo/);
-assert.match(homepage, /Top-5 county account is \$797\/mo or 10% of website sales/);
+assert.match(homepage, /Month 3\+ Top-5 rule applies only to \$497\/mo|Month 3\+ Top-5 rule on \$497\/mo only/);
 assert.match(homepage, /Results vary; not a guarantee/);
 assert.match(homepage, /A hired stack/);
 assert.match(homepage, /other AI setter/);

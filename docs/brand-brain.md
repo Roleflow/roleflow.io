@@ -8,7 +8,7 @@ Direct, specific, and calm. Write the way Diego would explain the work to a foun
 
 ## Offer
 
-Bilingual websites and client acquisition for Latino realtors and loan officers. Published plans start at $397/mo.
+Content + DM SDR Agent for Latino realtors and loan officers. $397/mo is that plan. $497/mo adds Local GEO and AI Visibility.
 
 ## Proof
 

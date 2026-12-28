@@ -2,9 +2,9 @@
 // Checkout stays inert until STRIPE_SECRET_KEY and the matching price id are set.
 
 export const PLAN_PRICE_COPY = {
-  starter: "$397/mo",
-  growth: "$497/mo",
-  county: "$797/mo or 10% of website sales"
+  starter: "$397/mo Content + DM SDR Agent",
+  growth: "$497/mo Content + DM SDR Agent + Local GEO",
+  county: "$797/mo or 10% of website sales, only on $497/mo after Top-5"
 };
 
 export const PLAN_ENV = {

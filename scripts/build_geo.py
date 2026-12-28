@@ -533,7 +533,7 @@ def patch_home():
         1,
     )
     text = text.replace(
-        '<p class="sub">Roleflow builds bilingual websites and client acquisition for Latino realtors and loan officers. Plans start at $397/mo. Answer 4 questions to see if you qualify.</p>',
+        '<p class="sub">Roleflow publishes short-form content and a 24/7 Instagram DM SDR Agent for Latino realtors and loan officers. Plans start at $397/mo. Answer 4 questions to see if you qualify.</p>',
         '<p class="sub">Roleflow is a Client Acquisition System. It answers every lead in seconds and sends voice notes in your own voice, cloned from a short recording. Answer 4 questions to see if you qualify.</p>',
         1,
     )

@@ -51,7 +51,7 @@ If a lead asks whether they are talking to a bot or an AI, the answer is: Diegoâ
 
 ## Pricing
 
-Published plans are $397/mo and $497/mo. From month 3, a Top-5 county account is $797/mo or 10% of website sales. Website-sale cash is still recorded in the workspace. The stored `share_bps = 1000` remains the 10% website-sales path for that county rule.
+$397/mo is Content + DM SDR Agent. $497/mo adds Local GEO and AI Visibility. The Month 3+ Top-5 rule applies only to the $497/mo plan: if Top-5 is reached, the client chooses $797/mo or 10% of website sales; otherwise the account stays at $497/mo. Website-sale cash is still recorded in the workspace. The stored `share_bps = 1000` remains the 10% website-sales path for that county rule.
 
 ## Hosting
 

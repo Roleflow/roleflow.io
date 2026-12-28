@@ -468,8 +468,8 @@ function paintBilling(host, ctx) {
   const share = shareCents(revenue, state.settings && state.settings.share_bps);
   const kpis = el("div", { class: "kpis" });
   const cards = es
-    ? [["Ventas del sitio registradas", money(revenue), "Efectivo que registras en tratos originados por el sitio"], ["Regla del mes 3", money(share), "$797/mes o 10% de las ventas del sitio en un condado Top-5"]]
-    : [["Recorded website sales", money(revenue), "Cash you entered on deals the website sourced"], ["Month-3 rule", money(share), "$797/mo or 10% of website sales on a Top-5 county account"]];
+    ? [["Ventas del sitio registradas", money(revenue), "Efectivo que registras en tratos originados por el sitio"], ["Regla del mes 3", money(share), "Solo en $497/mes, y solo si hay Top-5: $797/mes o 10% de las ventas del sitio"]]
+    : [["Recorded website sales", money(revenue), "Cash you entered on deals the website sourced"], ["Month-3 rule", money(share), "On $497/mo only, and only if Top-5 is reached: $797/mo or 10% of website sales"]];
   cards.forEach(([label, value, note]) => {
     const card = el("article", { class: "kpi" });
     card.append(el("span", { text: label }), el("strong", { text: value }), el("em", { text: note }));
@@ -478,8 +478,8 @@ function paintBilling(host, ctx) {
   host.append(el("h2", { text: es ? "Facturación" : "Billing" }));
   host.append(kpis);
   host.append(el("p", { class: "mute", text: es
-    ? "Registra el efectivo de las ventas del sitio. Desde el mes 3, un condado Top-5 es $797/mes o el 10% de esas ventas. Los resultados varían; no es una garantía."
-    : "Record website-sale cash when the lead pays. From month 3, a Top-5 county account is $797/mo or 10% of those sales. Results vary; not a guarantee." }));
+    ? "Registra el efectivo de las ventas del sitio. En $497/mes, desde el mes 3 y solo si hay Top-5, eliges $797/mes o el 10% de esas ventas. Si no hay Top-5, sigues en $497/mes. Los resultados varían; no es una garantía."
+    : "Record website-sale cash when the lead pays. On $497/mo, from month 3 and only if Top-5 is reached, choose $797/mo or 10% of those sales. If Top-5 is not reached, stay at $497/mo. Results vary; not a guarantee." }));
   if (state.canEdit && ctx.recordGrowth) {
     const form = el("form", { class: "agent", id: "record-growth" });
     const amount = el("input", { id: "growth-amount", type: "number", min: "0", step: "0.01", "aria-label": es ? "Efectivo cobrado" : "Cash collected" });
