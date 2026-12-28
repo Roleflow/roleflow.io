@@ -2,7 +2,7 @@
 // Public copy never names model vendors, never guarantees income or rankings,
 // and never invents client testimonials.
 
-import { GEO_ORIGIN } from "./geo-defaults.js";
+import { GEO_ORIGIN, GEO_ROLES, geoRoleLabel, geoRolePhrase } from "./geo-defaults.js";
 import { resolveFaqs } from "./geo-faq.js";
 import { pageJsonLd } from "./geo-schema.js";
 import { pageUrl, slugify } from "./geo-slug.js";
@@ -16,15 +16,15 @@ export function escapeHtml(value) {
 }
 
 export function pageTitle(profile) {
-  const role = profile.role === "loan_officer" ? "Loan Officer" : "Realtor";
+  const role = geoRoleLabel(profile.role, "en");
   const city = profile.city || "";
   return profile.display_name + " · " + role + " in " + city;
 }
 
 export function pageDescription(profile) {
-  const role = profile.role === "loan_officer" ? "loan officer" : "Realtor";
+  const role = geoRolePhrase(profile.role, "en");
   const county = profile.county ? profile.county + " County" : "the local area";
-  const text = profile.display_name + " is a " + role + " serving buyers in " + (profile.city || "") + " and " + county + ". Read local buyer questions in English and Spanish, then send a note or book a conversation.";
+  const text = profile.display_name + " is a " + role + " serving the Latino community in " + (profile.city || "") + " and " + county + ". Read local questions in English and Spanish, then send a note or book a conversation.";
   if (text.length <= 160) return text;
   return text.slice(0, 157).replace(/\s+\S*$/, "") + "...";
 }
@@ -36,7 +36,7 @@ export function normalizeProfile(raw) {
   return {
     id: row.id || null,
     business_id: row.business_id || null,
-    role: row.role === "loan_officer" ? "loan_officer" : "realtor",
+    role: GEO_ROLES.includes(row.role) ? row.role : "business",
     display_name: name,
     city,
     county: String(row.county || "").trim(),
@@ -62,15 +62,15 @@ export function normalizeProfile(raw) {
 function credentialLine(profile, lang) {
   const bits = [];
   if (profile.brokerage) bits.push(profile.brokerage);
-  if (profile.role === "realtor" && profile.license_number) {
-    bits.push((lang === "es" ? "Licencia " : "License ") + profile.license_number);
-  }
   if (profile.role === "loan_officer" && profile.nmls_id) bits.push("NMLS " + profile.nmls_id);
+  else if (profile.license_number) {
+    bits.push((lang === "es" ? "Credencial " : "Credential ") + profile.license_number);
+  }
   return bits.join(" · ");
 }
 
 function faqHtml(faqs, lang) {
-  const heading = lang === "es" ? "Preguntas frecuentes" : "Buyer questions";
+  const heading = lang === "es" ? "Preguntas frecuentes" : "Common questions";
   const blocks = faqs.map((item) => {
     const q = lang === "es" ? item.question_es : item.question_en;
     const a = lang === "es" ? item.answer_es : item.answer_en;
@@ -115,12 +115,12 @@ export function renderGeoPage(rawProfile, options) {
   const title = pageTitle(profile);
   const desc = pageDescription(profile);
   const jsonld = pageJsonLd(profile, faqs, origin);
-  const roleEn = profile.role === "loan_officer" ? "Loan Officer" : "Realtor";
-  const roleEs = profile.role === "loan_officer" ? "Oficial de préstamos" : "Realtor";
+  const roleEn = geoRoleLabel(profile.role, "en");
+  const roleEs = geoRoleLabel(profile.role, "es");
   const credEn = credentialLine(profile, "en");
   const credEs = credentialLine(profile, "es");
-  const bioEn = profile.bio_en || (profile.display_name + " helps buyers in " + profile.city + " and " + profile.county + " County. This page answers common local questions and offers a direct way to get in touch.");
-  const bioEs = profile.bio_es || (profile.display_name + " atiende a compradores en " + profile.city + " y el condado de " + profile.county + ". Esta página responde preguntas locales frecuentes y ofrece una vía directa de contacto.");
+  const bioEn = profile.bio_en || (profile.display_name + " serves the Latino community in " + profile.city + " and " + profile.county + " County. This page answers common local questions and offers a direct way to get in touch.");
+  const bioEs = profile.bio_es || (profile.display_name + " atiende a la comunidad latina en " + profile.city + " y el condado de " + profile.county + ". Esta página responde preguntas locales frecuentes y ofrece una vía directa de contacto.");
   const book = profile.booking_url
     ? '<p class="cta"><a class="btn" href="' + escapeHtml(profile.booking_url) + '">Book a conversation</a> <a class="btn ghost" href="' + escapeHtml(profile.booking_url) + '" lang="es">Agendar una conversación</a></p>'
     : "";
@@ -188,7 +188,7 @@ ${faqHtml(faqs, "es")}
 ${book}
 ${contactBits.length ? '<p class="note">' + contactBits.join(" · ") + "</p>" : ""}
 ${leadForm(profile, leadEndpoint)}
-<p class="note">Pages are hosted on Roleflow. Facts on this page come from the professional profile and local buyer questions. Rankings and loan or sale outcomes are not guaranteed.</p>
+<p class="note">Pages are hosted on Roleflow. Facts on this page come from the professional profile and local questions. Rankings and business outcomes are not guaranteed.</p>
 </main>
 <footer class="geo-foot"><div class="foot-in">
 <p class="fine">© Roleflow. Hosted local page. <a href="mailto:diego@roleflow.io">diego@roleflow.io</a></p>

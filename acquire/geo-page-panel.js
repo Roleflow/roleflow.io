@@ -9,8 +9,8 @@ import { pageUrl } from "../geo/geo-slug.js";
 
 const COPY = {
   en: {
-    title: "GEO Page",
-    lede: "Hosted bilingual page for this business. Preview uses the same renderer as the public URL.",
+    title: "Bilingual Authority Page",
+    lede: "Hosted bilingual page for this high-ticket business serving the Latino market. Preview uses the same renderer as the public URL.",
     missing: "GEO tables are not applied yet. Apply the Phase 4 migration, then reload.",
     empty: "No GEO page is saved for this business yet.",
     live: "Live URL",
@@ -30,17 +30,17 @@ const COPY = {
     city: "City",
     county: "County",
     state: "State",
-    brokerage: "Brokerage or company",
-    license: "License number",
-    nmls: "NMLS",
+    brokerage: "Company / Brand",
+    license: "Credential / License (optional)",
+    nmls: "Credential / License (optional)",
     booking: "Booking link",
     phone: "Phone",
     bio_en: "English bio",
     bio_es: "Spanish bio"
   },
   es: {
-    title: "Página GEO",
-    lede: "Página bilingüe hospedada para este negocio. La vista previa usa el mismo generador que la URL pública.",
+    title: "Página de autoridad bilingüe",
+    lede: "Página bilingüe hospedada para este negocio de alto ticket que atiende al mercado latino. La vista previa usa el mismo generador que la URL pública.",
     missing: "Las tablas GEO todavía no están aplicadas. Aplique la migración de la fase 4 y recargue.",
     empty: "Todavía no hay una página GEO para este negocio.",
     live: "URL pública",
@@ -60,9 +60,9 @@ const COPY = {
     city: "Ciudad",
     county: "Condado",
     state: "Estado",
-    brokerage: "Brokerage o empresa",
-    license: "Número de licencia",
-    nmls: "NMLS",
+    brokerage: "Empresa / marca",
+    license: "Credencial / licencia (opcional)",
+    nmls: "Credencial / licencia (opcional)",
     booking: "Enlace de agenda",
     phone: "Teléfono",
     bio_en: "Biografía en inglés",
@@ -151,11 +151,13 @@ function editForm(ui, page, faqs, copy) {
     ["county", copy.county, page.county],
     ["state", copy.state, page.state],
     ["brokerage", copy.brokerage, page.brokerage],
-    ["license_number", copy.license, page.license_number],
-    ["nmls_id", copy.nmls, page.nmls_id],
+    ["license_number", copy.license, page.license_number || page.nmls_id],
     ["booking_url", copy.booking, page.booking_url],
     ["contact_phone", copy.phone, page.contact_phone]
   ];
+  if (page.role === "loan_officer") {
+    fields.splice(6, 0, ["nmls_id", copy.nmls, page.nmls_id]);
+  }
   fields.forEach(([key, label, value]) => {
     const input = ui.el("input", { id: "geo-" + key, name: key, type: key === "booking_url" ? "url" : "text" });
     input.value = value || "";
@@ -200,7 +202,7 @@ async function saveGeoPage(ui, page, form, faqs, copy) {
     state: form.state.value.trim().toUpperCase().slice(0, 2),
     brokerage: form.brokerage.value.trim(),
     license_number: form.license_number.value.trim(),
-    nmls_id: form.nmls_id.value.trim(),
+    nmls_id: form.nmls_id ? form.nmls_id.value.trim() : (page.nmls_id || ""),
     booking_url: form.booking_url.value.trim(),
     contact_phone: form.contact_phone.value.trim(),
     bio_en: form.bio_en.value.trim(),

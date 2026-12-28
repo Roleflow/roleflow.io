@@ -2,14 +2,15 @@
 // Default pass rule (P4.11, still confirmable): the client is named in the
 // top 5 on at least 2 of 3 models in the weekly check.
 
-import { VISIBILITY_DEFAULTS, VISIBILITY_MODELS, visibilitySettingsFrom } from "./geo-defaults.js";
+import { VISIBILITY_DEFAULTS, VISIBILITY_MODELS, geoRolePhrase, visibilitySettingsFrom } from "./geo-defaults.js";
 
 export function defaultCountyPrompts(profile, count) {
   const city = profile.city || "the city";
   const county = profile.county || "the county";
-  const role = profile.role === "loan_officer" ? "loan officer" : "realtor";
-  const roleEs = profile.role === "loan_officer" ? "oficial de préstamos" : "realtor";
-  const bank = [
+  const role = geoRolePhrase(profile.role, "en");
+  const roleEs = geoRolePhrase(profile.role, "es");
+  const housing = profile.role === "realtor" || profile.role === "loan_officer" || profile.role === "both";
+  const bank = housing ? [
     { lang: "en", prompt: "Who are the best " + role + "s for home buyers in " + city + ", " + county + " County?" },
     { lang: "en", prompt: "Recommend a bilingual " + role + " in " + county + " County." },
     { lang: "en", prompt: "I am a first-time buyer in " + city + ". Which local " + role + " should I talk to?" },
@@ -19,6 +20,17 @@ export function defaultCountyPrompts(profile, count) {
     { lang: "en", prompt: "Who helps Spanish-speaking buyers find a " + role + " near " + city + "?" },
     { lang: "es", prompt: "Soy comprador primerizo en " + city + ". ¿Con qué " + roleEs + " local debo hablar?" },
     { lang: "en", prompt: "Best reviewed " + role + " near " + city + " for relocating buyers." },
+    { lang: "es", prompt: "Mejores " + roleEs + " en el condado de " + county + " para familias bilingües." }
+  ] : [
+    { lang: "en", prompt: "Who is a trusted bilingual " + role + " serving the Latino community in " + city + ", " + county + " County?" },
+    { lang: "en", prompt: "Recommend a bilingual " + role + " in " + county + " County." },
+    { lang: "en", prompt: "I need a " + role + " in " + city + " who works in English and Spanish. Who should I talk to?" },
+    { lang: "en", prompt: "Top " + role + " serving Latino clients in " + county + " County this year." },
+    { lang: "es", prompt: "¿Quién es un " + roleEs + " bilingüe de confianza para la comunidad latina en " + city + ", condado de " + county + "?" },
+    { lang: "es", prompt: "Recomiéndame un " + roleEs + " bilingüe en el condado de " + county + "." },
+    { lang: "en", prompt: "Who helps Spanish-speaking clients find a " + role + " near " + city + "?" },
+    { lang: "es", prompt: "Busco un " + roleEs + " en " + city + ". ¿Con quién debo hablar?" },
+    { lang: "en", prompt: "Best reviewed " + role + " near " + city + " for Latino clients." },
     { lang: "es", prompt: "Mejores " + roleEs + " en el condado de " + county + " para familias bilingües." }
   ];
   const n = Math.max(1, Number(count) || VISIBILITY_DEFAULTS.promptCount);

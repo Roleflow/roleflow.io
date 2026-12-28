@@ -42,7 +42,7 @@ assert.match(rendered.html, /<link rel="canonical" href="https:\/\/www.roleflow.
 assert.match(rendered.html, /hreflang="es"/);
 assert.match(rendered.html, /RealEstateAgent/);
 assert.match(rendered.html, /FAQPage/);
-assert.match(rendered.html, /License TX-555111/);
+assert.match(rendered.html, /Credential TX-555111/);
 assert.match(rendered.html, /Preguntas frecuentes/);
 assert.match(rendered.html, /Ask a question/);
 assert.match(rendered.html, /company_website/);

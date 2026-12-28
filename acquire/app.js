@@ -927,7 +927,7 @@ function realtorSetupNudge(ui) {
   const es = (ui.state && ui.state.language) === "es";
   const wrap = ui.el("section", { class: "agent", id: "realtor-setup" });
   if (onboarding && onboarding.market) {
-    wrap.append(ui.el("p", { class: "mute", text: (es ? "Mercado: " : "Market: ") + onboarding.market }));
+    wrap.append(ui.el("p", { class: "mute", text: (es ? "Mercado local: " : "Local Market: ") + onboarding.market }));
   }
   wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [es ? "Terminar onboarding" : "Finish onboarding"]));
   return wrap;

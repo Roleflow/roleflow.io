@@ -1,4 +1,4 @@
-// JSON-LD for hosted Realtor and Loan Officer GEO pages.
+// JSON-LD for hosted bilingual GEO pages.
 // FAQPage markup is emitted only for questions that are also visible on the page.
 
 import { GEO_ORIGIN } from "./geo-defaults.js";
@@ -33,8 +33,9 @@ export function areaServed(profile) {
 export function professionalNode(profile, origin) {
   const url = pageUrl(profile.city_slug, profile.name_slug, origin || GEO_ORIGIN);
   const loan = profile.role === "loan_officer";
+  const housing = profile.role === "realtor" || profile.role === "both";
   const node = {
-    "@type": loan ? "FinancialService" : "RealEstateAgent",
+    "@type": loan ? "FinancialService" : housing ? "RealEstateAgent" : "LocalBusiness",
     "@id": url + "#agent",
     name: profile.display_name,
     url,
@@ -51,10 +52,10 @@ export function professionalNode(profile, origin) {
   if (profile.contact_email) node.email = profile.contact_email;
   if (profile.booking_url) node.potentialAction = { "@type": "ReserveAction", target: profile.booking_url };
   if (profile.brokerage) {
-    node.worksFor = { "@type": loan ? "FinancialService" : "RealEstateAgent", name: profile.brokerage };
+    node.worksFor = { "@type": loan ? "FinancialService" : housing ? "RealEstateAgent" : "Organization", name: profile.brokerage };
   }
   if (!loan && profile.license_number) {
-    node.identifier = { "@type": "PropertyValue", name: "Real estate license", value: profile.license_number };
+    node.identifier = { "@type": "PropertyValue", name: housing ? "Real estate license" : "Credential", value: profile.license_number };
   }
   if (loan && profile.nmls_id) {
     node.identifier = { "@type": "PropertyValue", name: "NMLS", value: profile.nmls_id };
@@ -120,8 +121,8 @@ export function assertJsonLd(graph) {
   if (!types.includes("FAQPage") || !types.includes("BreadcrumbList")) {
     throw new Error("JSON-LD is missing FAQPage or BreadcrumbList.");
   }
-  if (!types.includes("RealEstateAgent") && !types.includes("FinancialService")) {
-    throw new Error("JSON-LD is missing RealEstateAgent or FinancialService.");
+  if (!types.includes("RealEstateAgent") && !types.includes("FinancialService") && !types.includes("LocalBusiness")) {
+    throw new Error("JSON-LD is missing RealEstateAgent, FinancialService, or LocalBusiness.");
   }
   const faq = data["@graph"].find((node) => node["@type"] === "FAQPage");
   if (!faq.mainEntity || !faq.mainEntity.length) throw new Error("FAQPage has no questions.");

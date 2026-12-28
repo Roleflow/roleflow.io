@@ -4,6 +4,7 @@ import { renderChats } from "./studio-flow.js";
 import {
   activationComplete,
   activationSteps,
+  businessTypeDisplay,
   instagramReady,
   isGrowthPlan,
   isStarterPlan,
@@ -12,12 +13,12 @@ import {
 
 const PAGE = {
   geo: {
-    en: ["GEO Page", "The local page for this market will live here. Copy is saved from onboarding."],
-    es: ["Página GEO", "La página local de este mercado vivirá aquí. El texto sale del onboarding."]
+    en: ["Bilingual Authority Page", "The local bilingual page for this market will live here. Copy is saved from workspace setup."],
+    es: ["Página de autoridad bilingüe", "La página local bilingüe de este mercado vivirá aquí. El texto sale de la configuración."]
   },
   visibility: {
-    en: ["AI Visibility", "How assistants describe this agent or loan officer will live here."],
-    es: ["Visibilidad IA", "Cómo describen los asistentes a este agente u oficial de préstamo vivirá aquí."]
+    en: ["AI Visibility", "How assistants describe this business in the local market will live here."],
+    es: ["Visibilidad IA", "Cómo describen los asistentes a este negocio en el mercado local vivirá aquí."]
   }
 };
 
@@ -25,7 +26,7 @@ const REELS_COPY = {
   en: {
     title: "Reels",
     body: "Automated bilingual Trial Reels for this market. One new Reel is prepared every 3 days after Instagram is connected and the account qualifies.",
-    market: "Market",
+    market: "Local Market",
     finish: "Finish onboarding",
     connect: "Connect Instagram",
     connected: "Instagram connected",
@@ -60,7 +61,7 @@ const REELS_COPY = {
   es: {
     title: "Reels",
     body: "Reels de prueba bilingües para este mercado. Se prepara un Reel nuevo cada 3 días cuando Instagram está conectado y la cuenta califica.",
-    market: "Mercado",
+    market: "Mercado local",
     finish: "Terminar onboarding",
     connect: "Conectar Instagram",
     connected: "Instagram conectado",
@@ -102,8 +103,11 @@ export function renderRealtorPage(ui, tab) {
   wrap.append(ui.el("h2", { text: copy[0] }));
   wrap.append(ui.el("p", { text: copy[1] }));
   const onboarding = ui.state.realtorOnboarding;
+  if (onboarding && onboarding.role) {
+    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Tipo de negocio: " : "Business type: ") + businessTypeDisplay(onboarding.role, language) }));
+  }
   if (onboarding && onboarding.market) {
-    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Mercado: " : "Market: ") + onboarding.market }));
+    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Mercado local: " : "Local Market: ") + onboarding.market }));
   }
   if (!onboarding || !onboarding.completed_at) {
     wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [language === "es" ? "Terminar onboarding" : "Finish onboarding"]));
@@ -118,10 +122,13 @@ export function renderRealtorReels(ui) {
   wrap.append(ui.el("h2", { text: copy.title }));
   wrap.append(ui.el("p", { text: copy.body }));
   const market = marketLine(ui.state);
+  const board = (ui.state && ui.state.realtorOnboarding) || {};
+  if (board.role) {
+    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Tipo de negocio: " : "Business type: ") + businessTypeDisplay(board.role, language) }));
+  }
   if (market) {
     wrap.append(ui.el("p", { class: "mute", text: copy.market + ": " + market }));
   }
-  const board = (ui.state && ui.state.realtorOnboarding) || {};
   const success = (ui.state && ui.state.realtorSuccess) || {};
   if (!board.completed_at && !success.onboarding_completed_at) {
     wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [copy.finish]));
@@ -432,7 +439,7 @@ const ACTIVATE = {
     instagram: "Connect Instagram",
     setter: "Review and turn ON the DM SDR Agent",
     reel: "Approve or upload the first Trial Reel (200+ followers)",
-    geo: "Preview the live Local GEO page",
+    geo: "Preview the live Bilingual Authority Page",
     done: "Done",
     open: "Open"
   },
@@ -441,7 +448,7 @@ const ACTIVATE = {
     instagram: "Conecta Instagram",
     setter: "Revisa y enciende el Agente SDR de DM",
     reel: "Aprueba o sube el primer Reel de prueba (200+ seguidores)",
-    geo: "Previsualiza la página GEO local en vivo",
+    geo: "Previsualiza la página de autoridad bilingüe en vivo",
     done: "Listo",
     open: "Abrir"
   }
@@ -472,7 +479,7 @@ export function renderRealtorPlanGate(ui, kind) {
   const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
   const es = language === "es";
   const wrap = ui.el("section", { class: "agent", id: "realtor-plan-gate" });
-  wrap.append(ui.el("h2", { text: kind === "visibility" ? (es ? "Visibilidad IA" : "AI Visibility") : (es ? "Página GEO" : "GEO Page") }));
+  wrap.append(ui.el("h2", { text: kind === "visibility" ? (es ? "Visibilidad IA" : "AI Visibility") : (es ? "Página de autoridad bilingüe" : "Bilingual Authority Page") }));
   wrap.append(ui.el("p", {
     text: es
       ? "Local GEO y Visibilidad IA forman parte del plan Growth de $497/mes."
@@ -528,6 +535,13 @@ export function renderRealtorDm(ui) {
   const wrap = ui.el("section", { class: "acq realtor-dm", id: "realtor-dm" });
   wrap.append(ui.el("h2", { text: copy.title }));
   wrap.append(ui.el("p", { text: copy.lede }));
+  const onboarding = ui.state.realtorOnboarding || {};
+  if (onboarding.role) {
+    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Tipo de negocio: " : "Business type: ") + businessTypeDisplay(onboarding.role, language) }));
+  }
+  if (onboarding.company) {
+    wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Empresa / marca: " : "Company / Brand: ") + onboarding.company }));
+  }
   wrap.append(dmSwitchCard(ui, copy));
   wrap.append(dmEditorCard(ui, copy));
   wrap.append(ui.el("h3", { text: copy.chats }));
