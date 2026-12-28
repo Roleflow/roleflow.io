@@ -35,7 +35,7 @@ assert.deepEqual(
 );
 assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "DM SDR Agent");
 assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "Reels");
-assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "GEO Page");
+assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "Bilingual Authority Page");
 assert.equal(REALTOR_NAV_GROUPS[0].items[3].label.en, "AI Visibility");
 assert.equal(canonicalCoreTab("dashboard"), "dashboard");
 assert.equal(canonicalCoreTab("billing"), "settings");

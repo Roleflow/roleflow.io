@@ -1,6 +1,7 @@
 import { resolveSession } from "../../auth/callback.js";
 import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import {
+  BUSINESS_TYPE_OPTIONS,
   COPY,
   US_MARKETS,
   countiesForState,
@@ -74,8 +75,11 @@ function paint(state) {
   const answers = state.answers || emptyAnswers(language);
   const form = el("form", { id: "realtor-onboarding-form", class: "auth-form" });
   const role = el("select", { id: "role" });
-  [["realtor", copy.realtor], ["loan_officer", copy.loan_officer], ["both", copy.both]].forEach(([value, label]) => {
-    const option = el("option", { value, text: label });
+  role.append(el("option", { value: "", text: copy.role_placeholder }));
+  const options = BUSINESS_TYPE_OPTIONS.slice();
+  if (answers.role === "both") options.push(["both", "both"]);
+  options.forEach(([value]) => {
+    const option = el("option", { value, text: copy[value] });
     if (answers.role === value) option.selected = true;
     role.append(option);
   });

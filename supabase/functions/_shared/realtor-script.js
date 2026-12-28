@@ -229,6 +229,11 @@ const SERVICE_COPY = {
 };
 
 SERVICE_COPY.both = SERVICE_COPY.realtor;
+SERVICE_COPY.business = SERVICE_COPY.other;
+SERVICE_COPY.coaching = SERVICE_COPY.coaching_consulting;
+SERVICE_COPY.consulting = SERVICE_COPY.coaching_consulting;
+SERVICE_COPY.local_service = SERVICE_COPY.other;
+SERVICE_COPY.info_product = SERVICE_COPY.other;
 
 export function marketKey(county, state) {
   const name = String(county || "").replace(/\s+County$/i, "").trim().toLowerCase();
@@ -270,7 +275,9 @@ export function normalizeBusinessRole(role) {
   const value = String(role || "").trim();
   if (SERVICE_COPY[value]) return value;
   if (value === "loan officer") return "loan_officer";
-  return value ? "other" : "realtor";
+  if (value === "coaching" || value === "consulting") return "coaching_consulting";
+  if (value === "local_service" || value === "info_product" || value === "business") return "other";
+  return value ? "other" : "business";
 }
 
 export function isHousingRole(role) {

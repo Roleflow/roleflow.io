@@ -1,10 +1,41 @@
 import markets from "./us-markets.json" with { type: "json" };
 
-export const ROLES = ["realtor", "loan_officer", "both"];
+export const ROLES = [
+  "coaching",
+  "agency",
+  "consulting",
+  "local_service",
+  "info_product",
+  "realtor",
+  "loan_officer",
+  "both",
+  "business"
+];
 export const US_MARKETS = markets;
+
+export const BUSINESS_TYPE_OPTIONS = [
+  ["coaching", "coaching"],
+  ["agency", "agency"],
+  ["consulting", "consulting"],
+  ["local_service", "local_service"],
+  ["info_product", "info_product"],
+  ["realtor", "realtor"],
+  ["loan_officer", "loan_officer"],
+  ["business", "business"]
+];
 
 export function normalizeLanguage(value) {
   return value === "es" ? "es" : "en";
+}
+
+export function normalizeRole(value) {
+  const role = String(value || "").trim();
+  return ROLES.includes(role) ? role : "";
+}
+
+export function businessTypeLabel(role, language) {
+  const copy = COPY[normalizeLanguage(language)];
+  return copy[role] || copy.business;
 }
 
 export function stateByCode(code) {
@@ -32,7 +63,7 @@ export function composeMarket(county, state) {
 export function emptyAnswers(language) {
   return {
     language: normalizeLanguage(language),
-    role: "realtor",
+    role: "",
     full_name: "",
     company: "",
     license_id: "",
@@ -52,7 +83,7 @@ export function emptyAnswers(language) {
 export function validateOnboarding(input) {
   const answers = { ...emptyAnswers(input && input.language), ...(input || {}) };
   answers.language = normalizeLanguage(answers.language);
-  answers.role = ROLES.includes(answers.role) ? answers.role : "";
+  answers.role = normalizeRole(answers.role || answers.business_type);
   const county = String(answers.county || "").trim();
   const state = String(answers.state || "").trim().toUpperCase();
   const market = String(answers.market || "").trim() || composeMarket(county, state);
@@ -75,6 +106,8 @@ export function validateOnboarding(input) {
     answers: {
       language: answers.language,
       role: answers.role,
+      business_type: answers.role,
+      business_label: businessTypeLabel(answers.role, answers.language),
       full_name: String(answers.full_name || "").trim().slice(0, 120),
       company: String(answers.company || "").trim().slice(0, 160),
       license_id: String(answers.license_id || "").trim().slice(0, 80),
@@ -94,65 +127,79 @@ export function validateOnboarding(input) {
 
 export const COPY = {
   en: {
-    title: "Realtor and loan officer onboarding",
-    body: "Tell Roleflow about your market. Answers save to this workspace.",
+    title: "Roleflow Workspace Setup",
+    body: "Set up this workspace for a high-ticket business serving the Latino demographic in English and Spanish.",
     language: "Language",
-    role: "I am a",
-    realtor: "Real estate agent",
-    loan_officer: "Loan officer",
-    both: "Agent and loan officer",
+    role: "Business type",
+    role_placeholder: "Choose a business type",
+    coaching: "Coaching / Consulting",
+    agency: "Agency / B2B Service",
+    consulting: "Consulting / Advisory",
+    local_service: "Local High-Ticket Service / Clinic",
+    info_product: "Info Product / Education",
+    realtor: "Real Estate",
+    loan_officer: "Loan Officer / Mortgage",
+    both: "Real Estate and Mortgage",
+    business: "Other High-Ticket Business",
     full_name: "Full name",
-    company: "Brokerage or company",
-    license_id: "License number",
-    market: "Primary market",
+    company: "Company / Brand name",
+    license_id: "Optional credential / license ID",
+    market: "Local market",
     county: "County",
     state: "State",
     timezone: "Timezone",
     phone: "Phone",
     instagram: "Instagram handle",
     website: "Website",
-    ideal_client: "Ideal client",
-    offer: "What you want the pages to sell",
+    ideal_client: "Ideal Latino client",
+    offer: "Offer",
     booking_link: "Booking link",
     booking_hint: "Use an https:// calendar or booking URL. Qualified Instagram conversations receive this link.",
     save: "Save and continue",
     connect: "Connect Instagram",
     skip_connect: "Continue to Reels",
     connect_body: "Connect the Instagram account for this workspace. Trial Reels need posting and analytics access, plus messages and comments.",
-    saved: "Onboarding saved.",
-    signin: "Sign in to continue onboarding.",
+    saved: "Workspace setup saved.",
+    signin: "Sign in to continue workspace setup.",
     checkout: "Finish checkout to open this workspace.",
     waiting: "Payment received. Opening your workspace…",
     error: "Check the required fields and try again."
   },
   es: {
-    title: "Onboarding para agentes y oficiales de préstamo",
-    body: "Cuéntale a Roleflow tu mercado. Las respuestas se guardan en este espacio.",
+    title: "Configuración del espacio Roleflow",
+    body: "Configura este espacio para un negocio de alto ticket que atiende a la comunidad latina en inglés y español.",
     language: "Idioma",
-    role: "Soy",
-    realtor: "Agente de bienes raíces",
-    loan_officer: "Oficial de préstamo",
-    both: "Agente y oficial de préstamo",
+    role: "Tipo de negocio",
+    role_placeholder: "Elige un tipo de negocio",
+    coaching: "Coaching / Consultoría",
+    agency: "Agencia / Servicio B2B",
+    consulting: "Consultoría / Asesoría",
+    local_service: "Servicio local de alto ticket / Clínica",
+    info_product: "Producto educativo / Formación",
+    realtor: "Bienes raíces",
+    loan_officer: "Oficial de préstamo / Hipoteca",
+    both: "Bienes raíces e hipoteca",
+    business: "Otro negocio de alto ticket",
     full_name: "Nombre completo",
-    company: "Brokerage o empresa",
-    license_id: "Número de licencia",
-    market: "Mercado principal",
+    company: "Nombre de la empresa / marca",
+    license_id: "Credencial o licencia opcional",
+    market: "Mercado local",
     county: "Condado",
     state: "Estado",
     timezone: "Zona horaria",
     phone: "Teléfono",
     instagram: "Usuario de Instagram",
     website: "Sitio web",
-    ideal_client: "Cliente ideal",
-    offer: "Qué deben vender las páginas",
+    ideal_client: "Cliente latino ideal",
+    offer: "Oferta",
     booking_link: "Enlace de agenda",
     booking_hint: "Usa una URL https:// de calendario o agenda. Las conversaciones calificadas de Instagram reciben este enlace.",
     save: "Guardar y continuar",
     connect: "Conectar Instagram",
     skip_connect: "Continuar a Reels",
     connect_body: "Conecta la cuenta de Instagram de este espacio. Los Reels de prueba necesitan acceso para publicar y ver estadísticas, además de mensajes y comentarios.",
-    saved: "Onboarding guardado.",
-    signin: "Inicia sesión para continuar el onboarding.",
+    saved: "Configuración guardada.",
+    signin: "Inicia sesión para continuar la configuración.",
     checkout: "Termina el checkout para abrir este espacio.",
     waiting: "Pago recibido. Abriendo tu espacio…",
     error: "Revisa los campos obligatorios e inténtalo de nuevo."

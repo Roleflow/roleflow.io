@@ -76,7 +76,9 @@ Add `https://www.roleflow.io/account/realtor-onboarding/` to the Supabase Auth r
 
 Apply `supabase/migrations/20261228220000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
 
-Apply `supabase/migrations/20261228230000_realtor_client_interface_setup.sql` after the Phase 4 GEO migration. Completing Realtor onboarding stores the booking link, seeds the DM SDR prompt and setter switch only when those rows are missing, and publishes a Growth GEO page when the workspace is on `$497/mo`, `$797/mo`, or `10%`. Core workspaces are not updated.
+Apply `supabase/migrations/20261228230000_realtor_client_interface_setup.sql` after the Phase 4 GEO migration. Completing workspace setup stores the booking link, seeds the DM SDR prompt and setter switch only when those rows are missing, and publishes a Growth GEO page when the workspace is on `$497/mo`, `$797/mo`, or `10%`. Core workspaces are not updated.
+
+Apply `supabase/migrations/20261228233000_latino_demographic_generalization.sql` after the client interface migration. It widens role checks so high-ticket businesses serving the Latino demographic can save `coaching`, `agency`, `consulting`, `local_service`, `info_product`, and `business`, while `realtor`, `loan_officer`, and `both` stay valid. After merge, redeploy `geo-page` so hosted pages render the generalized labels.
 
 `/pricing/?checkout=success` only confirms that Stripe redirected back. The workspace is created by the webhook, not by that page.
 
@@ -85,7 +87,7 @@ Enable the Stripe Customer Portal for plan switches and card updates.
 ## Pages
 
 - `/signup/realtor/` — bilingual self-serve sign-up and checkout
-- `/account/realtor-onboarding/` — bilingual onboarding after checkout
-- `/account/acquisition/` — Realtor/LO workspaces see DM SDR Agent, Reels, GEO Page, AI Visibility, and Billing. GEO Page and AI Visibility stay on the $497/mo Growth plan.
+- `/account/realtor-onboarding/` — bilingual Roleflow Workspace Setup after checkout
+- `/account/acquisition/` — self-serve workspaces see DM SDR Agent, Reels, Bilingual Authority Page, AI Visibility, and Billing. The authority page and AI Visibility stay on the $497/mo Growth plan.
 
 Failed payments show a recovery banner and a portal link. `cancel_at_period_end` keeps access until the period ends.

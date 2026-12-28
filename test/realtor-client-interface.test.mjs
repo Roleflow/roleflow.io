@@ -83,6 +83,15 @@ assert.match(promptEs, /una pregunta de calificación por turno/);
 assert.doesNotMatch(promptEn + promptEs, /Zernio|Grok Bot|BabyLoveGrowth|Valiant/i);
 
 assert.equal(starterFaqs({ display_name: "Ada Ruiz", city: "Houston", county: "Harris", role: "realtor" }).length, 4);
+assert.match(starterFaqs({ display_name: "Maya Chen", city: "Houston", county: "Harris", role: "coaching" })[0].question_en, /trusted bilingual coach serving the Latino community/);
+assert.match(buildRealtorSetterPrompt({
+  language: "en",
+  full_name: "Maya Chen",
+  company: "Chen Coaching",
+  role: "coaching",
+  market: "Harris, TX",
+  booking_link: "https://calendly.com/maya/intro"
+}), /as a coach in Harris, TX serving Latino clients/);
 
 const missingBooking = validateOnboarding({
   language: "en",
@@ -102,6 +111,20 @@ const valid = validateOnboarding({
 assert.equal(valid.ok, true);
 assert.equal(valid.answers.booking_link, "https://calendly.com/ada/intro");
 assert.equal(COPY.en.booking_link, "Booking link");
+assert.equal(COPY.en.title, "Roleflow Workspace Setup");
+assert.equal(COPY.en.company, "Company / Brand name");
+assert.equal(COPY.en.license_id, "Optional credential / license ID");
+assert.equal(COPY.en.role, "Business type");
+assert.equal(validateOnboarding({
+  language: "en",
+  role: "coaching",
+  full_name: "Maya Chen",
+  company: "Chen Coaching",
+  county: "Harris",
+  state: "TX",
+  timezone: "America/Chicago",
+  booking_link: "https://calendly.com/maya/intro"
+}).ok, true);
 assert.match(read("account/realtor-onboarding/app.js"), /booking_link/);
 assert.match(read("account/realtor-onboarding/app.js"), /href: "\/pricing\/"/);
 assert.doesNotMatch(read("account/realtor-onboarding/app.js"), /\/signup\/realtor\//);

@@ -4,7 +4,43 @@
 
 export const GEO_ORIGIN = "https://www.roleflow.io";
 
-export const GEO_ROLES = ["realtor", "loan_officer"];
+export const GEO_ROLES = [
+  "realtor",
+  "loan_officer",
+  "both",
+  "coaching",
+  "agency",
+  "consulting",
+  "local_service",
+  "info_product",
+  "business"
+];
+
+export function geoRoleLabel(role, language) {
+  const es = language === "es";
+  if (role === "loan_officer") return es ? "Oficial de préstamos" : "Loan Officer";
+  if (role === "both") return es ? "Bienes raíces e hipoteca" : "Real Estate and Mortgage";
+  if (role === "realtor") return es ? "Bienes raíces" : "Real Estate";
+  if (role === "coaching") return es ? "Coach" : "Coach";
+  if (role === "agency") return es ? "Agencia" : "Agency";
+  if (role === "consulting") return es ? "Consultor" : "Consultant";
+  if (role === "local_service") return es ? "Servicio local" : "Local Service";
+  if (role === "info_product") return es ? "Producto educativo" : "Education";
+  return es ? "Negocio de alto ticket" : "High-Ticket Business";
+}
+
+export function geoRolePhrase(role, language) {
+  const es = language === "es";
+  if (role === "loan_officer") return es ? "oficial de préstamos" : "loan officer";
+  if (role === "both") return es ? "profesional de bienes raíces e hipoteca" : "real estate and mortgage professional";
+  if (role === "realtor") return es ? "agente de bienes raíces" : "real estate agent";
+  if (role === "coaching") return es ? "coach" : "coach";
+  if (role === "agency") return es ? "agencia" : "agency";
+  if (role === "consulting") return es ? "consultor" : "consultant";
+  if (role === "local_service") return es ? "servicio local de alto ticket" : "local high-ticket service";
+  if (role === "info_product") return es ? "producto educativo" : "education business";
+  return es ? "negocio de alto ticket" : "high-ticket business";
+}
 
 export const LEAD_SOURCES = ["website", "instagram", "manual", "referral", "other"];
 

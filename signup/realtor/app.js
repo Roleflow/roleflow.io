@@ -2,8 +2,8 @@ import { getSupabase, isConfigured } from "../../auth/supabase.js";
 
 const COPY = {
   en: {
-    title: "Start Realtor / LO",
-    body: "Create an account, choose the introductory plan, and pick month 3 billing.",
+    title: "Start Roleflow",
+    body: "Create an account for a high-ticket business serving the Latino demographic, choose the introductory plan, and pick month 3 billing.",
     name: "Your name",
     email: "Email",
     password: "Password",
@@ -19,8 +19,8 @@ const COPY = {
     unavailable: "Checkout is not available right now. Contact Roleflow support."
   },
   es: {
-    title: "Empieza Realtor / LO",
-    body: "Crea una cuenta, elige el plan introductorio y la facturación del mes 3.",
+    title: "Empieza con Roleflow",
+    body: "Crea una cuenta para un negocio de alto ticket que atiende a la comunidad latina, elige el plan introductorio y la facturación del mes 3.",
     name: "Tu nombre",
     email: "Correo",
     password: "Contraseña",
