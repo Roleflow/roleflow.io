@@ -2,7 +2,7 @@
 Source: roleflow.io homepage (single-page site; no separate pricing/about/customers/use-case pages found). [I] = inference.
 
 ## Product
-Bilingual county websites and client acquisition for Latino realtors and loan officers. Roleflow builds and runs the site and the DM follow-up. Pricing: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 rule on $497/mo only. Results vary; not a guarantee.
+Content, DM setting, and client acquisition for local and high-ticket service-based businesses, such as agencies, coaches, consultants, local service providers, and real estate agents and loan officers. Real estate is one example vertical. Pricing: $397/mo Content + DM SDR Agent, $497/mo adds Local GEO. Month 3+ Top-5 local market rule on $497/mo only. Results vary; not a guarantee.
 
 ## Qualification (stated on site)
 - >20 DMs/day

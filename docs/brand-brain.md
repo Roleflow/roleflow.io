@@ -8,7 +8,7 @@ Direct, specific, and calm. Write the way Diego would explain the work to a foun
 
 ## Offer
 
-Content + DM SDR Agent for Latino realtors and loan officers. $397/mo is that plan. $497/mo adds Local GEO and AI Visibility.
+Content + DM SDR Agent for local and high-ticket service-based businesses. Real estate agents and loan officers are one example vertical. $397/mo is that plan. $497/mo adds Local GEO and AI Visibility.
 
 ## Proof
 
