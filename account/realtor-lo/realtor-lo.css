@@ -1,0 +1,31 @@
+body.realtor-lo{text-align:left}
+.realtor-shell{max-width:980px;margin:0 auto;padding:24px 18px 64px}
+.realtor-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.realtor-top h1{font-size:clamp(1.6rem,4vw,2.3rem);text-transform:none;letter-spacing:-.03em}
+.realtor-lang{display:flex;gap:8px}
+.realtor-lang button{min-height:40px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 .9rem var(--b);cursor:pointer}
+.realtor-lang button[aria-pressed=true]{border-color:var(--m);background:rgba(192,64,154,.22)}
+.realtor-grid{display:grid;gap:16px}
+.realtor-card{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:20px;display:grid;gap:12px}
+.realtor-card h2{font-size:1.2rem}
+.realtor-card p,.realtor-card label{color:var(--mute)}
+.realtor-form{display:grid;gap:12px}
+.realtor-form label{display:grid;gap:6px;font-size:.9rem}
+.realtor-form label[hidden]{display:none}
+.realtor-card pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;margin:8px 0;color:var(--ink);font:400 .9rem/1.45 var(--b)}
+.realtor-form input,.realtor-form select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:400 1rem/1.4 var(--b)}
+.realtor-actions{display:flex;flex-wrap:wrap;gap:10px}
+.realtor-metrics,.realtor-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.realtor-metric,.realtor-pillar{border:1px solid var(--line);border-radius:16px;padding:12px;background:rgba(10,18,38,.45)}
+.realtor-metric strong,.realtor-pillar strong{display:block;font:700 1.3rem var(--h);color:var(--ink)}
+.realtor-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-size:.8rem;border:1px solid var(--line);color:var(--ink)}
+.realtor-status.live{border-color:#3dbe7a;color:#b8f0d0}
+.realtor-status.in_progress{border-color:var(--gold);color:var(--gold)}
+.realtor-status.blocked{border-color:#e07070;color:#f0b8b8}
+.realtor-note{padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(232,176,74,.08);color:var(--ink)}
+.realtor-error{color:#f0b8b8}
+.realtor-links{display:flex;flex-wrap:wrap;gap:12px}
+@media (max-width:640px){
+  .realtor-shell{padding:16px 12px 48px}
+  .realtor-card{padding:16px}
+}
