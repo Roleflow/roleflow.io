@@ -472,6 +472,10 @@ verify_jwt = true
 [functions.realtor-reels-tick]
 verify_jwt = false
 
+# realtor-lo-billing checks the Stripe signature itself. Stripe cannot send a user JWT.
+[functions.realtor-lo-billing]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327
