@@ -32,7 +32,7 @@ const COPY = {
     state: "State",
     brokerage: "Company / Brand",
     license: "Credential / License (optional)",
-    nmls: "Credential / License (optional)",
+    nmls: "Credential (optional)",
     booking: "Booking link",
     phone: "Phone",
     bio_en: "English bio",
@@ -62,7 +62,7 @@ const COPY = {
     state: "Estado",
     brokerage: "Empresa / marca",
     license: "Credencial / licencia (opcional)",
-    nmls: "Credencial / licencia (opcional)",
+    nmls: "Credencial (opcional)",
     booking: "Enlace de agenda",
     phone: "Teléfono",
     bio_en: "Biografía en inglés",
@@ -151,13 +151,10 @@ function editForm(ui, page, faqs, copy) {
     ["county", copy.county, page.county],
     ["state", copy.state, page.state],
     ["brokerage", copy.brokerage, page.brokerage],
-    ["license_number", copy.license, page.license_number || page.nmls_id],
+    ["license_number", copy.license, page.license_number],
     ["booking_url", copy.booking, page.booking_url],
     ["contact_phone", copy.phone, page.contact_phone]
   ];
-  if (page.role === "loan_officer") {
-    fields.splice(6, 0, ["nmls_id", copy.nmls, page.nmls_id]);
-  }
   fields.forEach(([key, label, value]) => {
     const input = ui.el("input", { id: "geo-" + key, name: key, type: key === "booking_url" ? "url" : "text" });
     input.value = value || "";

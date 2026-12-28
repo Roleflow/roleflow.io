@@ -548,13 +548,13 @@ assert.equal(session.params.get("subscription_data[metadata][product_module]"), 
 
 const success = checkoutReturnState("?checkout=success");
 assert.equal(success.kind, "success");
-assert.equal(success.title, "Payment received");
-assert.match(success.body, /email/);
+assert.equal(success.title, "Pago recibido");
+assert.match(success.body, /correo/);
 assert.match(success.body, /onboarding/);
 assert.equal(success.primaryHref, ONBOARDING_PATH);
-assert.equal(success.primaryLabel, "Open onboarding");
+assert.equal(success.primaryLabel, "Abrir onboarding");
 assert.equal(success.secondaryHref, ACCOUNT_PATH);
-assert.equal(success.secondaryLabel, "Sign in");
+assert.equal(success.secondaryLabel, "Iniciar sesión");
 assert.equal(checkoutReturnState("?checkout=cancel").kind, "cancel");
 assert.equal(checkoutReturnState("?checkout=nope"), null);
 assert.equal(checkoutReturnState(""), null);

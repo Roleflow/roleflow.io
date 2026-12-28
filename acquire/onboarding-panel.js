@@ -175,9 +175,9 @@ export function previewOnboarding(params) {
   if (params.get("intake") !== "1" && params.get("built") !== "1") return {};
   const draft = params.get("built") === "1" ? {
     fields: {
-      sell: "A bilingual growth system for real estate agents.",
+      sell: "A bilingual growth system for high-ticket businesses serving Latino clients.",
       credibility: "needs input",
-      who: "Latino real estate agents and loan officers.",
+      who: "Latino high-ticket business owners.",
       pains: "needs input",
       desires: "needs input",
       beliefs: "needs input",
@@ -201,7 +201,7 @@ export function previewOnboarding(params) {
     onboarding: {
       offer: "Strategy session",
       price: "",
-      ideal: "Latino real estate agents and loan officers.",
+      ideal: "Latino high-ticket business owners.",
       booking_link: "https://calendar.example/room",
       criteria: "They want more qualified buyers.",
       disqualifiers: "They asked to stop.",

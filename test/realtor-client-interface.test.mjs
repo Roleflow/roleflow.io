@@ -113,7 +113,7 @@ assert.equal(valid.answers.booking_link, "https://calendly.com/ada/intro");
 assert.equal(COPY.en.booking_link, "Booking link");
 assert.equal(COPY.en.title, "Roleflow Workspace Setup");
 assert.equal(COPY.en.company, "Company / Brand name");
-assert.equal(COPY.en.license_id, "Optional credential / license ID");
+assert.equal(COPY.en.license_id, "Optional credential");
 assert.equal(COPY.en.role, "Business type");
 assert.equal(validateOnboarding({
   language: "en",

@@ -139,7 +139,7 @@ if (params.get("preview") === "1") {
   paint({
     offer: "Strategy session",
     price: "",
-    ideal: "Latino real estate agents and loan officers.",
+    ideal: "Latino high-ticket business owners.",
     booking_link: "https://calendar.example/room",
     criteria: "They want more qualified buyers.",
     disqualifiers: "They asked to stop."

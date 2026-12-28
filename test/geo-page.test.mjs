@@ -13,7 +13,7 @@ const realtor = {
   county: "Travis",
   state: "TX",
   license_number: "TX-555111",
-  brokerage: "Ortega Realty",
+  brokerage: "Ortega Studio",
   booking_url: "https://example.com/book",
   city_slug: "austin",
   name_slug: "luis-ortega"
@@ -26,7 +26,7 @@ const loan = {
   county: "Travis",
   state: "TX",
   nmls_id: "123456",
-  brokerage: "Hill Country Lending"
+  brokerage: "Hill Country Advisors"
 };
 
 assert.equal(slugify("Luis Ortega"), "luis-ortega");
@@ -34,28 +34,31 @@ assert.equal(pageUrl("austin", "luis-ortega"), "https://www.roleflow.io/agents/a
 
 const realtorFaqs = fallbackFaqs(realtor);
 assert.equal(realtorFaqs.length, 5);
-assert.match(realtorFaqs[0].question_en, /Realtor/);
-assert.match(realtorFaqs[0].question_es, /Realtor|compradores/);
+assert.match(realtorFaqs[0].question_en, /high-ticket business/);
+assert.match(realtorFaqs[0].question_es, /negocio de alto ticket|comunidad latina/);
+assert.doesNotMatch(JSON.stringify(realtorFaqs), /Realtor|loan officer|mortgage|NMLS|real estate/i);
 
 const rendered = renderGeoPage(realtor, { leadEndpoint: "https://example.test/geo-lead" });
+assert.match(rendered.html, /<html lang="es">/);
 assert.match(rendered.html, /<link rel="canonical" href="https:\/\/www.roleflow.io\/agents\/austin\/luis-ortega">/);
 assert.match(rendered.html, /hreflang="es"/);
-assert.match(rendered.html, /RealEstateAgent/);
+assert.match(rendered.html, /LocalBusiness/);
 assert.match(rendered.html, /FAQPage/);
-assert.match(rendered.html, /Credential TX-555111/);
+assert.match(rendered.html, /Credencial TX-555111|Credential TX-555111/);
 assert.match(rendered.html, /Preguntas frecuentes/);
-assert.match(rendered.html, /Ask a question/);
+assert.match(rendered.html, /Haga una pregunta/);
 assert.match(rendered.html, /company_website/);
 assert.doesNotMatch(rendered.html, /OpenAI|Anthropic|Gemini|ChatGPT|#1 ranking|testimonial/i);
-assert.match(rendered.html, /not guaranteed/);
+assert.match(rendered.html, /no están garantizados/);
+assert.doesNotMatch(rendered.html, /Realtor|Loan Officer|NMLS|real estate|mortgage|brokerage/i);
 assertJsonLd(rendered.jsonld);
-assert.equal(rendered.jsonld["@graph"][0]["@type"], "RealEstateAgent");
+assert.equal(rendered.jsonld["@graph"][0]["@type"], "LocalBusiness");
 assert.ok(rendered.jsonld["@graph"][0].areaServed.some((area) => area.name === "Austin"));
 assert.ok(rendered.jsonld["@graph"][0].areaServed.some((area) => /Travis County/.test(area.name)));
 
 const lo = renderGeoPage(loan);
-assert.equal(lo.jsonld["@graph"][0]["@type"], "FinancialService");
-assert.match(lo.html, /NMLS 123456/);
+assert.equal(lo.jsonld["@graph"][0]["@type"], "LocalBusiness");
+assert.doesNotMatch(lo.html, /NMLS 123456/);
 assertJsonLd(pageJsonLd(lo.profile, lo.faqs));
 
 const stored = resolveFaqs(realtor, {

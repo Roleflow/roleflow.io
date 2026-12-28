@@ -35,7 +35,7 @@ assert.doesNotMatch(migration, /drop table/i);
 assert.doesNotMatch(migration, /zernio-webhook|roleflow-acquisition|ig-outbox-tick/);
 assert.match(migration, /Core workspaces and live DM setter backend functions stay unchanged/);
 
-["coaching", "agency", "consulting", "local_service", "info_product", "realtor", "loan_officer", "business"].forEach((role) => {
+["coaching", "agency", "consulting", "local_service", "info_product", "business"].forEach((role) => {
   assert.equal(ROLES.includes(role), true, role);
   const checked = validateOnboarding({
     language: "en",
@@ -50,10 +50,24 @@ assert.match(migration, /Core workspaces and live DM setter backend functions st
   assert.equal(checked.ok, true, role);
   assert.equal(checked.answers.role, role);
 });
+["realtor", "loan_officer", "both"].forEach((role) => {
+  const checked = validateOnboarding({
+    language: "es",
+    role,
+    full_name: "Maya Chen",
+    company: "Chen Studio",
+    county: "Harris",
+    state: "TX",
+    timezone: "America/Chicago",
+    booking_link: "https://calendly.com/maya/intro"
+  });
+  assert.equal(checked.ok, true, role);
+  assert.equal(checked.answers.role, "business");
+});
 
 assert.equal(COPY.en.title, "Roleflow Workspace Setup");
 assert.equal(COPY.es.title, "Configuración del espacio Roleflow");
-assert.match(read("account/realtor-onboarding/index.html"), /Roleflow Workspace Setup/);
+assert.match(read("account/realtor-onboarding/index.html"), /Configuración del espacio Roleflow/);
 assert.match(read("account/realtor-onboarding/app.js"), /BUSINESS_TYPE_OPTIONS/);
 assert.doesNotMatch(read("account/realtor-onboarding/form-model.js"), /Brokerage or company|Realtor and loan officer onboarding/);
 
@@ -84,12 +98,14 @@ const realtorPrompt = buildRealtorSetterPrompt({
   market: "Harris, TX",
   booking_link: "https://calendly.com/ada/intro"
 });
-assert.match(realtorPrompt, /real estate agent/);
+assert.match(realtorPrompt, /high-ticket business/);
+assert.doesNotMatch(realtorPrompt, /real estate agent|loan officer|Realtor/);
 
 assert.equal(roleLabel("agency", "es"), "agencia");
 assert.match(starterFaqs({ display_name: "Maya Chen", city: "Houston", county: "Harris", role: "consulting" })[1].question_en, /Can I work with Maya Chen in Spanish/);
-assert.match(starterFaqs({ display_name: "Ada Ruiz", city: "Houston", county: "Harris", role: "realtor" })[0].question_en, /Realtor/);
-assert.match(starterFaqs({ display_name: "Luis Ortega", city: "Austin", county: "Travis", role: "loan_officer" })[0].question_en, /loan officer/);
+assert.match(starterFaqs({ display_name: "Ada Ruiz", city: "Houston", county: "Harris", role: "realtor" })[0].question_en, /high-ticket business/);
+assert.match(starterFaqs({ display_name: "Luis Ortega", city: "Austin", county: "Travis", role: "loan_officer" })[0].question_en, /high-ticket business/);
+assert.doesNotMatch(JSON.stringify(starterFaqs({ display_name: "Ada Ruiz", city: "Houston", county: "Harris", role: "realtor" })), /Realtor|loan officer|mortgage|real estate/i);
 
 const coachingFaqs = fallbackFaqs({
   role: "coaching",
@@ -130,7 +146,8 @@ const realtorPage = renderGeoPage({
   city_slug: "austin",
   name_slug: "luis-ortega"
 });
-assert.equal(realtorPage.jsonld["@graph"][0]["@type"], "RealEstateAgent");
+assert.equal(realtorPage.jsonld["@graph"][0]["@type"], "LocalBusiness");
+assert.doesNotMatch(realtorPage.html, /Realtor|Loan Officer|NMLS|real estate|mortgage/i);
 
 const prompts = defaultCountyPrompts({ city: "Houston", county: "Harris", role: "agency" }, 8);
 assert.ok(prompts.some((row) => /Latino community/.test(row.prompt)));
@@ -139,18 +156,18 @@ assert.ok(prompts.some((row) => row.lang === "es"));
 const homepage = read("index.html");
 const pricing = read("pricing/index.html");
 const terms = read("terms/index.html");
-assert.match(homepage, /Latino demographic/);
-assert.match(homepage, /Do you coach Latino business owners/);
-assert.match(homepage, /Harris County bilingual authority page/);
-assert.match(pricing, /Latino demographic/);
-assert.match(pricing, /\$397\/mo/);
-assert.match(pricing, /\$497\/mo/);
-assert.match(pricing, /<s>\$3,597\/mo<\/s>/);
-assert.match(pricing, /<s>\$4,747\/mo<\/s>/);
-assert.match(pricing, /\$797\/mo/);
-assert.match(pricing, /10% of website sales|10% of each sale/);
-assert.match(pricing, /does not guarantee income, rankings, leads, or closings/);
-assert.match(terms, /Latino demographic/);
+assert.match(homepage, /mercado latino/);
+assert.match(homepage, /dueños de negocio latinos en el condado de Harris/);
+assert.match(homepage, /Página de autoridad bilingüe del condado de Harris/);
+assert.match(pricing, /mercado latino/);
+assert.match(pricing, /\$397\/mes/);
+assert.match(pricing, /\$497\/mes/);
+assert.match(pricing, /<s>\$3,597\/mes<\/s>/);
+assert.match(pricing, /<s>\$4,747\/mes<\/s>/);
+assert.match(pricing, /\$797\/mes/);
+assert.match(pricing, /10% de cada venta/);
+assert.match(pricing, /no garantiza ingresos, rankings, leads ni cierres/);
+assert.match(terms, /mercado latino/);
 assert.doesNotMatch(homepage + pricing + terms, /Zernio|Grok Bot|BabyLoveGrowth|Valiant/);
 assert.match(read("acquire/geo-page-panel.js"), /Company \/ Brand/);
 assert.match(read("acquire/geo-page-panel.js"), /Credential \/ License \(optional\)/);

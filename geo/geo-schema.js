@@ -32,14 +32,12 @@ export function areaServed(profile) {
 
 export function professionalNode(profile, origin) {
   const url = pageUrl(profile.city_slug, profile.name_slug, origin || GEO_ORIGIN);
-  const loan = profile.role === "loan_officer";
-  const housing = profile.role === "realtor" || profile.role === "both";
   const node = {
-    "@type": loan ? "FinancialService" : housing ? "RealEstateAgent" : "LocalBusiness",
+    "@type": "LocalBusiness",
     "@id": url + "#agent",
     name: profile.display_name,
     url,
-    description: profile.bio_en || profile.bio_es || "",
+    description: profile.bio_es || profile.bio_en || "",
     areaServed: areaServed(profile),
     address: {
       "@type": "PostalAddress",
@@ -52,13 +50,10 @@ export function professionalNode(profile, origin) {
   if (profile.contact_email) node.email = profile.contact_email;
   if (profile.booking_url) node.potentialAction = { "@type": "ReserveAction", target: profile.booking_url };
   if (profile.brokerage) {
-    node.worksFor = { "@type": loan ? "FinancialService" : housing ? "RealEstateAgent" : "Organization", name: profile.brokerage };
+    node.worksFor = { "@type": "Organization", name: profile.brokerage };
   }
-  if (!loan && profile.license_number) {
-    node.identifier = { "@type": "PropertyValue", name: housing ? "Real estate license" : "Credential", value: profile.license_number };
-  }
-  if (loan && profile.nmls_id) {
-    node.identifier = { "@type": "PropertyValue", name: "NMLS", value: profile.nmls_id };
+  if (profile.license_number) {
+    node.identifier = { "@type": "PropertyValue", name: "Credential", value: profile.license_number };
   }
   node.knowsLanguage = ["en", "es"];
   return node;

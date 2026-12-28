@@ -2007,7 +2007,7 @@ async function buildOnboarding(values) {
   if (!state.supabase) {
     const draft = normalizeDraft(null, intakeBundle({
       form,
-      materials: [{ text: "A bilingual growth system for real estate agents." }],
+      materials: [{ text: "A bilingual growth system for high-ticket businesses serving Latino clients." }],
       conversations: state.winningConversations || []
     }));
     state.onboardingDraft = draft;

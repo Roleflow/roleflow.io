@@ -4,29 +4,42 @@
 export const ONBOARDING_PATH = "/account/realtor-onboarding/";
 export const ACCOUNT_PATH = "/account/";
 
+function lang() {
+  try {
+    return localStorage.getItem("roleflow.public.lang") === "en" ? "en" : "es";
+  } catch (_error) {
+    return "es";
+  }
+}
+
 export function checkoutReturnState(search) {
   const params = search instanceof URLSearchParams
     ? search
     : new URLSearchParams(String(search || "").replace(/^\?/, ""));
   const value = params.get("checkout");
+  const es = lang() !== "en";
   if (value === "success") {
     return {
       kind: "success",
-      title: "Payment received",
-      body: "Check your email for your instant workspace sign-in link. The link opens onboarding.",
+      title: es ? "Pago recibido" : "Payment received",
+      body: es
+        ? "Revisa tu correo. El enlace de acceso abre el onboarding."
+        : "Check your email for your instant workspace sign-in link. The link opens onboarding.",
       primaryHref: ONBOARDING_PATH,
-      primaryLabel: "Open onboarding",
+      primaryLabel: es ? "Abrir onboarding" : "Open onboarding",
       secondaryHref: ACCOUNT_PATH,
-      secondaryLabel: "Sign in"
+      secondaryLabel: es ? "Iniciar sesión" : "Sign in"
     };
   }
   if (value === "cancel") {
     return {
       kind: "cancel",
-      title: "Checkout canceled",
-      body: "No payment was taken. You can start a plan when you are ready.",
+      title: es ? "Checkout cancelado" : "Checkout canceled",
+      body: es
+        ? "No se cobró ningún pago. Puedes empezar un plan cuando quieras."
+        : "No payment was taken. You can start a plan when you are ready.",
       primaryHref: "#plans",
-      primaryLabel: "Back to plans",
+      primaryLabel: es ? "Volver a los planes" : "Back to plans",
       secondaryHref: "",
       secondaryLabel: ""
     };

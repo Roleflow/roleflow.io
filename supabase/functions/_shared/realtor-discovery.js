@@ -15,7 +15,7 @@ export const COUNTY_SEEDS = {
 
 export function seedKey(county, state, role) {
   const name = String(county || "").replace(/\s+County$/i, "").trim().toLowerCase();
-  const kind = role === "loan_officer" ? "loan_officer" : "realtor";
+  const kind = role && role !== "realtor" && role !== "loan_officer" && role !== "both" ? role : "business";
   return name + "|" + String(state || "").toUpperCase() + "|" + kind;
 }
 
@@ -29,7 +29,7 @@ export function seededCompetitors(county, state, role) {
 export function localDiscoverySeed(county, state, role, city) {
   const place = [city, county, state].map((part) => String(part || "").trim()).filter(Boolean).join(" ");
   const compact = String(city || county || "Local").replace(/\s+/g, "");
-  const kind = role === "loan_officer" ? "loan_officer" : (role && role !== "realtor" && role !== "both" ? role : "realtor");
+  const kind = role && role !== "realtor" && role !== "loan_officer" && role !== "both" ? role : "business";
   return {
     county: String(county || "").trim(),
     city: String(city || "").trim(),
@@ -37,7 +37,7 @@ export function localDiscoverySeed(county, state, role, city) {
     role: kind,
     place: place || "Local market",
     source: "local_market_fallback",
-    hashtags: [compact + "Realtor", compact + "RealEstate", "CasasEn" + compact, compact + "Local"].filter((tag) => tag.length > 4)
+    hashtags: [compact + "Local", compact + "Latino", "Negocio" + compact].filter((tag) => tag.length > 4)
   };
 }
 

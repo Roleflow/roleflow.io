@@ -110,9 +110,9 @@ const script = buildReelScript({
   sequence: 1
 });
 assert.equal(script.structure, "Hook -> Insight -> CTA");
-assert.match(script.hook, /renta/i);
-assert.match(script.insight, /Home in Five/);
-assert.match(script.cta, /CASA/);
+assert.match(script.hook, /Maricopa|Phoenix|negocio|ocupado/i);
+assert.doesNotMatch(script.insight, /Home in Five|FHA|loan officer|Realtor|real estate/i);
+assert.match(script.cta, /CASA|GUIA/);
 assert.equal(script.publishing.isTrialReel, true);
 assert.equal(script.publishing.minFollowers, 200);
 assert.equal(script.geoHandoff.faqs[0].questionEn.includes("Maricopa"), true);

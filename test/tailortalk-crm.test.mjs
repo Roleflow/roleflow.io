@@ -181,7 +181,7 @@ assert.doesNotMatch(homepage, /\/admin\/crm/);
 assert.doesNotMatch(homepage, /id="admin-tabs"/);
 assert.match(homepage, /id="drawer-crm" href="\/admin\/#crm" hidden>CRM</);
 assert.match(homepage, /id="drawer-admin" href="\/admin\/" hidden>Client tracking</);
-assert.match(homepage, /href="\/resources\/">Resources</);
+assert.match(homepage, /href="\/resources\/"[^>]*>Recursos</);
 assert.match(read("auth/sidebar.js"), /crmLink\.hidden = !isAdmin/);
 assert.doesNotMatch(read("admin/index.html"), /id="nav-crm"/);
 assert.match(read("businesses/app.js"), /id: "admin-links"/);
@@ -273,7 +273,8 @@ const migrationNames = [
   "20261228210000_realtor_reels_scripted_render.sql",
   "20261228220000_realtor_billing_event_release.sql",
   "20261228230000_realtor_client_interface_setup.sql",
-  "20261228233000_latino_demographic_generalization.sql"
+  "20261228233000_latino_demographic_generalization.sql",
+  "20261228235500_spanish_default_no_realtor_lo.sql"
 ];
 assert.deepEqual(
   migrationNames,

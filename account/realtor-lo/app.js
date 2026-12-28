@@ -40,9 +40,9 @@ function readLang() {
   const query = params.get("lang");
   if (query === "es" || query === "en") return query;
   try {
-    return localStorage.getItem("roleflow.lang") === "es" ? "es" : "en";
+    return localStorage.getItem("roleflow.lang") === "en" ? "en" : "es";
   } catch (_error) {
-    return "en";
+    return "es";
   }
 }
 
@@ -153,17 +153,9 @@ function paint() {
     companyCaption,
     el("input", { id: "brokerage_or_lender", name: "brokerage_or_lender", value: state.record.brokerage_or_lender || "" })
   ]));
-  const nmlsWrap = el("label", { id: "nmls-wrap" }, [
-    el("span", { text: copy.nmls }),
-    el("input", { id: "nmls_number", name: "nmls_number", inputmode: "numeric", value: state.record.nmls_number || "" }),
-    el("span", { class: "mute", text: copy.nmlsHint })
-  ]);
-  nmlsWrap.hidden = !nmlsRequired(selectedRole);
-  form.append(nmlsWrap);
   form.addEventListener("change", (event) => {
     if (!event.target || event.target.name !== "role") return;
     const role = event.target.value;
-    nmlsWrap.hidden = !nmlsRequired(role);
     otherWrap.hidden = !otherBusinessRequired(role);
     otherWrap.querySelector("input").required = otherBusinessRequired(role);
     companyCaption.textContent = companyLabel(role, state.language);
@@ -407,7 +399,7 @@ function readForm() {
     role: selectedRoleValue(form),
     business_type_other: form.business_type_other ? form.business_type_other.value : "",
     brokerage_or_lender: form.brokerage_or_lender.value,
-    nmls_number: form.nmls_number ? form.nmls_number.value : "",
+    nmls_number: "",
     target_county: form.target_county.value,
     target_city: form.target_city.value,
     preferred_language: form.preferred_language.value,
@@ -567,10 +559,10 @@ async function boot() {
     const previewRole = normalizeRole(params.get("role"));
     state.record = previewRecord(previewRole ? {
       role: previewRole,
-      nmls_number: previewRole === "loan_officer" ? "123456" : "",
+      nmls_number: "",
       business_type_other: previewRole === "other" ? "Pool construction" : "",
-      brokerage_or_lender: previewRole === "hvac" ? "Chen Climate" : (previewRole === "loan_officer" ? "Ortega Lending" : "Ruiz Realty"),
-      full_name: previewRole === "hvac" ? "Maya Chen" : (previewRole === "loan_officer" ? "Luis Ortega" : "Ana Ruiz")
+      brokerage_or_lender: previewRole === "hvac" ? "Chen Climate" : "Ruiz Studio",
+      full_name: previewRole === "hvac" ? "Maya Chen" : "Ana Ruiz"
     } : {});
     state.businessId = state.record.business_id;
     state.ig = { status: "disconnected", username: "" };

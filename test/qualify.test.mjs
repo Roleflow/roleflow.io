@@ -10,7 +10,7 @@ const ui = fs.readFileSync(path.join(root, "assets/qualify-ui.js"), "utf8");
 
 assert.doesNotMatch(homepage, /Apply To Work Together/);
 assert.doesNotMatch(homepage, /href="#qualify" data-qualify/);
-assert.match(homepage, /href="#plans">Start for \$397\/mo/);
+assert.match(homepage, /href="#plans"[^>]*>Empezar por \$397\/mes/);
 assert.match(homepage, /data-plan-checkout/);
 assert.doesNotMatch(homepage, /See if you qualify/);
 assert.doesNotMatch(homepage, /book your call|book a call/i);
@@ -160,7 +160,6 @@ for (const file of htmlFiles(root)) {
   if (rel.startsWith("account/") || rel.startsWith("admin/") || rel.startsWith("acquire/")) continue;
   const text = fs.readFileSync(file, "utf8");
   assert.equal(text.includes('href="/es'), false, rel);
-  assert.equal(text.includes('hreflang="es"'), false, rel);
 }
 assert.match(fs.readFileSync(path.join(root, "account/acquisition/index.html"), "utf8"), /class="profile-lang"[\s\S]*id="lang-es" data-lang="es"[\s\S]*id="lang-en"/);
 assert.match(fs.readFileSync(path.join(root, "signup/index.html"), "utf8"), /data-qualify/);

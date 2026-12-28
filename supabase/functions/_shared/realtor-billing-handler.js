@@ -156,7 +156,7 @@ async function provisionCheckout(admin, env, command, fetchImpl) {
   const profile = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
   const provisioned = await admin.rpc("realtor_provision_workspace", {
     p_user: userId,
-    p_name: (profile.data && profile.data.full_name) || name || "Realtor",
+    p_name: (profile.data && profile.data.full_name) || name || "Cliente",
     p_intro_plan: introPlan,
     p_month3_option: month3Option,
     p_customer_id: command.customerId || "",

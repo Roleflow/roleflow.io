@@ -97,8 +97,8 @@ const REELS_COPY = {
 
 export function renderRealtorPage(ui, tab) {
   if (tab === "reels") return renderRealtorReels(ui);
-  const language = (ui.state && ui.state.language) || "en";
-  const copy = (PAGE[tab] || PAGE.geo)[language === "es" ? "es" : "en"];
+  const language = (ui.state && ui.state.language) || "es";
+  const copy = (PAGE[tab] || PAGE.geo)[language === "en" ? "en" : "es"];
   const wrap = ui.el("section", { class: "agent", id: "realtor-" + tab });
   wrap.append(ui.el("h2", { text: copy[0] }));
   wrap.append(ui.el("p", { text: copy[1] }));
@@ -116,7 +116,7 @@ export function renderRealtorPage(ui, tab) {
 }
 
 export function renderRealtorReels(ui) {
-  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const copy = REELS_COPY[language];
   const wrap = ui.el("section", { class: "acq realtor-reels", id: "realtor-reels" });
   wrap.append(ui.el("h2", { text: copy.title }));
@@ -260,7 +260,7 @@ function attachForm(ui, job, copy) {
 }
 
 async function submitAttachedVideo(ui, job, file, videoUrl) {
-  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const copy = REELS_COPY[language];
   const saved = await submitReelVideo({
     supabase: ui.state.supabase,
@@ -324,7 +324,7 @@ async function reelAction(ui, body) {
 }
 
 export function renderRealtorBilling(ui) {
-  const language = (ui.state && ui.state.language) || "en";
+  const language = (ui.state && ui.state.language) || "es";
   const es = language === "es";
   const billing = ui.state.realtorBilling || {};
   const wrap = ui.el("section", { class: "agent", id: "realtor-billing" });
@@ -344,7 +344,7 @@ export function renderRealtorBilling(ui) {
 }
 
 export function renderRealtorBanner(ui) {
-  const text = billingBannerCopy(ui.state.realtorBanner, (ui.state && ui.state.language) || "en");
+  const text = billingBannerCopy(ui.state.realtorBanner, (ui.state && ui.state.language) || "es");
   if (!text) return null;
   const banner = ui.el("div", { class: "banner", role: "status", id: "realtor-billing-banner" });
   banner.append(ui.el("p", { text }));
@@ -456,7 +456,7 @@ const ACTIVATE = {
 
 export function renderRealtorActivation(ui) {
   if (activationComplete(ui.state)) return null;
-  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const copy = ACTIVATE[language];
   const wrap = ui.el("section", { class: "agent realtor-activate", id: "realtor-activation" });
   wrap.append(ui.el("h2", { text: copy.title }));
@@ -476,7 +476,7 @@ export function renderRealtorActivation(ui) {
 }
 
 export function renderRealtorPlanGate(ui, kind) {
-  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const es = language === "es";
   const wrap = ui.el("section", { class: "agent", id: "realtor-plan-gate" });
   wrap.append(ui.el("h2", { text: kind === "visibility" ? (es ? "Visibilidad IA" : "AI Visibility") : (es ? "Página de autoridad bilingüe" : "Bilingual Authority Page") }));
@@ -530,7 +530,7 @@ const DM_COPY = {
 };
 
 export function renderRealtorDm(ui) {
-  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const copy = DM_COPY[language];
   const wrap = ui.el("section", { class: "acq realtor-dm", id: "realtor-dm" });
   wrap.append(ui.el("h2", { text: copy.title }));

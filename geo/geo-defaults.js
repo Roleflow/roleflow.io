@@ -16,29 +16,32 @@ export const GEO_ROLES = [
   "business"
 ];
 
+export function geoPublicRole(role) {
+  if (role === "coaching" || role === "agency" || role === "consulting" || role === "local_service" || role === "info_product" || role === "business") {
+    return role;
+  }
+  return "business";
+}
+
 export function geoRoleLabel(role, language) {
-  const es = language === "es";
-  if (role === "loan_officer") return es ? "Oficial de préstamos" : "Loan Officer";
-  if (role === "both") return es ? "Bienes raíces e hipoteca" : "Real Estate and Mortgage";
-  if (role === "realtor") return es ? "Bienes raíces" : "Real Estate";
-  if (role === "coaching") return es ? "Coach" : "Coach";
-  if (role === "agency") return es ? "Agencia" : "Agency";
-  if (role === "consulting") return es ? "Consultor" : "Consultant";
-  if (role === "local_service") return es ? "Servicio local" : "Local Service";
-  if (role === "info_product") return es ? "Producto educativo" : "Education";
+  const es = language !== "en";
+  const publicRole = geoPublicRole(role);
+  if (publicRole === "coaching") return es ? "Coach" : "Coach";
+  if (publicRole === "agency") return es ? "Agencia" : "Agency";
+  if (publicRole === "consulting") return es ? "Consultor" : "Consultant";
+  if (publicRole === "local_service") return es ? "Servicio local" : "Local Service";
+  if (publicRole === "info_product") return es ? "Producto educativo" : "Education";
   return es ? "Negocio de alto ticket" : "High-Ticket Business";
 }
 
 export function geoRolePhrase(role, language) {
-  const es = language === "es";
-  if (role === "loan_officer") return es ? "oficial de préstamos" : "loan officer";
-  if (role === "both") return es ? "profesional de bienes raíces e hipoteca" : "real estate and mortgage professional";
-  if (role === "realtor") return es ? "agente de bienes raíces" : "real estate agent";
-  if (role === "coaching") return es ? "coach" : "coach";
-  if (role === "agency") return es ? "agencia" : "agency";
-  if (role === "consulting") return es ? "consultor" : "consultant";
-  if (role === "local_service") return es ? "servicio local de alto ticket" : "local high-ticket service";
-  if (role === "info_product") return es ? "producto educativo" : "education business";
+  const es = language !== "en";
+  const publicRole = geoPublicRole(role);
+  if (publicRole === "coaching") return es ? "coach" : "coach";
+  if (publicRole === "agency") return es ? "agencia" : "agency";
+  if (publicRole === "consulting") return es ? "consultor" : "consultant";
+  if (publicRole === "local_service") return es ? "servicio local de alto ticket" : "local high-ticket service";
+  if (publicRole === "info_product") return es ? "producto educativo" : "education business";
   return es ? "negocio de alto ticket" : "high-ticket business";
 }
 

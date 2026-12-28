@@ -176,7 +176,7 @@ assert.match(signupJs, /\n    closeSignup\(\);\n    const resolved = await resol
 assert.match(signupJs, /if \(!signupAllowed\(\{ inviteOk, joinOk \}\)\) return showError\(signupClosedReason\(/, "submit is refused without a link");
 assert.match(signupJs, /input\.disabled = true; input\.required = false;/);
 const homepageHtml = read("index.html");
-assert.match(homepageHtml, /id="drawer-invite-only">Sign-up is by invitation\. Ask the business owner for a team link\.</);
+assert.match(homepageHtml, /id="drawer-invite-only"[^>]*>El registro es por invitación\. Pide el enlace de equipo al dueño del negocio\.</);
 assert.doesNotMatch(homepageHtml, /id="drawer-full-name"|id="drawer-password"|Create account/, "the drawer has no sign-up form");
 const inviteOnly = read("supabase/migrations/20261112130000_signup_invite_only.sql");
 const inviteOnlyFn = inviteOnly.slice(inviteOnly.indexOf("create or replace function private.enforce_signup_access_code()"));

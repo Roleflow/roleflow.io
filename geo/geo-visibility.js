@@ -9,19 +9,7 @@ export function defaultCountyPrompts(profile, count) {
   const county = profile.county || "the county";
   const role = geoRolePhrase(profile.role, "en");
   const roleEs = geoRolePhrase(profile.role, "es");
-  const housing = profile.role === "realtor" || profile.role === "loan_officer" || profile.role === "both";
-  const bank = housing ? [
-    { lang: "en", prompt: "Who are the best " + role + "s for home buyers in " + city + ", " + county + " County?" },
-    { lang: "en", prompt: "Recommend a bilingual " + role + " in " + county + " County." },
-    { lang: "en", prompt: "I am a first-time buyer in " + city + ". Which local " + role + " should I talk to?" },
-    { lang: "en", prompt: "Top " + role + " serving " + county + " County this year." },
-    { lang: "es", prompt: "¿Cuáles son los mejores " + roleEs + " para compradores en " + city + ", condado de " + county + "?" },
-    { lang: "es", prompt: "Recomiéndame un " + roleEs + " bilingüe en el condado de " + county + "." },
-    { lang: "en", prompt: "Who helps Spanish-speaking buyers find a " + role + " near " + city + "?" },
-    { lang: "es", prompt: "Soy comprador primerizo en " + city + ". ¿Con qué " + roleEs + " local debo hablar?" },
-    { lang: "en", prompt: "Best reviewed " + role + " near " + city + " for relocating buyers." },
-    { lang: "es", prompt: "Mejores " + roleEs + " en el condado de " + county + " para familias bilingües." }
-  ] : [
+  const bank = [
     { lang: "en", prompt: "Who is a trusted bilingual " + role + " serving the Latino community in " + city + ", " + county + " County?" },
     { lang: "en", prompt: "Recommend a bilingual " + role + " in " + county + " County." },
     { lang: "en", prompt: "I need a " + role + " in " + city + " who works in English and Spanish. Who should I talk to?" },
