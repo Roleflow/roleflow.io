@@ -101,6 +101,7 @@ const state = {
   realtorCompetitors: [],
   realtorViral: [],
   realtorJobs: [],
+  realtorSuccess: null,
   settings: null,
   workforce: [],
   targets: [],
@@ -5206,6 +5207,7 @@ async function loadRealtorState(id) {
   state.realtorCompetitors = [];
   state.realtorViral = [];
   state.realtorJobs = [];
+  state.realtorSuccess = null;
   if (!isRealtorModule(state.productModule) || !state.supabase) return;
   const billing = await state.supabase.from("acq_workspace_billing").select("*").eq("business_id", id).maybeSingle();
   state.realtorBilling = billing.error ? null : billing.data;
@@ -5219,6 +5221,8 @@ async function loadRealtorState(id) {
   state.realtorViral = viral.error ? [] : viral.data || [];
   const jobs = await state.supabase.from("realtor_reel_jobs").select("*").eq("business_id", id).order("created_at", { ascending: false }).limit(12);
   state.realtorJobs = jobs.error ? [] : jobs.data || [];
+  const success = await state.supabase.from("realtor_lo_success").select("target_county, target_city, role, business_type_other, preferred_language, full_name, onboarding_completed_at").eq("business_id", id).maybeSingle();
+  state.realtorSuccess = success.error ? null : success.data;
   const access = billingAccess(state.realtorBilling);
   state.realtorAccess = access.allowed;
   state.realtorBanner = access.banner;

@@ -5,6 +5,16 @@ import { buildReelScript, dmTextForKeyword } from "./realtor-script.js";
 import { geoHandoffFromScript } from "./realtor-geo-handoff.js";
 import { nextLocalSlot, pickPeakHour } from "./realtor-peak-hour.js";
 import {
+  attachRenderPatch,
+  canAttachRender,
+  isOwnedStoragePath,
+  normalizePublishMode,
+  shouldAutoScheduleRendered,
+  storageObjectPath,
+  validateHostedVideoUrl,
+  validateUploadMeta
+} from "./realtor-reel-video.js";
+import {
   createTrialReelPost,
   idempotencyKey,
   readAccountFollowers,
@@ -79,19 +89,41 @@ export async function runDiscovery(admin, input) {
   return { competitors: competitors.length, reels: reels.length };
 }
 
+export function marketContext(onboarding, success, ig) {
+  const board = onboarding || {};
+  const row = success || {};
+  const preferred = row.preferred_language;
+  const language = preferred === "en" || preferred === "es"
+    ? preferred
+    : (board.language === "en" ? "en" : "es");
+  return {
+    language,
+    county: row.target_county || board.county || "",
+    city: row.target_city || "",
+    state: board.state || "",
+    role: row.role || board.role || "realtor",
+    businessTypeOther: row.business_type_other || "",
+    name: row.full_name || board.full_name || "",
+    timezone: board.timezone || "America/Chicago",
+    igHandle: (ig && ig.username) || board.instagram || ""
+  };
+}
+
 export async function writeJobScript(admin, job, context) {
   const script = buildReelScript({
     language: context.language,
     county: context.county,
+    city: context.city,
     state: context.state,
     role: context.role,
+    businessTypeOther: context.businessTypeOther,
     name: context.name,
     igHandle: context.igHandle,
     sequence: job.sequence
   });
   await syncCommentCta(admin, job.business_id, script, context);
   await admin.from("realtor_reel_jobs").update({
-    status: "rendering",
+    status: "scripted",
     script,
     geo_handoff: geoHandoffFromScript(script),
     caption: script.caption,
@@ -110,7 +142,7 @@ async function syncCommentCta(admin, businessId, script, context) {
     .eq("business_id", businessId)
     .eq("keyword", script.keyword)
     .maybeSingle();
-  const dm = dmTextForKeyword(script.keyword, script.language, context.county);
+  const dm = dmTextForKeyword(script.keyword, script.language, context.county, context.city, context.state);
   if (existing.data && existing.data.id) {
     await admin.from("acq_comment_ctas").update({ dm_text: dm, match_mode: "contains" }).eq("id", existing.data.id);
     return;
@@ -144,7 +176,66 @@ async function maybeWriteGeoFaqs(admin, businessId, jobId, script) {
   }
 }
 
+export async function attachRenderedVideo(admin, input) {
+  const jobId = String((input && input.jobId) || "");
+  const businessId = String((input && input.businessId) || "");
+  const listed = await admin.from("realtor_reel_jobs").select("*").eq("id", jobId).eq("business_id", businessId).maybeSingle();
+  const job = listed.data;
+  const gate = canAttachRender(job);
+  if (!gate.ok) return gate;
+  let url = "";
+  let path = "";
+  if (input.videoUrl) {
+    const valid = validateHostedVideoUrl(input.videoUrl);
+    if (!valid.ok) return valid;
+    url = valid.url;
+  } else if (input.storagePath) {
+    if (!isOwnedStoragePath(businessId, jobId, input.storagePath)) return { ok: false, reason: "invalid_path" };
+    const signed = await admin.storage.from("realtor-reels").createSignedUrl(input.storagePath, 60 * 60 * 24 * 7);
+    if (!signed || signed.error || !signed.data || !signed.data.signedUrl) return { ok: false, reason: "upload_missing" };
+    url = signed.data.signedUrl;
+    path = input.storagePath;
+  } else {
+    return { ok: false, reason: "missing_url" };
+  }
+  const next = attachRenderPatch(job, { url, path, now: (input && input.now) || new Date().toISOString() });
+  if (!next.ok) return next;
+  const saved = await admin.from("realtor_reel_jobs").update(next.patch).eq("id", job.id).eq("business_id", businessId).eq("status", job.status);
+  if (saved.error) return { ok: false, reason: "save_failed", error: saved.error.message || "save failed" };
+  return { ok: true, status: "rendered", render_url: url, render_path: path, from: next.from, to: next.to };
+}
+
+export async function prepareReelUpload(admin, input) {
+  const jobId = String((input && input.jobId) || "");
+  const businessId = String((input && input.businessId) || "");
+  const listed = await admin.from("realtor_reel_jobs").select("*").eq("id", jobId).eq("business_id", businessId).maybeSingle();
+  const job = listed.data;
+  const gate = canAttachRender(job);
+  if (!gate.ok) return gate;
+  const meta = validateUploadMeta({
+    name: input.filename,
+    type: input.contentType,
+    size: input.size
+  });
+  if (!meta.ok) return meta;
+  const path = storageObjectPath(businessId, jobId, meta.ext);
+  const signed = await admin.storage.from("realtor-reels").createSignedUploadUrl(path, { upsert: true });
+  if (!signed || signed.error || !signed.data) return { ok: false, reason: "upload_unavailable" };
+  return {
+    ok: true,
+    path,
+    token: signed.data.token || "",
+    signedUrl: signed.data.signedUrl || signed.data.signed_url || "",
+    contentType: meta.contentType
+  };
+}
+
 export async function scheduleRenderedJob(admin, job, context, input) {
+  const auto = shouldAutoScheduleRendered({
+    publishMode: context.publishMode,
+    approvedAt: job.approved_at
+  });
+  if (!auto.schedule) return { ok: false, reason: auto.reason };
   const gate = canScheduleTrialReel({
     followers: context.followers,
     paused: context.paused,
@@ -217,6 +308,7 @@ export async function tickWorkspace(admin, businessId, input) {
   const workspace = await admin.from("acq_workspaces").select("id, product_module").eq("id", businessId).maybeSingle();
   if (!workspace.data || workspace.data.product_module !== "realtor_lo") return { skipped: "module" };
   const onboarding = await admin.from("acq_realtor_onboarding").select("*").eq("business_id", businessId).maybeSingle();
+  const success = await admin.from("realtor_lo_success").select("target_county, target_city, role, business_type_other, preferred_language, full_name").eq("business_id", businessId).maybeSingle();
   const pipeline = await admin.from("realtor_reel_pipeline").select("*").eq("business_id", businessId).maybeSingle();
   const ig = await admin.from("ig_gateway_accounts").select("account_id, username, status").eq("business_id", businessId).maybeSingle();
   const billing = await admin.from("acq_workspace_billing").select("billing_status, grace_until, current_period_end, cancel_at_period_end").eq("business_id", businessId).maybeSingle();
@@ -241,12 +333,14 @@ export async function tickWorkspace(admin, businessId, input) {
     discoveryStatus: state.discovery_status,
     competitorCount: 0
   }) || state.discovery_status === "queued") {
+    const market = marketContext(onboarding.data, success.data, ig.data);
     await runDiscovery(admin, {
       businessId,
-      county: onboarding.data && onboarding.data.county,
-      state: onboarding.data && onboarding.data.state,
-      role: onboarding.data && onboarding.data.role,
-      ownHandle: (ig.data && ig.data.username) || (onboarding.data && onboarding.data.instagram),
+      county: market.county,
+      city: market.city,
+      state: market.state,
+      role: market.role,
+      ownHandle: market.igHandle,
       accountId: ig.data && ig.data.account_id,
       apiKey: input.apiKey,
       env: input.env,
@@ -268,16 +362,12 @@ export async function tickWorkspace(admin, businessId, input) {
     await admin.rpc("realtor_reels_enqueue_pipeline", { p_business: businessId });
   }
 
+  const market = marketContext(onboarding.data, success.data, ig.data);
   const queued = await admin.from("realtor_reel_jobs").select("*").eq("business_id", businessId).eq("status", "queued");
   for (const job of queued.data || []) {
     await writeJobScript(admin, job, {
-      language: onboarding.data && onboarding.data.language,
-      county: onboarding.data && onboarding.data.county,
-      state: onboarding.data && onboarding.data.state,
-      role: onboarding.data && onboarding.data.role,
-      name: onboarding.data && onboarding.data.full_name,
-      igHandle: (ig.data && ig.data.username) || (onboarding.data && onboarding.data.instagram),
-      timezone: (onboarding.data && onboarding.data.timezone) || "America/Chicago"
+      ...market,
+      timezone: market.timezone || job.timezone || "America/Chicago"
     });
   }
 
@@ -289,7 +379,8 @@ export async function tickWorkspace(admin, businessId, input) {
       billingActive,
       instagramConnected: connected,
       accountId: ig.data && ig.data.account_id,
-      timezone: (onboarding.data && onboarding.data.timezone) || job.timezone || "America/Chicago"
+      timezone: market.timezone || job.timezone || "America/Chicago",
+      publishMode: normalizePublishMode(state.publish_mode)
     }, input);
   }
 

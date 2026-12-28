@@ -1,6 +1,7 @@
 import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import { resolveSession } from "../../auth/callback.js";
 import { beginInstagramConnect } from "../../acquire/connect-instagram.js";
+import { clientVideoFile, clientVideoUrl, submitReelVideo } from "../../acquire/realtor-reel-upload.js";
 import {
   BUSINESS_TYPES,
   clientCopy,
@@ -28,6 +29,8 @@ const state = {
   record: emptyRecord(),
   ig: { status: "disconnected", username: "" },
   momentum: { reel_views: 0, dm_conversations: 0, booked_calls: 0, geo_page_leads: 0 },
+  jobs: [],
+  publishMode: "autopilot",
   note: "",
   error: "",
   workspaces: []
@@ -190,6 +193,7 @@ function paint() {
     el("button", { class: "btn", type: "button", text: copy.igConnect, onclick: connectInstagram })
   ]);
   root.append(igCard);
+  root.append(reelsCard(copy));
 
   const pillars = [
     ["trial", state.record.pillar_trial_reels_status],
@@ -227,6 +231,159 @@ function paint() {
     el("a", { href: "/account/acquisition/" + (state.businessId ? "?business=" + encodeURIComponent(state.businessId) : ""), text: copy.panel }),
     el("a", { href: "/account/", text: copy.account })
   ]));
+}
+
+function reelCopy() {
+  const es = state.language === "es";
+  return {
+    title: es ? "Reels" : "Reels",
+    body: es
+      ? "Cuando el guion está listo, sube el video .mp4 o .mov, o pega un enlace https. La siguiente revisión lo programa si la cuenta tiene 200 o más seguidores."
+      : "When the script is ready, upload the .mp4 or .mov, or paste an https link. The next check schedules it when the account has 200 or more followers.",
+    empty: es ? "Todavía no hay Reels en este espacio." : "There are no Reels in this workspace yet.",
+    upload: es ? "Subir video (.mp4 o .mov)" : "Upload video (.mp4 or .mov)",
+    videoUrl: es ? "O pega un enlace del video" : "Or paste a hosted video link",
+    attach: es ? "Adjuntar video" : "Attach video",
+    attached: es ? "Video adjuntado. La siguiente revisión lo programa." : "Video attached. The next check will schedule it.",
+    scripted: es ? "El guion está listo. Sube el video terminado para continuar." : "The script is ready. Upload the finished video to continue.",
+    approve: es ? "Aprobar este Reel" : "Approve this Reel",
+    mode: es ? "Publicación" : "Publishing",
+    autopilot: es ? "Automático" : "Autopilot",
+    approve_first: es ? "Aprobar primero" : "Approve first",
+    under: es
+      ? "Las cuentas con menos de 200 seguidores no califican para publicación orgánica."
+      : "Accounts under 200 followers do not qualify for organic posting."
+  };
+}
+
+function reelsCard() {
+  const copy = reelCopy();
+  const card = el("section", { class: "realtor-card", id: "realtor-lo-reels" }, [
+    el("h2", { text: copy.title }),
+    el("p", { text: copy.body }),
+    el("p", { class: "mute", text: copy.under })
+  ]);
+  const mode = state.publishMode === "approve_first" ? "approve_first" : "autopilot";
+  card.append(el("button", {
+    class: "btn ghost",
+    type: "button",
+    text: copy.mode + ": " + copy[mode],
+    onclick: () => setPublishMode(mode === "approve_first" ? "autopilot" : "approve_first")
+  }));
+  if (!state.jobs.length) card.append(el("p", { class: "mute", text: copy.empty }));
+  state.jobs.forEach((job) => card.append(reelJob(job, copy)));
+  return card;
+}
+
+function reelJob(job, copy) {
+  const script = job.script || {};
+  const item = el("article", { class: "realtor-reel", "data-status": job.status }, [
+    el("strong", { text: job.status + (job.dm_keyword ? " · " + job.dm_keyword : "") }),
+    script.hook ? el("p", { text: script.hook }) : null,
+    script.insight ? el("p", { text: script.insight }) : null
+  ]);
+  if (job.status === "scripted" || job.status === "rendering") {
+    item.append(el("p", { class: "mute", text: copy.scripted }));
+    item.append(reelAttachForm(job, copy));
+  }
+  if (job.render_url) item.append(el("video", { controls: true, src: job.render_url, playsinline: true }));
+  if (job.status === "rendered" && state.publishMode === "approve_first" && !job.approved_at) {
+    item.append(el("button", { class: "btn", type: "button", text: copy.approve, onclick: () => approveJob(job) }));
+  }
+  return item;
+}
+
+function reelAttachForm(job, copy) {
+  const file = el("input", { type: "file", accept: "video/mp4,video/quicktime,.mp4,.mov" });
+  const url = el("input", { type: "url", placeholder: "https://" });
+  const form = el("form", { class: "reel-attach" }, [
+    el("label", { text: copy.upload }, [file]),
+    el("label", { text: copy.videoUrl }, [url]),
+    el("button", { class: "btn", type: "submit", text: copy.attach })
+  ]);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    attachJob(job, file.files && file.files[0], url.value);
+  });
+  return form;
+}
+
+async function attachJob(job, file, videoUrl) {
+  const copy = reelCopy();
+  if (preview) {
+    if (file && Number(file.size) > 0) {
+      const meta = clientVideoFile(file);
+      if (!meta.ok) {
+        state.error = state.language === "es"
+          ? "Sube un archivo .mp4 o .mov, o pega un enlace https a ese video."
+          : "Upload an .mp4 or .mov file, or paste an https link to that video.";
+        paint();
+        return;
+      }
+      job.render_url = "";
+    } else {
+      const valid = clientVideoUrl(videoUrl);
+      if (!valid.ok) {
+        state.error = valid.reason === "https_required"
+          ? (state.language === "es" ? "El video tiene que usar un enlace https." : "The video link must use https.")
+          : (state.language === "es" ? "Sube un archivo .mp4 o .mov, o pega un enlace https a ese video." : "Upload an .mp4 or .mov file, or paste an https link to that video.");
+        paint();
+        return;
+      }
+      job.render_url = valid.url;
+    }
+    state.note = copy.attached;
+    state.error = "";
+    job.status = "rendered";
+    paint();
+    return;
+  }
+  const saved = await submitReelVideo({
+    supabase: state.supabase,
+    businessId: state.businessId,
+    jobId: job.id,
+    file,
+    videoUrl,
+    language: state.language
+  });
+  if (!saved.ok) {
+    state.error = saved.error;
+    paint();
+    return;
+  }
+  state.note = copy.attached;
+  state.error = "";
+  await loadRecord();
+}
+
+async function approveJob(job) {
+  if (preview) {
+    job.approved_at = new Date().toISOString();
+    state.note = reelCopy().attached;
+    paint();
+    return;
+  }
+  const saved = await state.supabase.functions.invoke("realtor-reels", {
+    body: { business_id: state.businessId, action: "approve", job_id: job.id, language: state.language }
+  });
+  if (!saved.data || saved.data.ok !== true) {
+    state.error = (saved.data && saved.data.error) || reelCopy().empty;
+    paint();
+    return;
+  }
+  await loadRecord();
+}
+
+async function setPublishMode(mode) {
+  state.publishMode = mode;
+  if (preview) {
+    paint();
+    return;
+  }
+  await state.supabase.functions.invoke("realtor-reels", {
+    body: { business_id: state.businessId, action: "set_mode", publish_mode: mode, language: state.language }
+  });
+  paint();
 }
 
 function metric(label, value) {
@@ -383,10 +540,12 @@ async function loadMomentum() {
 
 async function loadRecord() {
   const copy = clientCopy(state.language);
-  const [record, ig, booking] = await Promise.all([
+  const [record, ig, booking, jobs, pipeline] = await Promise.all([
     state.supabase.from("realtor_lo_success").select("*").eq("business_id", state.businessId).maybeSingle(),
     state.supabase.from("ig_connections").select("status, username").eq("business_id", state.businessId).maybeSingle(),
-    state.supabase.from("acq_onboarding").select("booking_link").eq("business_id", state.businessId).maybeSingle()
+    state.supabase.from("acq_onboarding").select("booking_link").eq("business_id", state.businessId).maybeSingle(),
+    state.supabase.from("realtor_reel_jobs").select("*").eq("business_id", state.businessId).order("created_at", { ascending: false }).limit(12),
+    state.supabase.from("realtor_reel_pipeline").select("publish_mode, eligibility, followers_count").eq("business_id", state.businessId).maybeSingle()
   ]);
   if (record.error && /schema cache|does not exist|PGRST205/i.test(record.error.message || "")) {
     state.error = copy.missingTable;
@@ -396,6 +555,8 @@ async function loadRecord() {
   state.record = record.data ? { ...emptyRecord(), ...record.data } : emptyRecord();
   if (!state.record.booking_link && booking.data && booking.data.booking_link) state.record.booking_link = booking.data.booking_link;
   state.ig = ig.data || { status: "disconnected", username: "" };
+  state.jobs = jobs && jobs.error ? [] : ((jobs && jobs.data) || []);
+  state.publishMode = pipeline && pipeline.data && pipeline.data.publish_mode === "approve_first" ? "approve_first" : "autopilot";
   if (state.record.business_id) await loadMomentum();
   paint();
 }
@@ -413,6 +574,16 @@ async function boot() {
     } : {});
     state.businessId = state.record.business_id;
     state.ig = { status: "disconnected", username: "" };
+    state.jobs = [{
+      id: "00000000-0000-4000-8000-000000000001",
+      status: "scripted",
+      dm_keyword: "CASA",
+      script: {
+        hook: "If you pay rent in Houston, Harris County, TX, stop thinking you need twenty percent down.",
+        insight: "A local guide can explain the next step."
+      }
+    }];
+    state.publishMode = "autopilot";
     state.momentum = { reel_views: 1280, dm_conversations: 14, booked_calls: 3, geo_page_leads: 1 };
     state.note = clientCopy(state.language).preview;
     paint();

@@ -1,6 +1,6 @@
 # Realtor Trial Reel renderer
 
-Polls `realtor_reel_jobs` in `rendering`, synthesizes xAI TTS (`rex`), burns captions, renders a 1080x1920 Remotion MP4, and uploads it to the private `realtor-reels` bucket.
+Polls `realtor_reel_jobs` in `scripted` or `rendering`, synthesizes xAI TTS (`rex`), burns captions, renders a 1080x1920 Remotion MP4, and uploads it to the private `realtor-reels` bucket. A client can also attach a finished `.mp4` or `.mov` from the Reels panel, which moves the job to `rendered` without this worker.
 
 ## Environment
 
