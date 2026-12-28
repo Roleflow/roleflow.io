@@ -44,7 +44,8 @@ export function emptyAnswers(language) {
     instagram: "",
     website: "",
     ideal_client: "",
-    offer: ""
+    offer: "",
+    booking_link: ""
   };
 }
 
@@ -66,6 +67,8 @@ export function validateOnboarding(input) {
   if (!market) errors.market = "market";
   const website = String(answers.website || "").trim();
   if (website && !/^https?:\/\//i.test(website)) errors.website = "website";
+  const booking = String(answers.booking_link || "").trim();
+  if (!booking || !/^https:\/\//i.test(booking)) errors.booking_link = "booking_link";
   return {
     ok: Object.keys(errors).length === 0,
     errors,
@@ -83,7 +86,8 @@ export function validateOnboarding(input) {
       instagram: String(answers.instagram || "").trim().slice(0, 80),
       website: website.slice(0, 240),
       ideal_client: String(answers.ideal_client || "").trim().slice(0, 2000),
-      offer: String(answers.offer || "").trim().slice(0, 2000)
+      offer: String(answers.offer || "").trim().slice(0, 2000),
+      booking_link: booking.slice(0, 500)
     }
   };
 }
@@ -109,6 +113,8 @@ export const COPY = {
     website: "Website",
     ideal_client: "Ideal client",
     offer: "What you want the pages to sell",
+    booking_link: "Booking link",
+    booking_hint: "Use an https:// calendar or booking URL. Qualified Instagram conversations receive this link.",
     save: "Save and continue",
     connect: "Connect Instagram",
     skip_connect: "Continue to Reels",
@@ -139,6 +145,8 @@ export const COPY = {
     website: "Sitio web",
     ideal_client: "Cliente ideal",
     offer: "Qué deben vender las páginas",
+    booking_link: "Enlace de agenda",
+    booking_hint: "Usa una URL https:// de calendario o agenda. Las conversaciones calificadas de Instagram reciben este enlace.",
     save: "Guardar y continuar",
     connect: "Conectar Instagram",
     skip_connect: "Continuar a Reels",

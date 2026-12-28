@@ -21,7 +21,22 @@ const COPY = {
     volume: "Closed volume",
     share: "10% website-sales figure",
     unpublished: "This page is saved and not published.",
-    published: "Published"
+    published: "Published",
+    edit: "Edit hosted page",
+    save: "Save page",
+    saved: "GEO page saved.",
+    publish: "Published on the live URL",
+    display_name: "Display name",
+    city: "City",
+    county: "County",
+    state: "State",
+    brokerage: "Brokerage or company",
+    license: "License number",
+    nmls: "NMLS",
+    booking: "Booking link",
+    phone: "Phone",
+    bio_en: "English bio",
+    bio_es: "Spanish bio"
   },
   es: {
     title: "Página GEO",
@@ -36,24 +51,40 @@ const COPY = {
     volume: "Volumen cerrado",
     share: "Cifra del 10% de ventas del sitio",
     unpublished: "Esta página está guardada y no está publicada.",
-    published: "Publicada"
+    published: "Publicada",
+    edit: "Editar página hospedada",
+    save: "Guardar página",
+    saved: "Página GEO guardada.",
+    publish: "Publicada en la URL pública",
+    display_name: "Nombre público",
+    city: "Ciudad",
+    county: "Condado",
+    state: "Estado",
+    brokerage: "Brokerage o empresa",
+    license: "Número de licencia",
+    nmls: "NMLS",
+    booking: "Enlace de agenda",
+    phone: "Teléfono",
+    bio_en: "Biografía en inglés",
+    bio_es: "Biografía en español"
   }
 };
 
-export function renderGeoPagePanel(ui) {
+export function renderGeoPagePanel(ui, options) {
   const language = ui.language ? ui.language() : "en";
   const copy = COPY[language] || COPY.en;
+  const editable = Boolean(options && options.editable);
   const root = ui.el("section", { class: "card geo-panel" });
   root.append(ui.el("h2", { text: copy.title }));
   root.append(ui.el("p", { class: "lede", text: copy.lede }));
   const body = ui.el("div", { class: "geo-panel-body" });
   body.append(ui.el("p", { text: language === "es" ? "Cargando…" : "Loading…" }));
   root.append(body);
-  loadGeoPanel(ui, body, copy);
+  loadGeoPanel(ui, body, copy, editable);
   return root;
 }
 
-async function loadGeoPanel(ui, body, copy) {
+async function loadGeoPanel(ui, body, copy, editable) {
   const businessId = ui.state && ui.state.businessId;
   if (!businessId || !isConfigured()) {
     body.replaceChildren(ui.el("p", { text: copy.empty }));
@@ -108,6 +139,111 @@ async function loadGeoPanel(ui, body, copy) {
     loading: "lazy"
   });
   body.append(frame);
+  if (editable && ui.state.canEdit) body.append(editForm(ui, page, faqs, copy));
+}
+
+function editForm(ui, page, faqs, copy) {
+  const form = ui.el("form", { class: "agent geo-edit", id: "geo-page-edit" });
+  form.append(ui.el("h3", { text: copy.edit }));
+  const fields = [
+    ["display_name", copy.display_name, page.display_name],
+    ["city", copy.city, page.city],
+    ["county", copy.county, page.county],
+    ["state", copy.state, page.state],
+    ["brokerage", copy.brokerage, page.brokerage],
+    ["license_number", copy.license, page.license_number],
+    ["nmls_id", copy.nmls, page.nmls_id],
+    ["booking_url", copy.booking, page.booking_url],
+    ["contact_phone", copy.phone, page.contact_phone]
+  ];
+  fields.forEach(([key, label, value]) => {
+    const input = ui.el("input", { id: "geo-" + key, name: key, type: key === "booking_url" ? "url" : "text" });
+    input.value = value || "";
+    form.append(ui.el("label", { text: label }, [input]));
+  });
+  [["bio_en", copy.bio_en, page.bio_en], ["bio_es", copy.bio_es, page.bio_es]].forEach(([key, label, value]) => {
+    const area = ui.el("textarea", { id: "geo-" + key, name: key, rows: "4" });
+    area.value = value || "";
+    form.append(ui.el("label", { text: label }, [area]));
+  });
+  (faqs || []).slice(0, 4).forEach((item, index) => {
+    const qEn = ui.el("input", { name: "faq_q_en_" + index });
+    const aEn = ui.el("textarea", { name: "faq_a_en_" + index, rows: "3" });
+    const qEs = ui.el("input", { name: "faq_q_es_" + index });
+    const aEs = ui.el("textarea", { name: "faq_a_es_" + index, rows: "3" });
+    qEn.value = item.question_en || "";
+    aEn.value = item.answer_en || "";
+    qEs.value = item.question_es || "";
+    aEs.value = item.answer_es || "";
+    form.append(ui.el("label", { text: "Q" + (index + 1) + " EN" }, [qEn]));
+    form.append(ui.el("label", { text: "A" + (index + 1) + " EN" }, [aEn]));
+    form.append(ui.el("label", { text: "Q" + (index + 1) + " ES" }, [qEs]));
+    form.append(ui.el("label", { text: "A" + (index + 1) + " ES" }, [aEs]));
+  });
+  const published = ui.el("input", { id: "geo-published", name: "published", type: "checkbox" });
+  published.checked = page.published === true;
+  form.append(ui.el("label", { class: "geo-publish" }, [published, document.createTextNode(" " + copy.publish)]));
+  form.append(ui.button(copy.save, null, "submit"));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await saveGeoPage(ui, page, form, faqs, copy);
+  });
+  return form;
+}
+
+async function saveGeoPage(ui, page, form, faqs, copy) {
+  const sb = getSupabase();
+  const patch = {
+    display_name: form.display_name.value.trim(),
+    city: form.city.value.trim(),
+    county: form.county.value.trim(),
+    state: form.state.value.trim().toUpperCase().slice(0, 2),
+    brokerage: form.brokerage.value.trim(),
+    license_number: form.license_number.value.trim(),
+    nmls_id: form.nmls_id.value.trim(),
+    booking_url: form.booking_url.value.trim(),
+    contact_phone: form.contact_phone.value.trim(),
+    bio_en: form.bio_en.value.trim(),
+    bio_es: form.bio_es.value.trim(),
+    published: form.published.checked === true,
+    published_at: form.published.checked ? (page.published_at || new Date().toISOString()) : null,
+    updated_at: new Date().toISOString()
+  };
+  const nextFaqs = (faqs || []).slice(0, 4).map((item, index) => ({
+    question_en: form["faq_q_en_" + index].value.trim(),
+    answer_en: form["faq_a_en_" + index].value.trim(),
+    question_es: form["faq_q_es_" + index].value.trim(),
+    answer_es: form["faq_a_es_" + index].value.trim(),
+    source: item.source || "manual",
+    sort_order: index
+  })).filter((item) => item.question_en && item.answer_en);
+  patch.faqs = nextFaqs;
+  const saved = await sb.from("geo_pages").update(patch).eq("id", page.id).eq("business_id", ui.state.businessId);
+  if (saved.error) {
+    ui.toast(saved.error.message, "bad");
+    return;
+  }
+  for (const item of nextFaqs) {
+    const existing = await sb.from("geo_faq_items").select("id").eq("page_id", page.id).eq("sort_order", item.sort_order).maybeSingle();
+    if (existing.data && existing.data.id) {
+      await sb.from("geo_faq_items").update({
+        question_en: item.question_en,
+        answer_en: item.answer_en,
+        question_es: item.question_es,
+        answer_es: item.answer_es,
+        updated_at: new Date().toISOString()
+      }).eq("id", existing.data.id);
+    } else {
+      await sb.from("geo_faq_items").insert({
+        page_id: page.id,
+        business_id: ui.state.businessId,
+        ...item
+      });
+    }
+  }
+  ui.toast(copy.saved);
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
 }
 
 function stat(ui, label, value) {

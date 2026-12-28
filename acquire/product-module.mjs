@@ -8,6 +8,7 @@ export const REALTOR_NAV_GROUPS = [
     id: "realtor",
     label: { en: "Realtor / LO", es: "Realtor / LO" },
     items: [
+      { tab: "dm", icon: "inbox", tone: "t4", label: { en: "DM SDR Agent", es: "Agente SDR de DM" } },
       { tab: "reels", icon: "send", tone: "t5", label: { en: "Reels", es: "Reels" } },
       { tab: "geo", icon: "pin", tone: "t3", label: { en: "GEO Page", es: "Página GEO" } },
       { tab: "visibility", icon: "trend", tone: "t2", label: { en: "AI Visibility", es: "Visibilidad IA" } }
@@ -22,7 +23,7 @@ export const REALTOR_NAV_GROUPS = [
   }
 ];
 
-const REALTOR_TABS = new Set(["reels", "geo", "visibility", "billing"]);
+const REALTOR_TABS = new Set(["dm", "reels", "geo", "visibility", "billing"]);
 
 export function normalizeModule(value) {
   return value === REALTOR_MODULE ? REALTOR_MODULE : CORE_MODULE;
@@ -45,6 +46,7 @@ export function canonicalTab(raw, productModule) {
   const name = String(raw || "").split("/")[0];
   if (!name || name === "dashboard" || name === "settings") return name === "settings" || name === "billing" ? "billing" : "reels";
   if (name === "billing" || name === "account") return "billing";
+  if (name === "setter" || name === "chats" || name === "inbox") return "dm";
   return REALTOR_TABS.has(name) ? name : "reels";
 }
 

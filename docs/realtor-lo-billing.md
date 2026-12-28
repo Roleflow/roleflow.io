@@ -76,6 +76,8 @@ Add `https://www.roleflow.io/account/realtor-onboarding/` to the Supabase Auth r
 
 Apply `supabase/migrations/20261228220000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
 
+Apply `supabase/migrations/20261228230000_realtor_client_interface_setup.sql` after the Phase 4 GEO migration. Completing Realtor onboarding stores the booking link, seeds the DM SDR prompt and setter switch only when those rows are missing, and publishes a Growth GEO page when the workspace is on `$497/mo`, `$797/mo`, or `10%`. Core workspaces are not updated.
+
 `/pricing/?checkout=success` only confirms that Stripe redirected back. The workspace is created by the webhook, not by that page.
 
 Enable the Stripe Customer Portal for plan switches and card updates.
@@ -84,6 +86,6 @@ Enable the Stripe Customer Portal for plan switches and card updates.
 
 - `/signup/realtor/` — bilingual self-serve sign-up and checkout
 - `/account/realtor-onboarding/` — bilingual onboarding after checkout
-- `/account/acquisition/` — Realtor/LO workspaces see Reels, GEO Page, AI Visibility, and Billing only
+- `/account/acquisition/` — Realtor/LO workspaces see DM SDR Agent, Reels, GEO Page, AI Visibility, and Billing. GEO Page and AI Visibility stay on the $497/mo Growth plan.
 
 Failed payments show a recovery banner and a portal link. `cancel_at_period_end` keeps access until the period ends.
