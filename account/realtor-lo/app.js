@@ -87,8 +87,8 @@ function paint() {
       el("p", { class: "mute", text: copy.lede })
     ]),
     el("div", { class: "realtor-lang", role: "group", "aria-label": copy.language }, [
-      el("button", { type: "button", "aria-pressed": state.language === "en" ? "true" : "false", text: copy.english, onclick: () => { keepForm(); writeLang("en"); paint(); } }),
-      el("button", { type: "button", "aria-pressed": state.language === "es" ? "true" : "false", text: copy.spanish, onclick: () => { keepForm(); writeLang("es"); paint(); } })
+      el("button", { type: "button", "aria-pressed": state.language === "en" ? "true" : "false", text: copy.english, onclick: () => setLanguage("en") }),
+      el("button", { type: "button", "aria-pressed": state.language === "es" ? "true" : "false", text: copy.spanish, onclick: () => setLanguage("es") })
     ])
   ]);
   root.append(top);
@@ -143,6 +143,7 @@ function paint() {
     el("span", { class: "mute", text: copy.otherBusinessHint })
   ]);
   otherWrap.hidden = !otherBusinessRequired(selectedRole);
+  otherWrap.querySelector("input").required = otherBusinessRequired(selectedRole);
   form.append(otherWrap);
   const companyCaption = el("span", { id: "company-label", text: companyLabel(selectedRole, state.language) });
   form.append(el("label", { id: "company-wrap" }, [
@@ -161,6 +162,7 @@ function paint() {
     const role = event.target.value;
     nmlsWrap.hidden = !nmlsRequired(role);
     otherWrap.hidden = !otherBusinessRequired(role);
+    otherWrap.querySelector("input").required = otherBusinessRequired(role);
     companyCaption.textContent = companyLabel(role, state.language);
   });
   form.append(field(copy, "target_county", copy.county, state.record.target_county));
@@ -258,6 +260,16 @@ function readForm() {
 
 function keepForm() {
   if (document.getElementById("realtor-lo-form")) state.record = { ...state.record, ...readForm() };
+}
+
+function setLanguage(language) {
+  keepForm();
+  writeLang(language);
+  const url = new URL(location.href);
+  url.searchParams.set("lang", state.language);
+  history.replaceState(null, "", url);
+  if (preview) state.note = clientCopy(state.language).preview;
+  paint();
 }
 
 async function saveProgress(event) {

@@ -96,19 +96,25 @@ function paint() {
   });
   table.append(el("label", { class: "realtor-filter", text: "Filter by business type" }, [filter]));
   const rows = visibleRows();
+  if (!rows.some((row) => row.business_id === state.selected)) {
+    state.selected = rows[0] ? rows[0].business_id : "";
+  }
   if (!rows.length) {
     table.append(el("p", { class: "mute", text: "No clients match this business type." }));
   }
   rows.forEach((row) => {
     const sla = slaStatus(row);
     const ig = state.ig[row.business_id] || {};
+    const selected = row.business_id === state.selected;
     table.append(el("button", {
       type: "button",
-      class: "btn ghost sm",
-      text: (row.full_name || "Unnamed") + " · " + (sla.complete ? "complete" : sla.checkpoint) + " · " + (row.payment_status || "incomplete"),
+      class: "realtor-client",
+      "aria-pressed": selected ? "true" : "false",
       onclick: () => { state.selected = row.business_id; paint(); }
-    }));
-    table.append(el("p", { class: "mute", text: [businessTypeLabel(row, "en") || "business type pending", ig.status || "instagram unknown", row.plan_tier, row.dunning_state].filter(Boolean).join(" · ") }));
+    }, [
+      el("strong", { text: (row.full_name || "Unnamed") + " · " + (sla.complete ? "complete" : sla.checkpoint) + " · " + (row.payment_status || "incomplete") }),
+      el("span", { class: "mute", text: [businessTypeLabel(row, "en") || "business type pending", ig.status || "instagram unknown", row.plan_tier, row.dunning_state].filter(Boolean).join(" · ") })
+    ]));
   });
   root.append(table);
 
