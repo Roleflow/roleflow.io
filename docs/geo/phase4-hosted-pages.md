@@ -17,7 +17,7 @@ Shared modules live in `geo/` so Vercel, the browser panel, Node tests, and Edge
 
 ## Apply and deploy
 
-The migration `supabase/migrations/20261227120000_phase4_geo_visibility.sql` is **NOT APPLIED** by this pull request. Apply it, then deploy:
+The migration `supabase/migrations/20261228200000_phase4_geo_visibility.sql` is **NOT APPLIED** by this pull request. Apply it, then deploy:
 
 - `geo-lead` (`verify_jwt = false`)
 - `geo-page` (`verify_jwt = false`)
@@ -43,7 +43,7 @@ Scripts are not in the repo yet. Map each script through `adaptReelScripts` / `m
 
 ## Phase 2 hooks
 
-Phase 2 `product_module` and billing are not merged. GEO tables key off `acq_workspaces.id`. After Phase 2 lands, show the GEO Page and AI Visibility tabs only for workspaces on the $497 module. Until then the tabs are additive Insights items and show an empty state when no page is saved.
+Phase 2 `product_module` is on main. GEO tables still key off `acq_workspaces.id`. The Realtor / LO module's GEO Page and AI Visibility tabs mount the hosted page and the scorecard. Core Insights keeps the same tabs. A Realtor / LO workspace that has not finished onboarding still sees the market line and the link to finish onboarding above those panels.
 
 ## Configurable scorecard defaults (P4.11, P4.13)
 

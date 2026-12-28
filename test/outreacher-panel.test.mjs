@@ -77,7 +77,7 @@ assert.equal(missing.available, false);
 assert.equal(checkoutAvailable({ secret: "", setupPriceId: "price_setup", growthPriceId: "price_growth" }), false);
 assert.equal(checkoutAvailable({ secret: "sk_test", setupPriceId: " price_setup ", growthPriceId: "" }), false);
 assert.equal(checkoutAvailable({ secret: "sk_test", setupPriceId: "price_setup", growthPriceId: "price_growth" }), true);
-assert.match(landing, /\$249 setup \+ 10% of growth, 3-month minimum/);
+assert.doesNotMatch(landing, /\$249 setup \+ 10% of growth/);
 const termMachine = { minimum_term_ends_at: "2027-02-03T18:00:00.000Z", status: "running" };
 assert.match(termCopy(outreacherCopy("en"), termMachine, "en"), /2027/);
 assert.match(termCopy(outreacherCopy("en"), { ...termMachine, subscription_cancel_at: "2027-02-03T18:00:00.000Z" }, "en"), /scheduled/i);

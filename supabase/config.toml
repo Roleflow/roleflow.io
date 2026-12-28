@@ -467,6 +467,32 @@ verify_jwt = false
 [functions.ai-visibility-check]
 verify_jwt = false
 
+# realtor-checkout serves a public status read. Checkout, portal, and plan
+# switches check the user JWT themselves.
+[functions.realtor-checkout]
+verify_jwt = false
+
+# realtor-billing checks the Stripe signature itself. Stripe cannot send a user JWT.
+[functions.realtor-billing]
+verify_jwt = false
+
+# realtor-reels checks the signed-in editor. The browser sends the user JWT.
+[functions.realtor-reels]
+verify_jwt = true
+
+# realtor-reels-tick checks the acquisition cron secret. pg_cron cannot send a user JWT.
+[functions.realtor-reels-tick]
+verify_jwt = false
+
+# realtor-lo-billing checks the Stripe signature itself. Stripe cannot send a user JWT.
+[functions.realtor-lo-billing]
+verify_jwt = false
+
+# plan-checkout opens a public subscription session for the published monthly plans.
+# verify_jwt is off so the pricing page can start checkout without a signed-in user.
+[functions.plan-checkout]
+verify_jwt = false
+
 [analytics]
 enabled = false
 port = 54327

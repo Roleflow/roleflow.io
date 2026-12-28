@@ -66,7 +66,39 @@ const live = await runModelPrompt("openai", "best realtor in Austin", "Luis Orte
 assert.equal(live.status, "ok");
 assert.equal(live.in_top_n, true);
 
-const migration = fs.readFileSync(new URL("../supabase/migrations/20261227120000_phase4_geo_visibility.sql", import.meta.url), "utf8");
+const prompt = "best realtor in Austin";
+let openaiCalls = 0;
+const openaiMissing = await runModelPrompt("openai", prompt, "Luis Ortega", 5, {
+  GEMINI_API_KEY: "gemini-test",
+  ANTHROPIC_API_KEY: "anthropic-test"
+}, async () => {
+  openaiCalls += 1;
+  throw new Error("OpenAI should not be called without OPENAI_API_KEY");
+});
+assert.equal(openaiMissing.status, "missing_key");
+assert.equal(openaiMissing.model, "openai");
+assert.equal(openaiCalls, 0);
+
+const gemini = await runModelPrompt("gemini", prompt, "Luis Ortega", 5, { GEMINI_API_KEY: "gemini-test" }, async () => ({
+  ok: true,
+  json: async () => ({ candidates: [{ content: { parts: [{ text: answer }] } }] })
+}));
+const claude = await runModelPrompt("anthropic", prompt, "Luis Ortega", 5, { ANTHROPIC_API_KEY: "anthropic-test" }, async () => ({
+  ok: true,
+  json: async () => ({ content: [{ type: "text", text: answer }] })
+}));
+const twoModel = weeklyPass([openaiMissing, gemini, claude]);
+assert.equal(gemini.status, "ok");
+assert.equal(claude.status, "ok");
+assert.equal(twoModel.passed, true);
+assert.equal(twoModel.models_available, 2);
+assert.equal(twoModel.models_with_top_hit, 2);
+assert.equal(twoModel.by_model.openai.skipped, 1);
+assert.equal(twoModel.by_model.openai.prompts, 0);
+assert.equal(twoModel.by_model.gemini.top_hits, 1);
+assert.equal(twoModel.by_model.anthropic.top_hits, 1);
+
+const migration = fs.readFileSync(new URL("../supabase/migrations/20261228200000_phase4_geo_visibility.sql", import.meta.url), "utf8");
 assert.match(migration, /ai_visibility_runs/);
 assert.match(migration, /ai_visibility_results/);
 assert.match(migration, /ai_visibility_weekly_scores/);

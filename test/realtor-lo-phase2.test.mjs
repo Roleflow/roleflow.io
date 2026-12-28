@@ -1,0 +1,199 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { NAV_GROUPS, canonicalTab as canonicalCoreTab } from "../acquire/client-nav.mjs";
+import {
+  REALTOR_NAV_GROUPS,
+  billingAccess,
+  canonicalTab,
+  isRealtorModule,
+  navGroupsForModule,
+  normalizeModule
+} from "../acquire/product-module.mjs";
+import { COPY, validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import {
+  applyRealtorBilling,
+  checkoutAvailable,
+  checkoutSessionParams,
+  month3Due,
+  shareFeeCents
+} from "../supabase/functions/_shared/realtor-plan.js";
+import { interpretRealtorEvent } from "../supabase/functions/_shared/realtor-stripe.js";
+import { interpretStripeEvent, verifyStripeSignature } from "../supabase/functions/_shared/outreacher-stripe.js";
+import { hmacHex } from "../supabase/functions/_shared/outreacher-token.js";
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+assert.equal(normalizeModule(undefined), "core");
+assert.equal(normalizeModule("core"), "core");
+assert.equal(isRealtorModule("realtor_lo"), true);
+assert.equal(navGroupsForModule("core"), NAV_GROUPS);
+assert.deepEqual(
+  navGroupsForModule("realtor_lo").flatMap((group) => group.items.map((item) => item.tab)),
+  ["reels", "geo", "visibility", "billing"]
+);
+assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "Reels");
+assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "GEO Page");
+assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "AI Visibility");
+assert.equal(canonicalCoreTab("dashboard"), "dashboard");
+assert.equal(canonicalCoreTab("billing"), "settings");
+assert.equal(canonicalTab("dashboard"), "dashboard");
+assert.equal(canonicalTab("chats", "core"), "chats");
+assert.equal(canonicalTab("dashboard", "realtor_lo"), "reels");
+assert.equal(canonicalTab("chats", "realtor_lo"), "reels");
+assert.equal(canonicalTab("geo", "realtor_lo"), "geo");
+assert.equal(canonicalTab("billing", "realtor_lo"), "billing");
+
+const coreNames = ["Roleflow", "VAM", "Caleb Wat", "Acquisition"];
+coreNames.forEach((name) => {
+  assert.equal(normalizeModule("core"), "core", name + " stays on core");
+  assert.equal(navGroupsForModule("core")[0].items[0].tab, "dashboard");
+});
+
+const migration = read("supabase/migrations/20261227120000_realtor_lo_module.sql");
+assert.match(migration, /NOT APPLIED/);
+assert.match(migration, /product_module text not null default 'core'/);
+assert.match(migration, /product_module in \('core', 'realtor_lo'\)/);
+assert.match(migration, /acq_workspace_billing/);
+assert.match(migration, /intro_397/);
+assert.match(migration, /intro_497/);
+assert.match(migration, /flat_797/);
+assert.match(migration, /share_10/);
+assert.match(migration, /stripe_customer_id/);
+assert.match(migration, /stripe_subscription_id/);
+assert.match(migration, /stripe_price_id/);
+assert.match(migration, /realtor_save_onboarding/);
+assert.match(migration, /signup_product.*realtor_lo/);
+assert.match(migration, /raise exception 'Sign-up is by invitation'/);
+assert.doesNotMatch(migration, /drop table/i);
+assert.doesNotMatch(migration, /update public\.acq_workspaces\s+set product_module/i);
+
+const env = {
+  STRIPE_SECRET_KEY: "sk_test",
+  STRIPE_REALTOR_INTRO_397_PRICE_ID: "price_397",
+  STRIPE_REALTOR_INTRO_497_PRICE_ID: "price_497",
+  STRIPE_REALTOR_FLAT_797_PRICE_ID: "price_797",
+  STRIPE_REALTOR_SHARE_10_PRICE_ID: "price_share"
+};
+assert.equal(checkoutAvailable(env), true);
+assert.equal(checkoutAvailable({}), false);
+const session = checkoutSessionParams({
+  introPlan: "intro_497",
+  month3Option: "share_10",
+  userId: "11111111-1111-4111-8111-111111111111",
+  email: "ada@example.com",
+  origin: "https://www.roleflow.io",
+  priceId: "price_497"
+});
+assert.equal(session.ok, true);
+assert.equal(session.params.get("line_items[0][price]"), "price_497");
+assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
+assert.equal(session.params.get("success_url"), "https://www.roleflow.io/account/realtor-onboarding/?checkout=success");
+assert.doesNotMatch(read("supabase/functions/realtor-checkout/index.ts"), /price_live|sk_live/);
+assert.match(read("supabase/functions/realtor-checkout/index.ts"), /STRIPE_REALTOR_INTRO_397_PRICE_ID/);
+assert.match(read("supabase/config.toml"), /\[functions\.realtor-billing\]\nverify_jwt = false/);
+assert.match(read("supabase/config.toml"), /\[functions\.realtor-checkout\]\nverify_jwt = false/);
+
+const checkoutEvent = {
+  id: "evt_checkout",
+  type: "checkout.session.completed",
+  data: {
+    object: {
+      payment_status: "paid",
+      status: "complete",
+      customer: "cus_1",
+      subscription: "sub_1",
+      client_reference_id: "11111111-1111-4111-8111-111111111111",
+      metadata: {
+        product_module: "realtor_lo",
+        user_id: "11111111-1111-4111-8111-111111111111",
+        intro_plan: "intro_397",
+        month3_option: "flat_797"
+      }
+    }
+  }
+};
+const provision = interpretRealtorEvent(checkoutEvent, env);
+assert.equal(provision.kind, "provision");
+assert.equal(provision.introPlan, "intro_397");
+assert.equal(interpretStripeEvent(checkoutEvent).kind, "ignore");
+assert.equal(interpretRealtorEvent({ type: "checkout.session.completed", data: { object: { payment_status: "paid", metadata: { business_id: "biz" } } } }, env).kind, "ignore");
+
+const started = applyRealtorBilling(null, provision, Date.parse("2026-12-01T00:00:00Z"));
+assert.equal(started.row.active_plan, "intro_397");
+assert.equal(started.row.billing_month, 1);
+assert.equal(started.row.transition_state, "intro");
+
+const firstPaid = applyRealtorBilling(started.row, { kind: "invoice_paid", invoiceId: "in_1" }, Date.parse("2026-12-01T00:00:00Z"));
+assert.equal(firstPaid.row.billing_month, 2);
+assert.equal(firstPaid.switchTo, "");
+const replay = applyRealtorBilling(firstPaid.row, { kind: "invoice_paid", invoiceId: "in_1" }, Date.parse("2026-12-01T00:00:00Z"));
+assert.equal(replay.duplicate, true);
+const secondPaid = applyRealtorBilling(firstPaid.row, { kind: "invoice_paid", invoiceId: "in_2" }, Date.parse("2027-01-01T00:00:00Z"));
+assert.equal(secondPaid.row.billing_month, 3);
+assert.equal(secondPaid.switchTo, "flat_797");
+assert.equal(month3Due(secondPaid.row), true);
+const switched = applyRealtorBilling(secondPaid.row, { kind: "month3_applied", plan: "flat_797", priceId: "price_797" }, Date.parse("2027-01-01T00:00:00Z"));
+assert.equal(switched.row.active_plan, "flat_797");
+assert.equal(switched.row.transition_state, "month3");
+
+const upgraded = applyRealtorBilling(started.row, interpretRealtorEvent({
+  type: "customer.subscription.updated",
+  data: { object: { id: "sub_1", customer: "cus_1", status: "active", cancel_at_period_end: false, items: { data: [{ price: { id: "price_497" } }] }, metadata: { product_module: "realtor_lo" } } }
+}, env), Date.parse("2026-12-02T00:00:00Z"));
+assert.equal(upgraded.row.active_plan, "intro_497");
+
+const failed = applyRealtorBilling(started.row, { kind: "payment_failed" }, Date.parse("2026-12-10T00:00:00Z"), { graceDays: 7 });
+assert.equal(failed.row.billing_status, "past_due");
+assert.equal(billingAccess(failed.row, Date.parse("2026-12-12T00:00:00Z")).allowed, true);
+assert.equal(billingAccess(failed.row, Date.parse("2026-12-12T00:00:00Z")).banner, "past_due");
+assert.equal(billingAccess(failed.row, Date.parse("2026-12-20T00:00:00Z")).allowed, false);
+
+const scheduled = applyRealtorBilling(started.row, { kind: "plan_changed", status: "active", cancelAtPeriodEnd: true, periodEnd: "2027-01-01T00:00:00Z" }, Date.parse("2026-12-15T00:00:00Z"));
+assert.equal(scheduled.row.cancel_at_period_end, true);
+assert.equal(billingAccess(scheduled.row, Date.parse("2026-12-16T00:00:00Z")).banner, "cancel_scheduled");
+const canceled = applyRealtorBilling(scheduled.row, { kind: "canceled" }, Date.parse("2027-01-01T00:00:00Z"));
+assert.equal(canceled.row.billing_status, "canceled");
+assert.equal(billingAccess(canceled.row, Date.parse("2027-01-02T00:00:00Z")).allowed, false);
+
+assert.equal(shareFeeCents(10000), 1000);
+assert.equal(interpretRealtorEvent({ type: "invoice.payment_failed", data: { object: { customer: "cus_1", subscription: "sub_1" } } }, env).kind, "payment_failed");
+assert.equal(interpretRealtorEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1", customer: "cus_1" } } }, env).kind, "canceled");
+assert.equal(interpretRealtorEvent({
+  type: "customer.subscription.updated",
+  data: { object: { id: "sub_1", customer: "cus_1", status: "active", cancel_at_period_end: true, items: { data: [{ price: { id: "price_397" } }] } } }
+}, env).cancelAtPeriodEnd, true);
+
+const payload = JSON.stringify(checkoutEvent);
+const secret = "whsec_test";
+const now = Date.parse("2026-12-27T00:00:00Z");
+const stamp = String(Math.floor(now / 1000));
+const header = "t=" + stamp + ",v1=" + await hmacHex(secret, stamp + "." + payload);
+assert.equal((await verifyStripeSignature(payload, header, secret, now)).ok, true);
+assert.equal((await verifyStripeSignature(payload, header, secret, now + 10 * 60 * 1000)).reason, "tolerance");
+assert.match(read("supabase/functions/realtor-billing/index.ts"), /realtor_note_stripe_event/);
+assert.match(read("supabase/functions/realtor-billing/index.ts"), /verifyStripeSignature/);
+
+assert.equal(validateOnboarding({}).ok, false);
+const valid = validateOnboarding({
+  language: "es",
+  role: "loan_officer",
+  full_name: "Ada Ruiz",
+  company: "Ruiz Lending",
+  market: "Miami",
+  website: "https://example.com"
+});
+assert.equal(valid.ok, true);
+assert.equal(valid.answers.language, "es");
+assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).ok, false);
+assert.equal(COPY.es.save, "Guardar y continuar");
+assert.match(read("account/realtor-onboarding/index.html"), /realtor-onboarding\/app.js/);
+assert.match(read("account/realtor-onboarding/app.js"), /realtor_save_onboarding/);
+assert.match(read("signup/realtor/app.js"), /signup_product: "realtor_lo"/);
+assert.match(read("acquire/app.js"), /product_module/);
+assert.match(read("acquire/home.js"), /navGroupsForModule/);
+assert.match(read("acquire/client-nav.mjs"), /tab: "dashboard"/);
+assert.doesNotMatch(read("acquire/client-nav.mjs"), /realtor_lo/);
+
+console.log("realtor lo phase 2 tests passed");

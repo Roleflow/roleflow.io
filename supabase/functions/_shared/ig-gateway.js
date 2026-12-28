@@ -95,7 +95,10 @@ export function profileIdFrom(payload) {
   return String((profile && (profile._id || profile.id)) || (payload && (payload._id || payload.id)) || "");
 }
 
-export function connectQuery({ profileId, state }) {
+export const CORE_IG_SCOPES = "messaging,comments";
+export const REALTOR_IG_SCOPES = "messaging,comments,posting,analytics";
+
+export function connectQuery({ profileId, state, scopes }) {
   const redirect = CALLBACK_URL + "?state=" + encodeURIComponent(state);
   // welcome=false skips the hosted welcome screen. brandName, logoUrl, and
   // welcomeTheme only apply with welcome=true, and that screen stays
@@ -106,7 +109,7 @@ export function connectQuery({ profileId, state }) {
   return {
     profileId,
     redirect_url: redirect,
-    scopes: "messaging,comments",
+    scopes: scopes || CORE_IG_SCOPES,
     welcome: "false"
   };
 }
@@ -218,7 +221,7 @@ export async function startConnect(input) {
     }
   }
   const state = signState({ b: input.business.id, e: now + STATE_MS, n: nonce }, secret);
-  const query = connectQuery({ profileId, state, logoUrl: input.logoUrl });
+  const query = connectQuery({ profileId, state, logoUrl: input.logoUrl, scopes: input.scopes });
   const response = await fetchImpl(API_BASE + "/connect/instagram?" + new URLSearchParams(query).toString(), {
     headers: authHeaders(apiKey)
   });
@@ -242,6 +245,11 @@ export function normalizeEvent(payload, headerEventId) {
   const profileId = String(account.profileId || "");
   if (event === "message.received") {
     const message = body.message || {};
+    // Outgoing copies are the account's own sends. Replying to them locks the
+    // thread or answers the business instead of the lead.
+    if (String(message.direction || "").toLowerCase() === "outgoing") {
+      return { id, event, accountId, profileId, ignored: true, standby: false, kind: "" };
+    }
     return {
       id,
       event,
@@ -274,7 +282,8 @@ export function normalizeEvent(payload, headerEventId) {
       username: String((message.recipient && message.recipient.username) || ""),
       externalId: "out:" + String(message.id || id),
       standby: false,
-      kind: "sent"
+      kind: "sent",
+      sentVia: message.sentVia == null ? "" : String(message.sentVia)
     };
   }
   if (event === "comment.received") {
@@ -326,6 +335,24 @@ export function voiceRefreshRequest(event, apiKey) {
       "/attachments/" + encodeURIComponent(String(voice.index || 0)) + "?accountId=" + encodeURIComponent(event.accountId) + "&format=json",
     headers: { Authorization: "Bearer " + apiKey }
   };
+}
+
+// A DM can come from an Instagram account that is itself connected to Roleflow
+// (for example an owner testing one business from another business's account).
+// The setter still answers it, but only a few times in a row: when the other
+// side is also a setter, the two would otherwise reply to each other forever.
+export const CONNECTED_SENDER_WINDOW_MS = 30 * 60 * 1000;
+export const CONNECTED_SENDER_MAX_OUT = 8;
+
+export function connectedSenderAllowed(isConnected, recentOutbound) {
+  if (!isConnected) return true;
+  return Number(recentOutbound || 0) < CONNECTED_SENDER_MAX_OUT;
+}
+
+export function fromConnectedAccount(username, connected) {
+  const name = String(username || "").trim().replace(/^@/, "").toLowerCase();
+  if (!name) return false;
+  return (connected || []).some((item) => String(item || "").trim().replace(/^@/, "").toLowerCase() === name);
 }
 
 export function shouldEnqueue(event, flags) {
@@ -433,6 +460,7 @@ export function planPayload(event, conversationRowId) {
     needsPlan: true,
     inbound: String((event && event.text) || "").slice(0, 4000)
   };
+  if (event && event.externalId) payload.inboundMid = String(event.externalId).slice(0, 200);
   if (event && event.voice) payload.voice = event.voice;
   return payload;
 }

@@ -43,18 +43,13 @@
     },
     {
       "source": "/pricing",
-      "destination": "/",
-      "statusCode": 301
-    },
-    {
-      "source": "/pricing/",
-      "destination": "/",
-      "statusCode": 301
+      "destination": "/pricing/",
+      "statusCode": 308
     },
     {
       "source": "/pricing/index.html",
-      "destination": "/",
-      "statusCode": 301
+      "destination": "/pricing/",
+      "statusCode": 308
     },
     {
       "source": "/es",
@@ -268,17 +263,17 @@
     },
     {
       "source": "/es/precios",
-      "destination": "/",
+      "destination": "/pricing/",
       "statusCode": 301
     },
     {
       "source": "/es/precios/",
-      "destination": "/",
+      "destination": "/pricing/",
       "statusCode": 301
     },
     {
       "source": "/es/precios/index.html",
-      "destination": "/",
+      "destination": "/pricing/",
       "statusCode": 301
     },
     {

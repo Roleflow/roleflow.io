@@ -58,7 +58,7 @@ const later = month3WebsiteOption("2026-09-01T00:00:00Z", "2026-12-20T00:00:00Z"
 assert.equal(later.eligible, true);
 assert.ok(later.month_index >= 3);
 
-const migration = fs.readFileSync(new URL("../supabase/migrations/20261227120000_phase4_geo_visibility.sql", import.meta.url), "utf8");
+const migration = fs.readFileSync(new URL("../supabase/migrations/20261228200000_phase4_geo_visibility.sql", import.meta.url), "utf8");
 assert.match(migration, /geo_lead_submissions/);
 assert.match(migration, /lead_source/);
 assert.match(migration, /acq_website_sales_summary/);

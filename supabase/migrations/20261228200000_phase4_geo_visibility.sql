@@ -1,5 +1,7 @@
 -- Phase 4 foundation: hosted bilingual GEO pages, website lead attribution,
 -- and weekly AI visibility scorecards.
+-- Version 20261228200000. 20261227120000 is the realtor_lo module on main,
+-- so this file uses a later timestamp and the two migrations do not collide.
 -- Additive only. Does not drop tables, rewrite core workspaces, or change
 -- existing marketing pages. Apply on deploy. NOT APPLIED by this pull request.
 --

@@ -45,6 +45,7 @@ def url(path):
 def footer():
     en_links = [(url_for(p, "en"), p["name_en"]) for p in PAGES]
     es_links = [(url_for(p, "es"), p["name_es"]) for p in PAGES]
+    en_links.insert(0, ("/pricing/", "Pricing"))
     en_links.append(("/signup/", "Sign up"))
     def lis(items):
         return "".join(f'<li><a href="{html.escape(href)}">{html.escape(name)}</a></li>' for href, name in items)
@@ -384,12 +385,11 @@ def vercel():
             {"source": "/admin/office", "destination": "/admin/hq/", "statusCode": 301},
             {"source": "/admin/office/", "destination": "/admin/hq/", "statusCode": 301},
             {"source": "/admin/office/index.html", "destination": "/admin/hq/", "statusCode": 301},
-            {"source": "/pricing", "destination": "/", "statusCode": 301},
-            {"source": "/pricing/", "destination": "/", "statusCode": 301},
-            {"source": "/pricing/index.html", "destination": "/", "statusCode": 301},
-            {"source": "/es/precios", "destination": "/es/", "statusCode": 301},
-            {"source": "/es/precios/", "destination": "/es/", "statusCode": 301},
-            {"source": "/es/precios/index.html", "destination": "/es/", "statusCode": 301},
+            {"source": "/pricing", "destination": "/pricing/", "statusCode": 308},
+            {"source": "/pricing/index.html", "destination": "/pricing/", "statusCode": 308},
+            {"source": "/es/precios", "destination": "/pricing/", "statusCode": 301},
+            {"source": "/es/precios/", "destination": "/pricing/", "statusCode": 301},
+            {"source": "/es/precios/index.html", "destination": "/pricing/", "statusCode": 301},
             {
                 "source": "/:path*",
                 "has": [{"type": "host", "value": "roleflow.io"}],
@@ -474,7 +474,7 @@ def patch_signup(foot):
             1,
         )
     text = text.replace(
-        "<footer>&copy; Roleflow. Instagram DM sales systems, paid on commission.</footer>",
+        "<footer>&copy; Roleflow. Content and DM setting for high-ticket businesses.</footer>",
         foot,
         1,
     )
@@ -533,7 +533,7 @@ def patch_home():
         1,
     )
     text = text.replace(
-        '<p class="sub">We build and run your Instagram DM system. It answers every lead in seconds and sends voice notes in your own voice. You pay 10% of what it earns. Answer 4 questions to see if you qualify.</p>',
+        '<p class="sub">Roleflow publishes short-form content and a 24/7 Instagram DM SDR Agent for high-ticket businesses. Built to help add 1–5 extra high-ticket clients a month without hiring a marketing team. Real estate agents and loan officers are one example vertical. Plans start at $397/mo. Answer 4 questions to see if you qualify. Results vary; not a guarantee.</p>',
         '<p class="sub">Roleflow is a Client Acquisition System. It answers every lead in seconds and sends voice notes in your own voice, cloned from a short recording. Answer 4 questions to see if you qualify.</p>',
         1,
     )
@@ -570,7 +570,7 @@ def patch_home():
 '''
     text = text.replace('<section style="padding-top:20px"><div class="wrap">\n  <h2>Questions</h2>', block + '<section style="padding-top:20px"><div class="wrap">\n  <h2>More questions</h2>', 1)
     text = text.replace(
-        "<footer>&copy; Roleflow. Instagram DM sales systems, paid on commission.</footer>",
+        "<footer>&copy; Roleflow. Content and DM setting for high-ticket businesses.</footer>",
         footer(),
         1,
     )

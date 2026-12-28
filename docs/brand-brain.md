@@ -8,7 +8,7 @@ Direct, specific, and calm. Write the way Diego would explain the work to a foun
 
 ## Offer
 
-Instagram DM sales systems, paid on commission.
+Content + DM SDR Agent built to help high-ticket businesses add 1–5 extra high-ticket clients a month without hiring a marketing team. Examples include coaching, real estate and loan officers, agencies, and consulting. Real estate agents and loan officers are one example vertical. $397/mo is that plan. $497/mo adds Local GEO and AI Visibility. Results vary; Roleflow does not guarantee income, rankings, leads, or closings.
 
 ## Proof
 
