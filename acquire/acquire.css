@@ -839,6 +839,13 @@ body.admin-panel .connect-banner .roster-biz{display:flex;flex-wrap:wrap;align-i
 .admin-only{font-size:.8rem;margin-top:10px}
 .realtor-reels{display:grid;gap:16px}
 .realtor-reels video{border-radius:16px;background:#0b0d12}
+.realtor-activate-list{display:grid;gap:10px;margin:12px 0 0;padding:0;list-style:none}
+.realtor-activate-list li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.realtor-activate-list li.done{opacity:.72}
+.realtor-dm{display:grid;gap:16px}
+.realtor-dm textarea,.geo-edit textarea,.geo-edit input{width:100%}
+.geo-edit{display:grid;gap:10px;margin-top:18px}
+.geo-publish{display:flex;gap:8px;align-items:center}
 .reel-attach{display:grid;gap:8px;margin-top:8px}
 .reel-attach label{display:grid;gap:6px}
 .reel-attach input{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px}

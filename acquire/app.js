@@ -3,7 +3,7 @@ import { getSupabase, isConfigured, logout } from "../auth/supabase.js";
 import { toast } from "../auth/ui.js";
 import { NAV_GROUPS, navLabel, readLanguage, writeLanguage } from "./client-nav.mjs";
 import { billingAccess, canonicalTab as canonicalModuleTab, defaultTabForModule, isRealtorModule, navGroupsForModule } from "./product-module.mjs";
-import { renderRealtorBanner, renderRealtorBilling, renderRealtorPage } from "./realtor-pages.js";
+import { renderRealtorActivation, renderRealtorBanner, renderRealtorBilling, renderRealtorDm, renderRealtorPage, renderRealtorPlanGate, realtorHasGrowth } from "./realtor-pages.js";
 import { delayError } from "./studio-ops-model.js";
 import { practiceDelaySeconds } from "./setter-delay.js";
 import { switchesText } from "./dashboard-switches.js";
@@ -461,7 +461,7 @@ async function bootBusiness(id, options) {
   paintBusinessName();
   if (!quiet) {
     hideBoot();
-    if (state.tab === "chats") {
+    if (state.tab === "chats" || state.tab === "dm") {
       app.innerHTML = '<div class="chat-skel" role="status" aria-busy="true"><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span><span class="skel"></span></div>';
     } else {
       app.innerHTML = '<div class="state" role="status"><span class="skel"></span><p>Loading this business…</p></div>';
@@ -504,7 +504,7 @@ async function bootBusiness(id, options) {
       paint();
       return;
     }
-    state.chatsPending = !quiet && state.tab === "chats";
+    state.chatsPending = !quiet && (state.tab === "chats" || state.tab === "dm");
     const ensured = await state.supabase.rpc("acq_ensure", { p_agent: id });
     if (token !== bootToken) return;
     if (ensured.error && !/not allowed/i.test(ensured.error.message || "")) {
@@ -976,11 +976,15 @@ function paint() {
     const banner = renderRealtorBanner(ui);
     if (banner) root.append(banner);
     if (!state.realtorAccess && state.tab !== "billing") state.tab = "billing";
+    const activation = renderRealtorActivation(ui);
+    if (activation) root.append(activation);
+    if (state.tab === "dm") root.append(renderRealtorDm(ui));
     if (state.tab === "reels") root.append(renderRealtorPage(ui, state.tab));
     if (state.tab === "geo" || state.tab === "visibility") {
       const nudge = realtorSetupNudge(ui);
       if (nudge) root.append(nudge);
-      root.append(state.tab === "geo" ? renderGeoPagePanel(ui) : renderAiVisibilityPanel(ui));
+      if (!realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, state.tab));
+      else root.append(state.tab === "geo" ? renderGeoPagePanel(ui, { editable: true }) : renderAiVisibilityPanel(ui));
     }
     if (state.tab === "billing") root.append(renderRealtorBilling(ui));
     app.append(root);
@@ -5208,6 +5212,7 @@ async function loadRealtorState(id) {
   state.realtorViral = [];
   state.realtorJobs = [];
   state.realtorSuccess = null;
+  state.realtorGeoPage = null;
   if (!isRealtorModule(state.productModule) || !state.supabase) return;
   const billing = await state.supabase.from("acq_workspace_billing").select("*").eq("business_id", id).maybeSingle();
   state.realtorBilling = billing.error ? null : billing.data;
@@ -5223,6 +5228,8 @@ async function loadRealtorState(id) {
   state.realtorJobs = jobs.error ? [] : jobs.data || [];
   const success = await state.supabase.from("realtor_lo_success").select("target_county, target_city, role, business_type_other, preferred_language, full_name, onboarding_completed_at").eq("business_id", id).maybeSingle();
   state.realtorSuccess = success.error ? null : success.data;
+  const geoPage = await state.supabase.from("geo_pages").select("id, published, city_slug, name_slug, display_name").eq("business_id", id).order("updated_at", { ascending: false }).limit(1);
+  state.realtorGeoPage = geoPage.error ? null : ((geoPage.data && geoPage.data[0]) || null);
   const access = billingAccess(state.realtorBilling);
   state.realtorAccess = access.allowed;
   state.realtorBanner = access.banner;

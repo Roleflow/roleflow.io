@@ -1,5 +1,14 @@
 import { billingBannerCopy } from "./product-module.mjs";
 import { submitReelVideo } from "./realtor-reel-upload.js";
+import { renderChats } from "./studio-flow.js";
+import {
+  activationComplete,
+  activationSteps,
+  instagramReady,
+  isGrowthPlan,
+  isStarterPlan,
+  setterSwitchOn
+} from "./realtor-client.mjs";
 
 const PAGE = {
   geo: {
@@ -350,6 +359,9 @@ function planLine(billing, es) {
 
 function statusLine(billing, es) {
   const status = billing.billing_status || "incomplete";
+  if (isStarterPlan(billing) || billing.active_plan === "intro_397" || billing.intro_plan === "intro_397") {
+    return (es ? "Estado: " : "Status: ") + status + (es ? " · $397/mes" : " · $397/mo");
+  }
   const next = billing.month3_option === "share_10"
     ? (es ? "Mes 3+: 10% de ventas" : "Month 3+: 10% of sales")
     : (es ? "Mes 3+: $797/mes" : "Month 3+: $797/mo");
@@ -359,12 +371,16 @@ function statusLine(billing, es) {
 function planSwitch(ui, es) {
   const form = ui.el("form", { class: "agent", id: "realtor-plan-switch" });
   const select = ui.el("select", { id: "realtor-plan" });
-  [
-    ["intro_397", "$397/mo"],
-    ["intro_497", "$497/mo"],
-    ["flat_797", "$797/mo"],
-    ["share_10", es ? "10% de ventas" : "10% of sales"]
-  ].forEach(([value, label]) => select.append(ui.el("option", { value, text: label })));
+  const starter = isStarterPlan(ui.state && ui.state.realtorBilling);
+  const options = starter
+    ? [["intro_397", "$397/mo"], ["intro_497", "$497/mo"]]
+    : [
+      ["intro_397", "$397/mo"],
+      ["intro_497", "$497/mo"],
+      ["flat_797", "$797/mo"],
+      ["share_10", es ? "10% de ventas" : "10% of sales"]
+    ];
+  options.forEach(([value, label]) => select.append(ui.el("option", { value, text: label })));
   form.append(ui.el("label", { text: es ? "Cambiar plan" : "Switch plan" }, [select]));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -408,4 +424,211 @@ async function callCheckout(ui, body) {
   const payload = invoked.data || {};
   if (payload.url) location.assign(payload.url);
   else ui.toast(payload.error || "Billing is not available right now.", "bad");
+}
+
+const ACTIVATE = {
+  en: {
+    title: "Activate this workspace",
+    instagram: "Connect Instagram",
+    setter: "Review and turn ON the DM SDR Agent",
+    reel: "Approve or upload the first Trial Reel (200+ followers)",
+    geo: "Preview the live Local GEO page",
+    done: "Done",
+    open: "Open"
+  },
+  es: {
+    title: "Activa este espacio",
+    instagram: "Conecta Instagram",
+    setter: "Revisa y enciende el Agente SDR de DM",
+    reel: "Aprueba o sube el primer Reel de prueba (200+ seguidores)",
+    geo: "Previsualiza la página GEO local en vivo",
+    done: "Listo",
+    open: "Abrir"
+  }
+};
+
+export function renderRealtorActivation(ui) {
+  if (activationComplete(ui.state)) return null;
+  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const copy = ACTIVATE[language];
+  const wrap = ui.el("section", { class: "agent realtor-activate", id: "realtor-activation" });
+  wrap.append(ui.el("h2", { text: copy.title }));
+  const list = ui.el("ol", { class: "realtor-activate-list" });
+  activationSteps(ui.state).forEach((step, index) => {
+    const item = ui.el("li", { class: step.done ? "done" : "" });
+    item.append(ui.el("span", { text: (index + 1) + ". " + copy[step.id] }));
+    item.append(ui.el("span", { class: "mute", text: step.done ? copy.done : copy.open }));
+    if (!step.done && ui.go) {
+      const button = ui.button(copy.open, () => ui.go(step.tab));
+      item.append(button);
+    }
+    list.append(item);
+  });
+  wrap.append(list);
+  return wrap;
+}
+
+export function renderRealtorPlanGate(ui, kind) {
+  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const es = language === "es";
+  const wrap = ui.el("section", { class: "agent", id: "realtor-plan-gate" });
+  wrap.append(ui.el("h2", { text: kind === "visibility" ? (es ? "Visibilidad IA" : "AI Visibility") : (es ? "Página GEO" : "GEO Page") }));
+  wrap.append(ui.el("p", {
+    text: es
+      ? "Local GEO y Visibilidad IA forman parte del plan Growth de $497/mes."
+      : "Local GEO and AI Visibility are part of the $497/mo Growth plan."
+  }));
+  wrap.append(ui.el("a", { class: "btn", href: "#billing", text: es ? "Ir a facturación" : "Go to Billing" }));
+  wrap.append(ui.el("a", { class: "btn ghost", href: "/pricing/", text: es ? "Ver precios" : "See pricing" }));
+  return wrap;
+}
+
+export function realtorHasGrowth(ui) {
+  return isGrowthPlan(ui.state && ui.state.realtorBilling);
+}
+
+const DM_COPY = {
+  en: {
+    title: "DM SDR Agent",
+    lede: "Review the prompt, keep one qualifying question per turn, then turn the agent on after Instagram is connected.",
+    on: "DM Setter ON",
+    off: "DM Setter OFF",
+    turnOn: "Turn ON",
+    turnOff: "Turn OFF",
+    prompt: "System prompt",
+    booking: "Booking link",
+    save: "Save prompt and booking link",
+    saved: "Prompt and booking link saved.",
+    guide: "Ask one qualifying question per turn. When the person is qualified, send only the booking link. Do not promise income, rankings, or closings.",
+    needIg: "Connect Instagram before turning the DM SDR Agent on.",
+    needPrompt: "Save a system prompt before turning the DM SDR Agent on.",
+    chats: "Live DM conversations and leads"
+  },
+  es: {
+    title: "Agente SDR de DM",
+    lede: "Revisa el prompt, mantén una pregunta de calificación por turno y enciende el agente cuando Instagram esté conectado.",
+    on: "Setter de DM ENCENDIDO",
+    off: "Setter de DM APAGADO",
+    turnOn: "Encender",
+    turnOff: "Apagar",
+    prompt: "Prompt del sistema",
+    booking: "Enlace de agenda",
+    save: "Guardar prompt y enlace",
+    saved: "Prompt y enlace guardados.",
+    guide: "Haz una pregunta de calificación por turno. Cuando la persona esté calificada, envía solo el enlace de agenda. No prometas ingresos, rankings ni cierres.",
+    needIg: "Conecta Instagram antes de encender el Agente SDR de DM.",
+    needPrompt: "Guarda un prompt del sistema antes de encender el Agente SDR de DM.",
+    chats: "Conversaciones y leads de DM en vivo"
+  }
+};
+
+export function renderRealtorDm(ui) {
+  const language = (ui.state && ui.state.language) === "es" ? "es" : "en";
+  const copy = DM_COPY[language];
+  const wrap = ui.el("section", { class: "acq realtor-dm", id: "realtor-dm" });
+  wrap.append(ui.el("h2", { text: copy.title }));
+  wrap.append(ui.el("p", { text: copy.lede }));
+  wrap.append(dmSwitchCard(ui, copy));
+  wrap.append(dmEditorCard(ui, copy));
+  wrap.append(ui.el("h3", { text: copy.chats }));
+  wrap.append(renderChats(ui));
+  return wrap;
+}
+
+function dmSwitchCard(ui, copy) {
+  const on = setterSwitchOn(ui.state.agentSwitches);
+  const card = ui.el("article", { class: "agent", id: "realtor-dm-switch" });
+  card.append(ui.el("p", { class: on ? "integration-status on" : "integration-status", role: "status", text: on ? copy.on : copy.off }));
+  if (ui.state.canEdit) {
+    card.append(ui.button(on ? copy.turnOff : copy.turnOn, () => toggleRealtorSetter(ui, !on, copy)));
+  }
+  return card;
+}
+
+function dmEditorCard(ui, copy) {
+  const card = ui.el("article", { class: "agent", id: "realtor-dm-editor" });
+  card.append(ui.el("p", { class: "mute", text: copy.guide }));
+  const booking = ui.el("input", {
+    id: "realtor-booking-link",
+    type: "url",
+    value: (ui.state.realtorOnboarding && ui.state.realtorOnboarding.booking_link)
+      || (ui.state.settings && ui.state.settings.booking_fallback_url)
+      || ui.state.bookingLink
+      || ""
+  });
+  const prompt = ui.el("textarea", { id: "realtor-setter-prompt", rows: "14" });
+  prompt.value = ui.state.setterDraft != null ? ui.state.setterDraft : (ui.state.setterPrompt || "");
+  prompt.addEventListener("input", () => { ui.state.setterDraft = prompt.value; });
+  card.append(ui.el("label", { text: copy.booking }, [booking]));
+  card.append(ui.el("label", { text: copy.prompt }, [prompt]));
+  if (ui.state.canEdit) {
+    card.append(ui.button(copy.save, () => saveRealtorDm(ui, prompt.value, booking.value, copy)));
+  }
+  return card;
+}
+
+async function saveRealtorDm(ui, promptBody, bookingLink, copy) {
+  const body = String(promptBody || "").trim();
+  const link = String(bookingLink || "").trim();
+  if (!body) {
+    ui.toast(copy.needPrompt, "bad");
+    return;
+  }
+  if (link && !/^https:\/\//i.test(link)) {
+    ui.toast(copy.booking, "bad");
+    return;
+  }
+  const promptSaved = await ui.state.supabase.from("acq_agent_prompts").upsert({
+    business_id: ui.state.businessId,
+    agent_key: "setter",
+    body,
+    tested_at: null,
+    updated_at: new Date().toISOString()
+  });
+  if (promptSaved.error) {
+    ui.toast(promptSaved.error.message, "bad");
+    return;
+  }
+  if (link) {
+    await ui.state.supabase.from("acq_realtor_onboarding").update({ booking_link: link, updated_at: new Date().toISOString() }).eq("business_id", ui.state.businessId);
+    if (ui.saveBookingLink) await ui.saveBookingLink(link);
+  }
+  ui.state.setterPrompt = body;
+  ui.state.setterDraft = body;
+  ui.toast(copy.saved);
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
+}
+
+async function toggleRealtorSetter(ui, enabled, copy) {
+  if (enabled) {
+    if (!instagramReady(ui.state)) {
+      ui.toast(copy.needIg, "bad");
+      return;
+    }
+    if (!String(ui.state.setterPrompt || "").trim()) {
+      ui.toast(copy.needPrompt, "bad");
+      return;
+    }
+  }
+  const saved = await ui.state.supabase.from("acq_agent_switches").upsert({
+    business_id: ui.state.businessId,
+    agent_key: "setter",
+    enabled: enabled === true,
+    updated_at: new Date().toISOString()
+  });
+  if (saved.error) {
+    ui.toast(saved.error.message, "bad");
+    return;
+  }
+  if (enabled) {
+    await ui.state.supabase.from("acq_dm_controls").upsert({
+      business_id: ui.state.businessId,
+      enabled: true,
+      updated_at: new Date().toISOString()
+    });
+  }
+  ui.state.agentSwitches = (ui.state.agentSwitches || []).filter((row) => row.agent_key !== "setter").concat([{ agent_key: "setter", enabled: enabled === true }]);
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
 }

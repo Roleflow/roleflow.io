@@ -31,17 +31,19 @@ assert.equal(isRealtorModule("realtor_lo"), true);
 assert.equal(navGroupsForModule("core"), NAV_GROUPS);
 assert.deepEqual(
   navGroupsForModule("realtor_lo").flatMap((group) => group.items.map((item) => item.tab)),
-  ["reels", "geo", "visibility", "billing"]
+  ["dm", "reels", "geo", "visibility", "billing"]
 );
-assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "Reels");
-assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "GEO Page");
-assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "AI Visibility");
+assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "DM SDR Agent");
+assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "Reels");
+assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "GEO Page");
+assert.equal(REALTOR_NAV_GROUPS[0].items[3].label.en, "AI Visibility");
 assert.equal(canonicalCoreTab("dashboard"), "dashboard");
 assert.equal(canonicalCoreTab("billing"), "settings");
 assert.equal(canonicalTab("dashboard"), "dashboard");
 assert.equal(canonicalTab("chats", "core"), "chats");
 assert.equal(canonicalTab("dashboard", "realtor_lo"), "reels");
-assert.equal(canonicalTab("chats", "realtor_lo"), "reels");
+assert.equal(canonicalTab("chats", "realtor_lo"), "dm");
+assert.equal(canonicalTab("dm", "realtor_lo"), "dm");
 assert.equal(canonicalTab("geo", "realtor_lo"), "geo");
 assert.equal(canonicalTab("billing", "realtor_lo"), "billing");
 
@@ -183,7 +185,8 @@ const valid = validateOnboarding({
   full_name: "Ada Ruiz",
   company: "Ruiz Lending",
   market: "Miami",
-  website: "https://example.com"
+  website: "https://example.com",
+  booking_link: "https://calendly.com/ada/intro"
 });
 assert.equal(valid.ok, true);
 assert.equal(valid.answers.language, "es");

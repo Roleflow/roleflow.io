@@ -131,7 +131,8 @@ const structured = validateOnboarding({
   company: "The Grimaldo Group",
   county: "Maricopa",
   state: "AZ",
-  timezone: "America/Phoenix"
+  timezone: "America/Phoenix",
+  booking_link: "https://calendly.com/juan/intro"
 });
 assert.equal(structured.ok, true);
 assert.equal(structured.answers.market, "Maricopa, AZ");

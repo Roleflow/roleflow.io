@@ -106,6 +106,11 @@ function paint(state) {
   form.append(field("website", copy.website, answers.website));
   form.append(field("ideal_client", copy.ideal_client, answers.ideal_client, true));
   form.append(field("offer", copy.offer, answers.offer, true));
+  const booking = field("booking_link", copy.booking_link, answers.booking_link);
+  booking.querySelector("input").type = "url";
+  booking.querySelector("input").placeholder = "https://calendly.com/...";
+  form.append(booking);
+  form.append(el("p", { class: "mute", text: copy.booking_hint }));
   form.append(el("p", { class: "err", id: "form-error", role: "alert" }));
   form.append(el("button", { class: "btn", type: "submit", text: copy.save }));
   form.addEventListener("submit", (event) => submit(event, state));
@@ -170,7 +175,8 @@ async function submit(event, state) {
     instagram: document.getElementById("instagram").value,
     website: document.getElementById("website").value,
     ideal_client: document.getElementById("ideal_client").value,
-    offer: document.getElementById("offer").value
+    offer: document.getElementById("offer").value,
+    booking_link: document.getElementById("booking_link").value
   });
   if (!checked.ok) {
     if (errorEl) errorEl.textContent = copy.error;
@@ -222,7 +228,7 @@ async function boot() {
   if (!workspace) {
     paint({ ready: false, note: copy.checkout });
     const retry = el("p", { class: "links" });
-    retry.append(el("a", { href: "/signup/realtor/", text: language === "es" ? "Ir al checkout" : "Go to checkout" }));
+    retry.append(el("a", { href: "/pricing/", text: language === "es" ? "Ver precios" : "See pricing" }));
     root.append(retry);
     return;
   }
