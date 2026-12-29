@@ -109,6 +109,9 @@ async function runCommand(admin, env, command, fetchImpl, nowMs, read) {
   }
 
   const graceDays = numberEnv(read("REALTOR_GRACE_DAYS"), DEFAULT_GRACE_DAYS);
+  if (command.kind === "invoice_paid") {
+    command = { ...command, top5: await growthTop5Reached(admin, billing) };
+  }
   const result = applyRealtorBilling(billing, command, nowMs, { graceDays });
   if (!result.ok || !result.row) {
     return { response: json(400, { ok: false, error: "The billing row could not be updated." }) };
@@ -154,6 +157,10 @@ async function provisionCheckout(admin, env, command, fetchImpl) {
   if (!introPlan) return { response: json(400, { ok: false, error: "The checkout is missing a plan." }) };
 
   const profile = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
+  const subscription = await readSubscription(fetchImpl, env.STRIPE_SECRET_KEY, command.subscriptionId);
+  const trialing = (subscription && subscription.status === "trialing") || command.status === "trialing";
+  const trialEnd = unixIso(subscription && subscription.trial_end) || command.trialEnd || null;
+  const periodEnd = trialEnd || unixIso(subscription && subscription.current_period_end) || command.periodEnd || null;
   const provisioned = await admin.rpc("realtor_provision_workspace", {
     p_user: userId,
     p_name: (profile.data && profile.data.full_name) || name || "Cliente",
@@ -162,8 +169,8 @@ async function provisionCheckout(admin, env, command, fetchImpl) {
     p_customer_id: command.customerId || "",
     p_subscription_id: command.subscriptionId || "",
     p_price_id: command.priceId || priceIdFor(introPlan, env),
-    p_status: "active",
-    p_period_end: null
+    p_status: trialing ? "trialing" : "active",
+    p_period_end: periodEnd
   });
   if (provisioned.error || !provisioned.data) {
     return { response: json(500, { ok: false, error: "The workspace could not be provisioned." }) };
@@ -241,6 +248,30 @@ function persistBilling(row) {
     canceled_at: row.canceled_at,
     updated_at: row.updated_at
   };
+}
+
+async function readSubscription(fetchImpl, secret, subscriptionId) {
+  if (!secret || !subscriptionId || typeof fetchImpl !== "function") return null;
+  const response = await fetchImpl("https://api.stripe.com/v1/subscriptions/" + encodeURIComponent(subscriptionId), {
+    headers: { Authorization: "Bearer " + secret }
+  }).catch(() => null);
+  if (!response) return null;
+  return response.json().catch(() => null);
+}
+
+function unixIso(unix) {
+  if (!unix) return "";
+  const ms = Number(unix) * (Number(unix) < 1e12 ? 1000 : 1);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : "";
+}
+
+async function growthTop5Reached(admin, billing) {
+  if (!billing || billing.intro_plan !== "intro_497") return false;
+  const scores = await admin.from("ai_visibility_weekly_scores")
+    .select("passed, month3_status, week_start")
+    .eq("business_id", billing.business_id);
+  const rows = (scores && scores.data) || [];
+  return rows.some((row) => row && (row.passed === true || row.month3_status === "month3_option_review"));
 }
 
 async function loadBilling(admin, command) {

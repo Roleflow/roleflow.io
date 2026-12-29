@@ -132,6 +132,8 @@ const structured = validateOnboarding({
   county: "Maricopa",
   state: "AZ",
   timezone: "America/Phoenix",
+  website: "https://grimaldo.example",
+  instagram: "@grimaldo",
   booking_link: "https://calendly.com/juan/intro"
 });
 assert.equal(structured.ok, true);
@@ -151,7 +153,7 @@ assert.match(read("supabase/functions/_shared/ig-gateway.js"), /API_BASE = "http
 assert.match(read("supabase/functions/realtor-reels-tick/index.ts"), /realtor-reels-tick|tickWorkspace/);
 assert.match(read("supabase/config.toml"), /\[functions\.realtor-reels-tick\]\nverify_jwt = false/);
 assert.match(read("workers/realtor-reels-renderer/Dockerfile"), /realtor-reels-renderer/);
-assert.match(read("account/realtor-onboarding/app.js"), /Connect Instagram|copy.connect/);
+assert.match(read("account/realtor-onboarding/app.js"), /Connect Instagram|copy\.connect|copy\(\)\.connect/);
 assert.doesNotMatch(read("acquire/realtor-pages.js"), /Zernio|Grok Bot/);
 assert.doesNotMatch(read("account/realtor-onboarding/app.js"), /Zernio|Grok Bot/);
 assert.doesNotMatch(read("account/realtor-onboarding/form-model.js"), /Zernio|Grok Bot/);

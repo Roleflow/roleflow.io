@@ -22,6 +22,7 @@ function createHarness(seed = {}) {
   const events = new Set();
   const profiles = (seed.profiles || []).map((row) => ({ ...row }));
   const billing = (seed.billing || []).map((row) => ({ ...row }));
+  const scores = (seed.scores || []).map((row) => ({ ...row }));
   const workspaces = [
     { id: "core-roleflow", name: "Roleflow", product_module: "core" },
     { id: "core-vam", name: "Value Add Marketing", product_module: "core" },
@@ -34,6 +35,7 @@ function createHarness(seed = {}) {
     if (table === "profiles") return profiles;
     if (table === "acq_workspace_billing") return billing;
     if (table === "acq_workspaces") return workspaces;
+    if (table === "ai_visibility_weekly_scores") return scores;
     return [];
   }
 
@@ -66,7 +68,10 @@ function createHarness(seed = {}) {
         };
       },
       then(resolve, reject) {
-        return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+        const data = rowsFor(table).filter((item) => filters.every(([column, value]) => (
+          String(item[column] || "").toLowerCase() === String(value || "").toLowerCase()
+        )));
+        return Promise.resolve({ data, error: null }).then(resolve, reject);
       }
     };
     return api;
@@ -155,7 +160,16 @@ function createHarness(seed = {}) {
         return { ok: true, json: async () => ({ data: [{ price: { id: state.linePrice } }] }) };
       }
       if (String(url).includes("/subscriptions/") && (!options || options.method !== "POST")) {
-        return { ok: true, json: async () => ({ id: "sub", items: { data: [{ id: "si_1" }] } }) };
+        return {
+          ok: true,
+          json: async () => ({
+            id: "sub",
+            status: state.subscriptionStatus || "active",
+            trial_end: state.trialEnd || null,
+            current_period_end: state.periodEnd || null,
+            items: { data: [{ id: "si_1" }] }
+          })
+        };
       }
       return { ok: true, json: async () => ({ id: "sub_ok" }) };
     }
@@ -447,12 +461,83 @@ const invoice = await post({
 }, paid, lifecycleEnv);
 assert.equal(invoice.status, 200);
 assert.equal(invoice.body.kind, "invoice_paid");
-assert.equal(paid.billing[0].active_plan, "share_10");
-assert.equal(paid.billing[0].transition_state, "month3");
+assert.equal(paid.billing[0].active_plan, "intro_497");
 assert.equal(paid.billing[0].billing_month, 3);
-const switchCall = paid.calls.find((call) => call.op === "fetch" && call.method === "POST" && String(call.url).includes("/subscriptions/"));
+assert.equal(paid.calls.some((call) => call.op === "fetch" && call.method === "POST" && String(call.url).includes("/subscriptions/")), false);
+
+const paidTop5 = createHarness({
+  ...billingSeed(),
+  scores: [{ business_id: "ws-life", passed: true, month3_status: "month3_option_review" }]
+});
+const invoiceTop5 = await post({
+  id: "evt_invoice_top5",
+  type: "invoice.paid",
+  data: { object: { id: "in_2", customer: "cus_life", subscription: "sub_life", amount_paid: 49700, billing_reason: "subscription_cycle" } }
+}, paidTop5, lifecycleEnv);
+assert.equal(invoiceTop5.status, 200);
+assert.equal(paidTop5.billing[0].active_plan, "share_10");
+assert.equal(paidTop5.billing[0].transition_state, "month3");
+assert.equal(paidTop5.billing[0].billing_month, 3);
+const switchCall = paidTop5.calls.find((call) => call.op === "fetch" && call.method === "POST" && String(call.url).includes("/subscriptions/"));
 assert.match(String(switchCall.body), /price_share/);
 assert.doesNotMatch(String(switchCall.body), /items\[0\]\[quantity\]/);
+
+const trialHarness = createHarness({
+  billing: [{
+    business_id: "ws-trial",
+    owner_id: "user-trial",
+    intro_plan: "intro_397",
+    month3_option: "flat_797",
+    active_plan: "intro_397",
+    billing_month: 1,
+    transition_state: "intro",
+    stripe_customer_id: "cus_trial",
+    stripe_subscription_id: "sub_trial",
+    billing_status: "trialing",
+    last_paid_invoice_id: null
+  }]
+});
+const trialInvoice = await post({
+  id: "evt_trial_invoice",
+  type: "invoice.paid",
+  data: {
+    object: {
+      id: "in_trial",
+      customer: "cus_trial",
+      billing_reason: "subscription_create",
+      amount_paid: 0,
+      total: 0,
+      parent: { subscription_details: { subscription: "sub_trial" } }
+    }
+  }
+}, trialHarness);
+assert.equal(trialInvoice.status, 200);
+assert.equal(trialHarness.billing[0].billing_month, 1);
+assert.equal(trialHarness.billing[0].billing_status, "trialing");
+assert.equal(trialHarness.billing[0].last_paid_invoice_id, "in_trial");
+
+const trialProvision = createHarness();
+trialProvision.state.subscriptionStatus = "trialing";
+trialProvision.state.trialEnd = 1798761600;
+const trialCheckout = await post({
+  id: "evt_trial_checkout",
+  type: "checkout.session.completed",
+  data: {
+    object: {
+      id: "cs_trial",
+      payment_status: "no_payment_required",
+      status: "complete",
+      customer: "cus_trial_checkout",
+      subscription: "sub_trial_checkout",
+      customer_details: { email: "trial@example.com", name: "Trial Buyer" },
+      metadata: { plan: "growth", source: "plan_checkout", product_module: "realtor_lo" }
+    }
+  }
+}, trialProvision, { STRIPE_SECRET_KEY: "sk_test" });
+assert.equal(trialCheckout.status, 200);
+assert.equal(trialCheckout.body.kind, "provision");
+assert.equal(trialProvision.calls.find((call) => call.name === "realtor_provision_workspace").args.p_status, "trialing");
+assert.equal(trialProvision.calls.find((call) => call.name === "realtor_provision_workspace").args.p_period_end, "2027-01-01T00:00:00.000Z");
 
 const failedPay = createHarness(billingSeed());
 const failed = await post({
@@ -545,12 +630,16 @@ assert.equal(session.params.get("success_url"), "https://www.roleflow.io/pricing
 assert.equal(session.params.get("metadata[plan]"), "growth");
 assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
 assert.equal(session.params.get("subscription_data[metadata][product_module]"), "realtor_lo");
+assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(checkoutSessionParams({ plan: "starter", priceId: "price_397", origin: "https://www.roleflow.io" }).params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(checkoutSessionParams({ plan: "county", priceId: "price_797", origin: "https://www.roleflow.io" }).params.get("subscription_data[trial_period_days]"), null);
 
 const success = checkoutReturnState("?checkout=success");
 assert.equal(success.kind, "success");
-assert.equal(success.title, "Pago recibido");
+assert.equal(success.title, "Prueba gratuita de 3 días activada");
+assert.match(success.body, /Prueba gratuita de 3 días activada/);
 assert.match(success.body, /correo/);
-assert.match(success.body, /onboarding/);
+assert.match(success.body, /configuración inicial/);
 assert.equal(success.primaryHref, ONBOARDING_PATH);
 assert.equal(success.primaryLabel, "Abrir onboarding");
 assert.equal(success.secondaryHref, ACCOUNT_PATH);

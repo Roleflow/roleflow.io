@@ -6,6 +6,12 @@ function stripeId(value) {
   return value.id || "";
 }
 
+export function subscriptionIdFrom(object) {
+  if (!object) return "";
+  return stripeId(object.subscription)
+    || stripeId(object.parent && object.parent.subscription_details && object.parent.subscription_details.subscription);
+}
+
 function periodEndIso(object) {
   const unix = object && (object.current_period_end || (object.lines && object.lines.data && object.lines.data[0] && object.lines.data[0].period && object.lines.data[0].period.end));
   if (!unix) return "";
@@ -46,7 +52,7 @@ export function interpretRealtorEvent(event, env) {
       month3Option,
       activePlan: (selfServePlan && selfServePlan.activePlan) || introPlan,
       customerId: stripeId(object.customer),
-      subscriptionId: stripeId(object.subscription),
+      subscriptionId: subscriptionIdFrom(object),
       priceId: (selfServePlan && selfServePlan.priceId) || metadata.price_id || "",
       email: (object.customer_details && object.customer_details.email) || object.customer_email || "",
       name: (object.customer_details && object.customer_details.name) || ""
@@ -55,11 +61,11 @@ export function interpretRealtorEvent(event, env) {
 
   if (type === "checkout.session.async_payment_failed") {
     if (isOutreacherCheckout(object)) return { kind: "ignore", reason: "outreacher" };
-    if (!stripeId(object.customer) && !stripeId(object.subscription)) return { kind: "ignore", reason: "async_payment_failed" };
+    if (!stripeId(object.customer) && !subscriptionIdFrom(object)) return { kind: "ignore", reason: "async_payment_failed" };
     return {
       kind: "payment_failed",
       customerId: stripeId(object.customer),
-      subscriptionId: stripeId(object.subscription)
+      subscriptionId: subscriptionIdFrom(object)
     };
   }
 
@@ -67,9 +73,12 @@ export function interpretRealtorEvent(event, env) {
     return {
       kind: "invoice_paid",
       customerId: stripeId(object.customer),
-      subscriptionId: stripeId(object.subscription),
+      subscriptionId: subscriptionIdFrom(object),
       invoiceId: object.id || "",
       periodEnd: periodEndIso(object),
+      billingReason: object.billing_reason || "",
+      amountPaid: object.amount_paid,
+      total: object.total,
       priceId: (object.lines && object.lines.data && object.lines.data[0] && object.lines.data[0].price && object.lines.data[0].price.id) || ""
     };
   }
@@ -78,7 +87,7 @@ export function interpretRealtorEvent(event, env) {
     return {
       kind: "payment_failed",
       customerId: stripeId(object.customer),
-      subscriptionId: stripeId(object.subscription)
+      subscriptionId: subscriptionIdFrom(object)
     };
   }
 
@@ -86,7 +95,7 @@ export function interpretRealtorEvent(event, env) {
     return {
       kind: "invoice_upcoming",
       customerId: stripeId(object.customer),
-      subscriptionId: stripeId(object.subscription)
+      subscriptionId: subscriptionIdFrom(object)
     };
   }
 

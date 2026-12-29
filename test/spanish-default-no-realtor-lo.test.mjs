@@ -183,6 +183,8 @@ const checked = validateOnboarding({
   county: "Harris",
   state: "TX",
   timezone: "America/Chicago",
+  website: "chen.example",
+  instagram: "@mayachen",
   booking_link: "https://calendly.com/maya/intro"
 });
 assert.equal(checked.ok, true);
