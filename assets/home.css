@@ -34,7 +34,6 @@ main{overflow-x:clip}
 .nav-links{display:flex;gap:28px;margin:0;align-items:center;justify-content:center;min-width:0}
 .nav-links a{color:rgba(255,255,255,.82);text-decoration:none;font-weight:500;font-size:.95rem;transition:color .25s ease;white-space:nowrap}
 .nav-links a:hover{color:#fff}
-.soon{margin-left:6px;color:#c4b6ef;font-size:.75rem;font-style:italic;font-family:var(--serif)}
 .nav-actions{display:flex;align-items:center;gap:8px;justify-self:end}
 .lang-toggle{display:flex;align-items:center;gap:4px}
 .lang-toggle button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#d7dcf0;font:600 .78rem var(--b);cursor:pointer}
@@ -370,6 +369,7 @@ html.js-motion [data-reveal].is-in{opacity:1;transform:none;transition:transform
 .hired-compare-label{flex-basis:100%;margin:2px 0 0;font:500 .78rem/1.4 var(--b);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .plan-group{margin-top:8px}
 .plan-group h4{margin:12px 0 0;color:#eadcff;font:600 .78rem/1.2 var(--b);letter-spacing:.14em;text-transform:uppercase}
+.plan-card .value-stack li{color:var(--ink)}
 .plan-callout,.plan-bounds{margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);color:var(--mute);font-size:.95rem}
 .plan-callout{border-color:rgba(255,138,61,.45);background:rgba(255,138,61,.1);color:var(--ink)}
 .plan-callout strong{color:#FF8A3D}
