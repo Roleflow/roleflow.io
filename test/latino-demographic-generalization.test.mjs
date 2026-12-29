@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { COPY, ROLES, validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import { COPY, ROLES, validateOnboarding } from "../account/onboarding/form-model.js";
 import { buildRealtorSetterPrompt, roleLabel, starterFaqs } from "../acquire/realtor-client.mjs";
 import { fallbackFaqs } from "../geo/geo-faq.js";
 import { renderGeoPage } from "../geo/geo-render.js";
@@ -71,9 +71,9 @@ assert.match(migration, /Core workspaces and live DM setter backend functions st
 
 assert.equal(COPY.en.title, "Roleflow Workspace Setup");
 assert.equal(COPY.es.title, "Configuración del espacio Roleflow");
-assert.match(read("account/realtor-onboarding/index.html"), /Configuración del espacio Roleflow/);
-assert.match(read("account/realtor-onboarding/app.js"), /BUSINESS_TYPE_OPTIONS/);
-assert.doesNotMatch(read("account/realtor-onboarding/form-model.js"), /Brokerage or company|Realtor and loan officer onboarding/);
+assert.match(read("account/onboarding/index.html"), /Configuración del espacio Roleflow/);
+assert.match(read("account/onboarding/app.js"), /BUSINESS_TYPE_OPTIONS/);
+assert.doesNotMatch(read("account/onboarding/form-model.js"), /Brokerage or company|Realtor and loan officer onboarding/);
 
 const coachingPrompt = buildRealtorSetterPrompt({
   language: "en",

@@ -242,7 +242,7 @@ export async function sendWorkspaceSignIn(auth, email, redirectTo) {
 
 export function onboardingRedirect(origin) {
   const site = String(origin || "https://www.roleflow.io").replace(/\/$/, "");
-  return site + "/account/realtor-onboarding/";
+  return site + "/account/onboarding/";
 }
 
 export async function attachCheckoutPrices(event, { secret, fetchImpl }) {

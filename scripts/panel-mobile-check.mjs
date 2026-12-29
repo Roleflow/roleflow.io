@@ -58,7 +58,8 @@ const SCREENS = [
   ["many businesses", P + "&many=1#dashboard", click("#nav-toggle")],
   ["login", "/login/"],
   ["signup", "/signup/"],
-  ["onboarding", "/account/onboarding/?preview=1"]
+  ["onboarding", "/account/onboarding/?preview=1"],
+  ["intake", "/account/intake/?preview=1"]
 ];
 
 function inspect() {

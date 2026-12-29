@@ -188,7 +188,7 @@ assert.doesNotMatch(homepage, /Book your call|Book a call|book a call/i);
 assert.doesNotMatch(homepage, /calendar\.app\.google/);
 assert.match(homepage, /href="#precios"[^>]*>Ver planes y empezar/);
 assert.match(homepage, /data-plan="starter"/);
-assert.match(homepage, /\/account\/realtor-onboarding\//);
+assert.match(homepage, /\/account\/onboarding\//);
 assert.match(homepage, /Motor de captación de clientes con IA/);
 assert.match(homepage, /id="start"/);
 assert.doesNotMatch(homepage, /id="qz"/);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { COPY, BUSINESS_TYPE_OPTIONS, ROLES, validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import { COPY, BUSINESS_TYPE_OPTIONS, ROLES, validateOnboarding } from "../account/onboarding/form-model.js";
 import { buildRealtorSetterPrompt, starterFaqs } from "../acquire/realtor-client.mjs";
 import { fallbackFaqs } from "../geo/geo-faq.js";
 import { renderGeoPage } from "../geo/geo-render.js";
@@ -14,6 +14,7 @@ const FORBIDDEN = /\b(realtors?|real estate|loan officers?|mortgages?|brokerages
 
 function visibleCopy(text) {
   return String(text || "")
+    .replace(/\/account\/onboarding\//g, "")
     .replace(/\/account\/realtor-onboarding\//g, "")
     .replace(/\/account\/realtor-lo\//g, "")
     .replace(/\/admin\/realtor-lo\//g, "")
@@ -56,7 +57,7 @@ const terms = read("terms/index.html");
 ].forEach(([route, html]) => {
   assert.doesNotMatch(publicVisibleText(html), /realtor/i, route);
 });
-assert.match(homepage, /href="\/account\/realtor-onboarding\/"/);
+assert.match(homepage, /href="\/account\/onboarding\/"/);
 assert.match(homepage, /la configuración inicial/);
 assert.match(homepage, /workspace onboarding/);
 assert.match(homepage, /<html lang="es">/);
@@ -90,9 +91,9 @@ assert.match(read("assets/home.css"), /\.hired-compare s\{font:700 clamp\(2\.1re
   "about/index.html",
   "faq/index.html",
   "llms.txt",
-  "account/realtor-onboarding/index.html",
-  "account/realtor-onboarding/form-model.js",
-  "account/realtor-onboarding/app.js",
+  "account/onboarding/index.html",
+  "account/onboarding/form-model.js",
+  "account/onboarding/app.js",
   "account/acquisition/index.html",
   "acquire/realtor-client.mjs",
   "acquire/realtor-pages.js",
@@ -117,9 +118,9 @@ assert.deepEqual(BUSINESS_TYPE_OPTIONS.map((row) => row[0]), [
 assert.equal(ROLES.includes("realtor"), false);
 assert.equal(ROLES.includes("loan_officer"), false);
 assert.doesNotMatch(JSON.stringify(COPY), /Realtor|Loan Officer|Real Estate|Mortgage|Brokerage|NMLS|bienes raíces|hipoteca/i);
-assert.match(read("account/realtor-onboarding/index.html"), /<html lang="es">/);
+assert.match(read("account/onboarding/index.html"), /<html lang="es">/);
 assert.match(read("account/acquisition/index.html"), /<html lang="es">/);
-assert.doesNotMatch(read("account/realtor-onboarding/app.js"), /id: "license_id"|getElementById\("license_id"\)/);
+assert.doesNotMatch(read("account/onboarding/app.js"), /id: "license_id"|getElementById\("license_id"\)/);
 
 const prompt = buildRealtorSetterPrompt({
   language: "es",

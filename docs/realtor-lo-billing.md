@@ -62,7 +62,7 @@ Point a Stripe webhook at `https://<project>.supabase.co/functions/v1/realtor-bi
 - `invoice.payment_failed`
 - `invoice.upcoming`
 
-The same endpoint provisions a paying buyer who used a pricing-page Payment Link or `plan-checkout` session and does not already have an account. It verifies `STRIPE_WEBHOOK_SECRET` (or `STRIPE_REALTOR_WEBHOOK_SECRET` when that is set), creates the auth user with the service role, opens the `realtor_lo` workspace, and emails a magic link to `/account/realtor-onboarding/`. `/signup/` stays invitation-only.
+The same endpoint provisions a paying buyer who used a pricing-page Payment Link or `plan-checkout` session and does not already have an account. It verifies `STRIPE_WEBHOOK_SECRET` (or `STRIPE_REALTOR_WEBHOOK_SECRET` when that is set), creates the auth user with the service role, opens the `realtor_lo` workspace, and emails a magic link to `/account/onboarding/`. `/signup/` stays invitation-only.
 
 Also set these function secrets:
 
@@ -72,7 +72,7 @@ Also set these function secrets:
 | `STRIPE_PLAN_497_PRICE_ID` | Public $497/mo price. Defaults to the published price when unset |
 | `STRIPE_PLAN_797_PRICE_ID` | Month 3+ $797/mo price. Defaults to the published price when unset |
 
-Add `https://www.roleflow.io/account/realtor-onboarding/` to the Supabase Auth redirect allow list so the magic link can land on onboarding.
+Add `https://www.roleflow.io/account/onboarding/` to the Supabase Auth redirect allow list so the magic link can land on onboarding.
 
 Apply `supabase/migrations/20261228220000_realtor_billing_event_release.sql` after the Realtor module migration. A failed provisioning attempt releases the Stripe event id so Stripe can retry it. Duplicate deliveries do not send a second sign-in email.
 
@@ -87,7 +87,8 @@ Enable the Stripe Customer Portal for plan switches and card updates.
 ## Pages
 
 - `/signup/realtor/` — bilingual self-serve sign-up and checkout
-- `/account/realtor-onboarding/` — bilingual Roleflow Workspace Setup after checkout
+- `/account/onboarding/` — bilingual Roleflow Workspace Setup after checkout
+- `/account/realtor-onboarding/` — 308 redirect to `/account/onboarding/`, including query strings such as `?preview=1`
 - `/account/acquisition/` — self-serve workspaces see DM SDR Agent, Content Generator, AI GEO Visibility, and Billing. Hosted page controls sit inside AI GEO Visibility. AI GEO Visibility stays on the $497/mo Growth plan.
 
 Failed payments show a recovery banner and a portal link. `cancel_at_period_end` keeps access until the period ends.

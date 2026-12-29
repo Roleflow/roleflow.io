@@ -12,6 +12,26 @@
       "statusCode": 307
     },
     {
+      "source": "/account/realtor-onboarding",
+      "destination": "/account/onboarding/",
+      "statusCode": 308
+    },
+    {
+      "source": "/account/realtor-onboarding/",
+      "destination": "/account/onboarding/",
+      "statusCode": 308
+    },
+    {
+      "source": "/account/realtor-onboarding/index.html",
+      "destination": "/account/onboarding/",
+      "statusCode": 308
+    },
+    {
+      "source": "/account/onboarding",
+      "destination": "/account/onboarding/",
+      "statusCode": 308
+    },
+    {
       "source": "/acquire",
       "destination": "/account/acquisition/",
       "statusCode": 301

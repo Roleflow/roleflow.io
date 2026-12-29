@@ -1,7 +1,7 @@
 // Post-checkout state for /pricing/?checkout=success. The page renders this.
 // Fulfillment stays on the Stripe webhook. This module only describes the banner.
 
-export const ONBOARDING_PATH = "/account/realtor-onboarding/";
+export const ONBOARDING_PATH = "/account/onboarding/";
 export const ACCOUNT_PATH = "/account/";
 
 function lang() {

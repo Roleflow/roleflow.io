@@ -10,7 +10,7 @@ import {
   navGroupsForModule,
   normalizeModule
 } from "../acquire/product-module.mjs";
-import { COPY, validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import { COPY, validateOnboarding } from "../account/onboarding/form-model.js";
 import {
   applyRealtorBilling,
   checkoutAvailable,
@@ -91,7 +91,7 @@ const session = checkoutSessionParams({
 assert.equal(session.ok, true);
 assert.equal(session.params.get("line_items[0][price]"), "price_497");
 assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
-assert.equal(session.params.get("success_url"), "https://www.roleflow.io/account/realtor-onboarding/?checkout=success");
+assert.equal(session.params.get("success_url"), "https://www.roleflow.io/account/onboarding/?checkout=success");
 assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
 assert.doesNotMatch(read("supabase/functions/realtor-checkout/index.ts"), /price_live|sk_live/);
 assert.match(read("supabase/functions/realtor-checkout/index.ts"), /STRIPE_REALTOR_INTRO_397_PRICE_ID/);
@@ -267,8 +267,8 @@ assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).an
 assert.equal(validateOnboarding({ ...valid.answers, website: "" }).ok, false);
 assert.equal(validateOnboarding({ ...valid.answers, instagram: "" }).ok, false);
 assert.equal(COPY.es.save, "Guardar y abrir mi espacio");
-assert.match(read("account/realtor-onboarding/index.html"), /realtor-onboarding\/app.js/);
-assert.match(read("account/realtor-onboarding/app.js"), /realtor_save_onboarding/);
+assert.match(read("account/onboarding/index.html"), /\/account\/onboarding\/app.js/);
+assert.match(read("account/onboarding/app.js"), /realtor_save_onboarding/);
 assert.match(read("signup/realtor/app.js"), /signup_product: "realtor_lo"/);
 assert.match(read("acquire/app.js"), /product_module/);
 assert.match(read("acquire/home.js"), /navGroupsForModule/);
