@@ -4,6 +4,8 @@ import {
   BUSINESS_TYPE_OPTIONS,
   COPY,
   COUNTRY_OPTIONS,
+  GOAL_CLIENTS,
+  GOAL_WINDOWS,
   MARKET_PILLS,
   TONE_STYLES,
   WIZARD_STEPS,
@@ -25,7 +27,24 @@ const root = document.getElementById("realtor-onboarding-app");
 const params = new URLSearchParams(location.search);
 const preview = params.get("preview") === "1";
 let language = normalizeLanguage(params.get("lang") || readStoredLang());
-let state = { ready: false, step: 1, answers: emptyAnswers(language), note: "", businessId: "" };
+let state = { ready: false, step: 1, answers: emptyAnswers(language), note: "", businessId: "", signedIn: false };
+const FALLBACK_PAYMENT_LINKS = {
+  starter: "https://buy.stripe.com/5kQ14obbK8rddRaduPdAk07",
+  growth: "https://buy.stripe.com/aFafZifs0bDp6oI8avdAk08"
+};
+
+function paymentLink(plan) {
+  const links = (typeof window !== "undefined" && window.PLAN_PAYMENT_LINKS) || FALLBACK_PAYMENT_LINKS;
+  return plan === "starter" ? (links.starter || FALLBACK_PAYMENT_LINKS.starter) : (links.growth || FALLBACK_PAYMENT_LINKS.growth);
+}
+
+function guestCheckout() {
+  return preview || !state.signedIn;
+}
+
+function fill(template, values) {
+  return String(template || "").replace(/\{(\w+)\}/g, (_, key) => values[key] == null ? "" : String(values[key]));
+}
 
 function readStoredLang() {
   try {
@@ -111,10 +130,7 @@ function paintLeft() {
   const left = el("section", { class: "wizard-left" });
   const top = el("div", { class: "wizard-topbar" });
   const back = el("button", { class: "wizard-back", type: "button", text: "<", "aria-label": text.back });
-  if (step <= 1) {
-    back.disabled = true;
-    back.style.visibility = "hidden";
-  }
+  if (step <= 1) back.disabled = true;
   back.addEventListener("click", () => {
     state.step = Math.max(1, step - 1);
     paint();
@@ -133,10 +149,16 @@ function paintLeft() {
   form.addEventListener("submit", onSubmit);
   left.append(form);
   left.append(el("p", { class: "wizard-error", id: "form-error", role: "alert" }));
-  const cta = el("button", { class: "wizard-primary", type: "submit", form: "realtor-onboarding-form" });
-  const label = step === 1 ? text.start : step === 6 ? text.save : text.next;
-  cta.textContent = label + " ->";
-  left.append(cta);
+  if (step === 6) {
+    const primary = el("button", { class: "wizard-primary", type: "submit", form: "realtor-onboarding-form" });
+    primary.textContent = (guestCheckout() ? text.start_trial : text.save) + " ->";
+    const secondary = el("a", { class: "wizard-secondary", href: "/pricing/", text: text.see_plans });
+    left.append(primary, secondary);
+  } else {
+    const cta = el("button", { class: "wizard-primary", type: "submit", form: "realtor-onboarding-form" });
+    cta.textContent = (step === 1 ? text.start : text.next) + " ->";
+    left.append(cta);
+  }
   return left;
 }
 
@@ -145,6 +167,28 @@ function paintStep(form, data, text) {
   if (step === 1) {
     form.append(field("website", text.website, data.website, { placeholder: "https://tudominio.com" }));
     form.append(field("instagram", text.instagram, data.instagram ? "@" + String(data.instagram).replace(/^@/, "") : "", { placeholder: "@cuenta" }));
+    const goals = el("div", { class: "wizard-pills" });
+    GOAL_CLIENTS.forEach((value) => {
+      const button = el("button", { type: "button", text: text["goal_clients_" + value], "aria-pressed": String(data.goal_clients) === value ? "true" : "false" });
+      button.addEventListener("click", () => {
+        setAnswers({ goal_clients: value });
+        paint();
+      });
+      goals.append(button);
+    });
+    form.append(el("p", { class: "wizard-label", text: text.goal_clients }));
+    form.append(goals);
+    const windows = el("div", { class: "wizard-pills" });
+    GOAL_WINDOWS.forEach((value) => {
+      const button = el("button", { type: "button", text: text["goal_window_" + value], "aria-pressed": String(data.goal_window) === value ? "true" : "false" });
+      button.addEventListener("click", () => {
+        setAnswers({ goal_window: value });
+        paint();
+      });
+      windows.append(button);
+    });
+    form.append(el("p", { class: "wizard-label", text: text.goal_window }));
+    form.append(windows);
   }
   if (step === 2) {
     const country = el("select", { id: "country" });
@@ -263,15 +307,57 @@ function paintStep(form, data, text) {
     tone.append(prev, label, next);
     form.append(el("p", { class: "wizard-label", text: text.tone }));
     form.append(tone);
+    form.append(el("p", { class: "wizard-label", text: text.plan_title }));
+    const domain = websiteHost(data.website) || "dominio.com";
+    const market = uniqueTags(data.market_tags).join(", ") || data.market || text.preview_empty;
+    const booking = data.booking_link || "https://";
+    [
+      ["sdr", text.plan_sdr_title, text.plan_sdr_body + " " + booking, text.plan_sdr_why],
+      ["reels", text.plan_reels_title, text.plan_reels_body.replace("selected market", market).replace("mercado elegido", market), text.plan_reels_why],
+      ["geo", text.plan_geo_title, text.plan_geo_body.replace("your domain", domain).replace("tu dominio", domain), text.plan_geo_why]
+    ].forEach(([id, title, body, why]) => {
+      const card = el("article", { class: "plan-card" });
+      card.append(el("h2", { text: title }));
+      card.append(el("p", { text: body }));
+      const details = el("details");
+      details.append(el("summary", { text: text.see_why }), el("p", { text: why }));
+      card.append(details);
+      form.append(card);
+    });
   }
   if (step === 6) {
-    const trial = el("div", { class: "trial-box" });
-    trial.append(el("p", { text: text.trial_today }));
-    trial.append(el("p", { text: text.trial_day3 }));
-    form.append(trial);
-    const connect = el("button", { class: "wizard-chip", type: "button", text: copy().connect });
-    connect.addEventListener("click", () => startConnect(connect));
-    form.append(connect);
+    const plans = el("div", { class: "wizard-pills plan-toggle" });
+    [["starter", text.plan_starter], ["growth", text.plan_growth]].forEach(([value, label]) => {
+      const button = el("button", { type: "button", text: label, "aria-pressed": (data.selected_plan || "growth") === value ? "true" : "false" });
+      button.addEventListener("click", () => {
+        setAnswers({ selected_plan: value });
+        paint();
+      });
+      plans.append(button);
+    });
+    form.append(plans);
+    const domain = websiteHost(data.website) || "dominio.com";
+    const handle = normalizeInstagram(data.instagram) || "cuenta";
+    const price = (data.selected_plan || "growth") === "starter" ? "$397/mes" : "$497/mes";
+    const timeline = el("ol", { class: "trial-timeline" });
+    [
+      ["check", text.timeline_today_title, fill(text.timeline_today_body, { domain, handle })],
+      ["mail", text.timeline_remind_title, text.timeline_remind_body],
+      ["card", text.timeline_day3_title, fill(text.timeline_day3_body, { price: language === "en" ? price.replace("/mes", "/mo") : price })]
+    ].forEach(([icon, title, body]) => {
+      const item = el("li");
+      item.append(el("span", { class: "trial-icon " + icon, "aria-hidden": "true" }));
+      const copyBlock = el("div");
+      copyBlock.append(el("strong", { text: title }), el("p", { text: body }));
+      item.append(copyBlock);
+      timeline.append(item);
+    });
+    form.append(timeline);
+    if (!guestCheckout()) {
+      const connect = el("button", { class: "wizard-chip", type: "button", text: copy().connect });
+      connect.addEventListener("click", () => startConnect(connect));
+      form.append(connect);
+    }
   }
 }
 
@@ -318,7 +404,10 @@ function previewForStep() {
     ig.append(el("p", { class: "mute", text: "Instagram" }));
     ig.append(el("p", { class: "ig-handle", text: data.instagram ? "@" + normalizeInstagram(data.instagram) : "@cuenta" }));
     ig.append(el("span", { class: "badge", text: text.badge }));
-    stage.append(browser, ig);
+    const goal = el("div", { class: "ig-card" });
+    goal.append(el("p", { class: "mute", text: text.goal_preview }));
+    goal.append(el("p", { class: "ig-handle", text: text["goal_clients_" + (data.goal_clients || "3")] + " · " + text["goal_window_" + (data.goal_window || "90")] }));
+    stage.append(browser, ig, goal);
   }
   if (step === 2) {
     const card = el("div", { class: "map-card" });
@@ -368,16 +457,23 @@ function previewForStep() {
     stage.append(card);
   }
   if (step === 6) {
-    const card = el("div", { class: "summary-card" });
     const domain = websiteHost(data.website) || "dominio.com";
+    const handle = normalizeInstagram(data.instagram) || "cuenta";
+    const market = uniqueTags(data.market_tags).join(", ") || data.market || (language === "en" ? "your market" : "tu mercado");
+    const search = el("div", { class: "search-card" });
+    search.append(el("p", { class: "badge", text: text.activate_eyebrow }));
+    search.append(el("h2", { text: fill(text.activate_title, { domain, handle }) }));
+    search.append(el("p", { class: "illustrative", text: text.illustrative }));
+    search.append(el("p", { class: "mute", text: fill(text.sample_query, { market }) }));
+    search.append(el("p", { text: fill(text.sample_result, { domain }) }));
+    const card = el("div", { class: "summary-card" });
     card.append(el("p", { class: "check", text: "✓ " + text.summary_ready.replace("{domain}", domain) }));
     const list = el("ul");
     const rows = [
       [text.summary_market, uniqueTags(data.market_tags).join(", ") + " · " + (data.primary_language === "en" ? text.lang_en : data.primary_language === "bilingual" ? text.lang_bilingual : text.lang_es)],
       [text.summary_audience, uniqueTags(data.audiences).join(", ") || text.preview_empty],
       [text.summary_competitors, String(uniqueTags(data.competitors).length)],
-      [text.summary_colors, normalizeHex(data.brand_primary, "#7B4DFF") + " / " + normalizeHex(data.brand_secondary, "#FF8A3D")],
-      [text.instagram, data.instagram ? "@" + normalizeInstagram(data.instagram) : text.preview_empty]
+      [text.summary_colors, normalizeHex(data.brand_primary, "#7B4DFF") + " / " + normalizeHex(data.brand_secondary, "#FF8A3D")]
     ];
     rows.forEach(([label, value]) => {
       const item = el("li");
@@ -385,7 +481,7 @@ function previewForStep() {
       list.append(item);
     });
     card.append(list);
-    stage.append(card);
+    stage.append(search, card);
   }
   return stage;
 }
@@ -486,9 +582,9 @@ async function onSubmit(event) {
     if (errorEl) errorEl.textContent = text.error;
     return;
   }
-  if (preview) {
-    state.note = text.preview;
-    paint();
+  if (guestCheckout()) {
+    try { sessionStorage.setItem("roleflow.onboarding.draft", JSON.stringify(checked.answers)); } catch (_error) { /* private mode */ }
+    location.assign(paymentLink(checked.answers.selected_plan));
     return;
   }
   const supabase = getSupabase();
@@ -510,12 +606,12 @@ async function boot() {
   const text = copy();
   writeLang(language);
   if (preview) {
-    state = { ready: true, preview: true, businessId: "preview", answers: previewAnswers(language), step: 1, note: text.preview };
+    state = { ready: true, preview: true, signedIn: false, businessId: "preview", answers: previewAnswers(language), step: 1, note: text.preview };
     paint();
     return;
   }
   if (!isConfigured()) {
-    state = { ready: false, note: text.checkout, answers: emptyAnswers(language), step: 1 };
+    state = { ready: true, signedIn: false, note: text.preview, answers: previewAnswers(language), step: 1 };
     paint();
     return;
   }
@@ -523,9 +619,13 @@ async function boot() {
   const resolved = await resolveSession(supabase, location.href);
   const user = resolved.session && resolved.session.user;
   if (!user) {
-    const next = "/account/realtor-onboarding/" + location.search;
-    const notice = resolved.errorMessage ? "&notice=" + encodeURIComponent(resolved.errorMessage) : "";
-    location.replace("/login/?next=" + encodeURIComponent(next) + notice);
+    let draft = emptyAnswers(language);
+    try {
+      const stored = sessionStorage.getItem("roleflow.onboarding.draft");
+      if (stored) draft = { ...draft, ...JSON.parse(stored) };
+    } catch (_error) { /* private mode */ }
+    state = { ready: true, signedIn: false, businessId: "", answers: draft.website ? draft : emptyAnswers(language), step: 1, note: "" };
+    paint();
     return;
   }
   state = { ready: false, note: params.get("checkout") === "success" ? text.waiting : text.body, answers: emptyAnswers(language), step: 1 };
@@ -550,6 +650,7 @@ async function boot() {
   if (existing.data && existing.data.language) writeLang(existing.data.language);
   state = {
     ready: true,
+    signedIn: true,
     businessId: workspace.id,
     answers: loaded,
     step: 1,

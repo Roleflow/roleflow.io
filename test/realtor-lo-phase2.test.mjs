@@ -266,7 +266,7 @@ assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).ok
 assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).answers.website, "https://example.com");
 assert.equal(validateOnboarding({ ...valid.answers, website: "" }).ok, false);
 assert.equal(validateOnboarding({ ...valid.answers, instagram: "" }).ok, false);
-assert.equal(COPY.es.save, "Se ve bien");
+assert.equal(COPY.es.save, "Guardar y abrir mi espacio");
 assert.match(read("account/realtor-onboarding/index.html"), /realtor-onboarding\/app.js/);
 assert.match(read("account/realtor-onboarding/app.js"), /realtor_save_onboarding/);
 assert.match(read("signup/realtor/app.js"), /signup_product: "realtor_lo"/);
