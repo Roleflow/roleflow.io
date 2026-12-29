@@ -92,6 +92,7 @@ assert.equal(session.ok, true);
 assert.equal(session.params.get("line_items[0][price]"), "price_497");
 assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
 assert.equal(session.params.get("success_url"), "https://www.roleflow.io/account/realtor-onboarding/?checkout=success");
+assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
 assert.doesNotMatch(read("supabase/functions/realtor-checkout/index.ts"), /price_live|sk_live/);
 assert.match(read("supabase/functions/realtor-checkout/index.ts"), /STRIPE_REALTOR_INTRO_397_PRICE_ID/);
 assert.match(read("supabase/config.toml"), /\[functions\.realtor-billing\]\nverify_jwt = false/);
@@ -127,16 +128,67 @@ assert.equal(started.row.active_plan, "intro_397");
 assert.equal(started.row.billing_month, 1);
 assert.equal(started.row.transition_state, "intro");
 
-const firstPaid = applyRealtorBilling(started.row, { kind: "invoice_paid", invoiceId: "in_1" }, Date.parse("2026-12-01T00:00:00Z"));
-assert.equal(firstPaid.row.billing_month, 2);
+const trialInvoice = applyRealtorBilling(started.row, {
+  kind: "invoice_paid",
+  invoiceId: "in_trial",
+  billingReason: "subscription_create",
+  amountPaid: 0,
+  total: 0,
+  periodEnd: "2026-12-04T00:00:00.000Z"
+}, Date.parse("2026-12-01T00:00:00Z"));
+assert.equal(trialInvoice.row.billing_month, 1);
+assert.equal(trialInvoice.row.billing_status, "trialing");
+assert.equal(trialInvoice.row.last_paid_invoice_id, "in_trial");
+assert.equal(trialInvoice.switchTo, "");
+
+const firstPaid = applyRealtorBilling(trialInvoice.row, {
+  kind: "invoice_paid",
+  invoiceId: "in_1",
+  billingReason: "subscription_cycle",
+  amountPaid: 39700,
+  total: 39700
+}, Date.parse("2026-12-04T00:00:00Z"));
+assert.equal(firstPaid.row.billing_month, 1);
+assert.equal(firstPaid.row.billing_status, "active");
 assert.equal(firstPaid.switchTo, "");
-const replay = applyRealtorBilling(firstPaid.row, { kind: "invoice_paid", invoiceId: "in_1" }, Date.parse("2026-12-01T00:00:00Z"));
+const replay = applyRealtorBilling(firstPaid.row, { kind: "invoice_paid", invoiceId: "in_1" }, Date.parse("2026-12-04T00:00:00Z"));
 assert.equal(replay.duplicate, true);
-const secondPaid = applyRealtorBilling(firstPaid.row, { kind: "invoice_paid", invoiceId: "in_2" }, Date.parse("2027-01-01T00:00:00Z"));
-assert.equal(secondPaid.row.billing_month, 3);
-assert.equal(secondPaid.switchTo, "flat_797");
-assert.equal(month3Due(secondPaid.row), true);
-const switched = applyRealtorBilling(secondPaid.row, { kind: "month3_applied", plan: "flat_797", priceId: "price_797" }, Date.parse("2027-01-01T00:00:00Z"));
+const secondPaid = applyRealtorBilling(firstPaid.row, {
+  kind: "invoice_paid",
+  invoiceId: "in_2",
+  billingReason: "subscription_cycle",
+  amountPaid: 39700
+}, Date.parse("2027-01-04T00:00:00Z"));
+assert.equal(secondPaid.row.billing_month, 2);
+assert.equal(secondPaid.switchTo, "");
+const thirdPaid = applyRealtorBilling(secondPaid.row, {
+  kind: "invoice_paid",
+  invoiceId: "in_3",
+  billingReason: "subscription_cycle",
+  amountPaid: 39700
+}, Date.parse("2027-02-04T00:00:00Z"));
+assert.equal(thirdPaid.row.billing_month, 3);
+assert.equal(thirdPaid.switchTo, "");
+assert.equal(month3Due(thirdPaid.row), true);
+
+const growthStarted = applyRealtorBilling(null, { ...provision, introPlan: "intro_497", month3Option: "flat_797" }, Date.parse("2026-12-01T00:00:00Z"));
+const growthTrial = applyRealtorBilling(growthStarted.row, {
+  kind: "invoice_paid",
+  invoiceId: "in_g0",
+  billingReason: "subscription_create",
+  amountPaid: 0,
+  total: 0
+}, Date.parse("2026-12-01T00:00:00Z"));
+const growthFirst = applyRealtorBilling(growthTrial.row, { kind: "invoice_paid", invoiceId: "in_g1", amountPaid: 49700 }, Date.parse("2026-12-04T00:00:00Z"));
+const growthSecond = applyRealtorBilling(growthFirst.row, { kind: "invoice_paid", invoiceId: "in_g2", amountPaid: 49700 }, Date.parse("2027-01-04T00:00:00Z"));
+assert.equal(growthSecond.row.billing_month, 2);
+const growthThirdNoTop5 = applyRealtorBilling(growthSecond.row, { kind: "invoice_paid", invoiceId: "in_g3", amountPaid: 49700, top5: false }, Date.parse("2027-02-04T00:00:00Z"));
+assert.equal(growthThirdNoTop5.row.billing_month, 3);
+assert.equal(growthThirdNoTop5.switchTo, "");
+const growthThirdTop5 = applyRealtorBilling(growthSecond.row, { kind: "invoice_paid", invoiceId: "in_g3b", amountPaid: 49700, top5: true }, Date.parse("2027-02-04T00:00:00Z"));
+assert.equal(growthThirdTop5.row.billing_month, 3);
+assert.equal(growthThirdTop5.switchTo, "flat_797");
+const switched = applyRealtorBilling(growthThirdTop5.row, { kind: "month3_applied", plan: "flat_797", priceId: "price_797" }, Date.parse("2027-02-04T00:00:00Z"));
 assert.equal(switched.row.active_plan, "flat_797");
 assert.equal(switched.row.transition_state, "month3");
 
@@ -161,6 +213,24 @@ assert.equal(billingAccess(canceled.row, Date.parse("2027-01-02T00:00:00Z")).all
 
 assert.equal(shareFeeCents(10000), 1000);
 assert.equal(interpretRealtorEvent({ type: "invoice.payment_failed", data: { object: { customer: "cus_1", subscription: "sub_1" } } }, env).kind, "payment_failed");
+const cloverInvoice = interpretRealtorEvent({
+  type: "invoice.paid",
+  data: {
+    object: {
+      id: "in_clover",
+      customer: "cus_1",
+      billing_reason: "subscription_create",
+      amount_paid: 0,
+      total: 0,
+      parent: { subscription_details: { subscription: "sub_clover" } }
+    }
+  }
+}, env);
+assert.equal(cloverInvoice.kind, "invoice_paid");
+assert.equal(cloverInvoice.subscriptionId, "sub_clover");
+assert.equal(cloverInvoice.billingReason, "subscription_create");
+assert.equal(cloverInvoice.amountPaid, 0);
+assert.equal(cloverInvoice.total, 0);
 assert.equal(interpretRealtorEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1", customer: "cus_1" } } }, env).kind, "canceled");
 assert.equal(interpretRealtorEvent({
   type: "customer.subscription.updated",
@@ -186,12 +256,17 @@ const valid = validateOnboarding({
   company: "Ruiz Lending",
   market: "Miami",
   website: "https://example.com",
+  instagram: "@ada.ruiz",
   booking_link: "https://calendly.com/ada/intro"
 });
 assert.equal(valid.ok, true);
 assert.equal(valid.answers.language, "es");
-assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).ok, false);
-assert.equal(COPY.es.save, "Guardar y continuar");
+assert.equal(valid.answers.instagram, "ada.ruiz");
+assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).ok, true);
+assert.equal(validateOnboarding({ ...valid.answers, website: "example.com" }).answers.website, "https://example.com");
+assert.equal(validateOnboarding({ ...valid.answers, website: "" }).ok, false);
+assert.equal(validateOnboarding({ ...valid.answers, instagram: "" }).ok, false);
+assert.equal(COPY.es.save, "Se ve bien");
 assert.match(read("account/realtor-onboarding/index.html"), /realtor-onboarding\/app.js/);
 assert.match(read("account/realtor-onboarding/app.js"), /realtor_save_onboarding/);
 assert.match(read("signup/realtor/app.js"), /signup_product: "realtor_lo"/);

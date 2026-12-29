@@ -24,6 +24,9 @@ assert.equal(session.ok, true);
 assert.equal(session.params.get("mode"), "subscription");
 assert.equal(session.params.get("line_items[0][price]"), "price_497");
 assert.equal(session.params.get("success_url"), "https://www.roleflow.io/pricing/?checkout=success");
+assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(checkoutSessionParams({ plan: "starter", priceId: "price_397", origin: "https://www.roleflow.io" }).params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(checkoutSessionParams({ plan: "county", priceId: "price_797" }).params.get("subscription_data[trial_period_days]"), null);
 assert.equal(checkoutSessionParams({ plan: "growth", priceId: "" }).ok, false);
 
 assert.equal(PLAN_ENV.starter, "STRIPE_PLAN_397_PRICE_ID");

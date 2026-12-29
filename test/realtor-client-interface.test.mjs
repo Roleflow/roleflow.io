@@ -102,7 +102,9 @@ const missingBooking = validateOnboarding({
   company: "Ruiz Realty",
   county: "Harris",
   state: "TX",
-  timezone: "America/Chicago"
+  timezone: "America/Chicago",
+  website: "https://ruiz.example",
+  instagram: "@adaruiz"
 });
 assert.equal(missingBooking.ok, false);
 assert.equal(missingBooking.errors.booking_link, "booking_link");
@@ -125,6 +127,8 @@ assert.equal(validateOnboarding({
   county: "Harris",
   state: "TX",
   timezone: "America/Chicago",
+  website: "https://chen.example",
+  instagram: "https://instagram.com/chencoaching",
   booking_link: "https://calendly.com/maya/intro"
 }).ok, true);
 assert.match(read("account/realtor-onboarding/app.js"), /booking_link/);

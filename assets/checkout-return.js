@@ -21,10 +21,10 @@ export function checkoutReturnState(search) {
   if (value === "success") {
     return {
       kind: "success",
-      title: es ? "Pago recibido" : "Payment received",
+      title: es ? "Prueba gratuita de 3 días activada" : "3-day free trial activated",
       body: es
-        ? "Revisa tu correo. El enlace de acceso abre el onboarding."
-        : "Check your email for your instant workspace sign-in link. The link opens onboarding.",
+        ? "Prueba gratuita de 3 días activada. Revisa tu correo para entrar y completar tu configuración inicial."
+        : "3-day free trial activated. Check your email to sign in and complete your initial setup.",
       primaryHref: ONBOARDING_PATH,
       primaryLabel: es ? "Abrir onboarding" : "Open onboarding",
       secondaryHref: ACCOUNT_PATH,

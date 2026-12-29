@@ -73,6 +73,7 @@ export function checkoutSessionParams({ introPlan, month3Option, userId, email, 
   params.set("subscription_data[metadata][user_id]", userId);
   params.set("subscription_data[metadata][intro_plan]", intro);
   params.set("subscription_data[metadata][month3_option]", month3);
+  params.set("subscription_data[trial_period_days]", "3");
   if (email) params.set("customer_email", email);
   return { ok: true, params };
 }
@@ -111,6 +112,38 @@ export function month3Due(row) {
   return Number(row.billing_month) > INTRO_MONTHS;
 }
 
+export function invoiceAmountCents(command) {
+  if (!command) return null;
+  if (command.amountPaid != null && command.amountPaid !== "") {
+    const paid = Number(command.amountPaid);
+    if (Number.isFinite(paid)) return paid;
+  }
+  if (command.total != null && command.total !== "") {
+    const total = Number(command.total);
+    if (Number.isFinite(total)) return total;
+  }
+  return null;
+}
+
+export function isTrialCreateInvoice(command) {
+  if (!command) return false;
+  const reason = String(command.billingReason || "");
+  const amount = invoiceAmountCents(command);
+  return reason === "subscription_create" && amount === 0;
+}
+
+export function isGrowthPlan(row) {
+  const plan = String((row && (row.intro_plan || row.active_plan)) || "");
+  return plan === "intro_497";
+}
+
+export function shouldSwitchMonth3(row, command) {
+  if (!row || !isGrowthPlan(row)) return false;
+  if (row.transition_state === "month3" || row.transition_state === "canceled") return false;
+  if (Number(row.billing_month) <= INTRO_MONTHS) return false;
+  return command && command.top5 === true;
+}
+
 export function nextPlanAfterIntro(row) {
   return normalizeMonth3(row && row.month3_option) || "flat_797";
 }
@@ -134,8 +167,8 @@ export function applyRealtorBilling(current, command, nowMs = Date.now(), option
       stripe_customer_id: command.customerId || (current && current.stripe_customer_id) || "",
       stripe_subscription_id: command.subscriptionId || (current && current.stripe_subscription_id) || "",
       stripe_price_id: command.priceId || (current && current.stripe_price_id) || "",
-      billing_status: "active",
-      current_period_end: command.periodEnd || (current && current.current_period_end) || null,
+      billing_status: command.status === "trialing" ? "trialing" : "active",
+      current_period_end: command.trialEnd || command.periodEnd || (current && current.current_period_end) || null,
       cancel_at_period_end: false,
       grace_until: null,
       past_due_at: null,
@@ -152,22 +185,46 @@ export function applyRealtorBilling(current, command, nowMs = Date.now(), option
     if (command.invoiceId && row.last_paid_invoice_id === command.invoiceId) {
       return { ok: true, kind: "invoice_paid", row, duplicate: true, switchTo: "" };
     }
-    const paidMonth = Number(row.billing_month) || 1;
-    row.billing_month = paidMonth + (command.countMonth === false ? 0 : 1);
-    row.billing_status = "active";
-    row.past_due_at = null;
-    row.grace_until = null;
+    const previousInvoiceId = current.last_paid_invoice_id || "";
+    const previousStatus = current.billing_status || "";
+    const amount = invoiceAmountCents(command);
+    const createInvoice = String(command.billingReason || "") === "subscription_create";
+    const zeroInvoice = amount === 0;
+    const trialCreate = isTrialCreateInvoice(command) || (createInvoice && zeroInvoice);
     if (command.invoiceId) row.last_paid_invoice_id = command.invoiceId;
     if (command.periodEnd) row.current_period_end = command.periodEnd;
     if (command.priceId) row.stripe_price_id = command.priceId;
-    if (paidMonth >= INTRO_MONTHS && row.transition_state !== "month3") {
-      row.transition_state = "pending_month3";
+    row.past_due_at = null;
+    row.grace_until = null;
+
+    if (trialCreate || zeroInvoice || (createInvoice && amount == null && previousStatus === "trialing")) {
+      row.billing_month = Number(row.billing_month) || 1;
+      row.billing_status = "trialing";
+      return { ok: true, kind: "invoice_paid", row, switchTo: "", counted: false };
     }
+
+    const currentMonth = Number(row.billing_month) || 1;
+    const firstPaidMonth = currentMonth <= 1 && (
+      previousStatus === "trialing"
+      || !previousInvoiceId
+      || createInvoice
+    );
+    if (firstPaidMonth || command.countMonth === false) {
+      row.billing_month = 1;
+      row.billing_status = "active";
+      return { ok: true, kind: "invoice_paid", row, switchTo: "", counted: false };
+    }
+
+    row.billing_month = currentMonth + 1;
+    row.billing_status = "active";
+    const switchMonth3 = shouldSwitchMonth3(row, command);
+    if (switchMonth3) row.transition_state = "pending_month3";
     return {
       ok: true,
       kind: "invoice_paid",
       row,
-      switchTo: row.transition_state === "pending_month3" ? nextPlanAfterIntro(row) : ""
+      counted: true,
+      switchTo: switchMonth3 ? nextPlanAfterIntro(row) : ""
     };
   }
 
@@ -185,7 +242,9 @@ export function applyRealtorBilling(current, command, nowMs = Date.now(), option
       }
     }
     if (command.priceId) row.stripe_price_id = command.priceId;
-    if (command.status) row.billing_status = command.status === "trialing" ? "trialing" : command.status;
+    if (command.status === "trialing") row.billing_status = "trialing";
+    else if (command.status === "active" && row.billing_status === "trialing") row.billing_status = "trialing";
+    else if (command.status) row.billing_status = command.status;
     if (command.periodEnd) row.current_period_end = command.periodEnd;
     row.cancel_at_period_end = command.cancelAtPeriodEnd === true;
     if (command.cancelAtPeriodEnd) row.transition_state = row.transition_state === "canceled" ? "canceled" : row.transition_state;

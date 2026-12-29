@@ -45,5 +45,8 @@ export function checkoutSessionParams({ plan, priceId, origin }) {
   params.set("subscription_data[metadata][plan]", key);
   params.set("subscription_data[metadata][source]", "plan_checkout");
   params.set("subscription_data[metadata][product_module]", "realtor_lo");
+  if (key === "starter" || key === "growth") {
+    params.set("subscription_data[trial_period_days]", "3");
+  }
   return { ok: true, params, plan: key };
 }

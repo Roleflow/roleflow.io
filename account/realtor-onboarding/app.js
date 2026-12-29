@@ -3,17 +3,45 @@ import { getSupabase, isConfigured } from "../../auth/supabase.js";
 import {
   BUSINESS_TYPE_OPTIONS,
   COPY,
-  US_MARKETS,
-  countiesForState,
-  defaultTimezone,
+  COUNTRY_OPTIONS,
+  MARKET_PILLS,
+  TONE_STYLES,
+  WIZARD_STEPS,
+  countryLabel,
   emptyAnswers,
+  normalizeHex,
+  normalizeInstagram,
   normalizeLanguage,
-  validateOnboarding
+  normalizePrimaryLanguage,
+  normalizeWebsite,
+  previewAnswers,
+  uniqueTags,
+  validateOnboarding,
+  validateStep,
+  websiteHost
 } from "./form-model.js";
 
 const root = document.getElementById("realtor-onboarding-app");
 const params = new URLSearchParams(location.search);
-let language = normalizeLanguage(params.get("lang") || localStorage.getItem("roleflow.lang"));
+const preview = params.get("preview") === "1";
+let language = normalizeLanguage(params.get("lang") || readStoredLang());
+let state = { ready: false, step: 1, answers: emptyAnswers(language), note: "", businessId: "" };
+
+function readStoredLang() {
+  try {
+    return localStorage.getItem("roleflow.public.lang") || localStorage.getItem("roleflow.lang") || "es";
+  } catch (_error) {
+    return "es";
+  }
+}
+
+function writeLang(code) {
+  language = normalizeLanguage(code);
+  try {
+    localStorage.setItem("roleflow.lang", language);
+    localStorage.setItem("roleflow.public.lang", language);
+  } catch (_error) { /* private mode */ }
+}
 
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
@@ -27,175 +55,449 @@ function el(tag, attrs, children) {
   return node;
 }
 
-function field(id, label, value, area) {
-  const input = area ? el("textarea", { id, rows: "3" }) : el("input", { id, type: "text" });
+function copy() {
+  return COPY[language];
+}
+
+function answers() {
+  return state.answers || emptyAnswers(language);
+}
+
+function setAnswers(patch) {
+  state.answers = { ...answers(), ...patch };
+}
+
+function langButtons() {
+  const row = el("div", { class: "wizard-lang" });
+  ["es", "en"].forEach((code) => {
+    const button = el("button", { type: "button", text: code.toUpperCase(), "aria-pressed": language === code ? "true" : "false" });
+    button.addEventListener("click", () => {
+      writeLang(code);
+      paint();
+    });
+    row.append(button);
+  });
+  return row;
+}
+
+function field(id, label, value, opts) {
+  const options = opts || {};
+  const input = options.area ? el("textarea", { id, rows: "3" }) : el("input", { id, type: options.type || "text" });
   input.value = value || "";
+  if (options.placeholder) input.placeholder = options.placeholder;
+  input.addEventListener("input", () => {
+    const next = {};
+    next[id] = input.value;
+    if (id === "website") next.website = input.value;
+    if (id === "instagram") next.instagram = input.value;
+    setAnswers(next);
+    paintPreview();
+  });
   return el("label", { text: label }, [input]);
 }
 
-function selectField(id, label, options, value) {
-  const select = el("select", { id });
-  options.forEach(([optionValue, optionLabel]) => {
-    const option = el("option", { value: optionValue, text: optionLabel });
-    if (String(value || "") === String(optionValue)) option.selected = true;
-    select.append(option);
-  });
-  return el("label", { text: label }, [select]);
+function chip(label, onRemove) {
+  const node = el("span", { class: "wizard-chip on" }, [label]);
+  const remove = el("button", { type: "button", text: "x", "aria-label": "remove" });
+  remove.addEventListener("click", onRemove);
+  node.append(remove);
+  return node;
 }
 
-function paint(state) {
-  const copy = COPY[language];
+function paintLeft() {
+  const text = copy();
+  const step = state.step || 1;
+  const data = answers();
+  const left = el("section", { class: "wizard-left" });
+  const top = el("div", { class: "wizard-topbar" });
+  const back = el("button", { class: "wizard-back", type: "button", text: "<", "aria-label": text.back });
+  if (step <= 1) {
+    back.disabled = true;
+    back.style.visibility = "hidden";
+  }
+  back.addEventListener("click", () => {
+    state.step = Math.max(1, step - 1);
+    paint();
+  });
+  top.append(back, el("p", { class: "wizard-kicker", text: text.step_of.replace("{n}", String(step)) + " · " + text["step" + step + "_kicker"] }), langButtons());
+  left.append(top);
+  if (preview) left.append(el("p", { class: "wizard-note", text: text.preview }));
+  else if (state.note) left.append(el("p", { class: "wizard-note", id: "onboarding-note", text: state.note }));
+  const bar = el("div", { class: "wizard-progress", "aria-hidden": "true" });
+  for (let i = 1; i <= WIZARD_STEPS; i += 1) bar.append(el("i", { class: i <= step ? "on" : "" }));
+  left.append(bar);
+  left.append(el("h1", { text: text["step" + step + "_title"] }));
+  left.append(el("p", { class: "wizard-help", text: text["step" + step + "_body"] }));
+  const form = el("form", { id: "realtor-onboarding-form", class: "wizard-form" });
+  paintStep(form, data, text);
+  form.addEventListener("submit", onSubmit);
+  left.append(form);
+  left.append(el("p", { class: "wizard-error", id: "form-error", role: "alert" }));
+  const cta = el("button", { class: "wizard-primary", type: "submit", form: "realtor-onboarding-form" });
+  const label = step === 1 ? text.start : step === 6 ? text.save : text.next;
+  cta.textContent = label + " ->";
+  left.append(cta);
+  return left;
+}
+
+function paintStep(form, data, text) {
+  const step = state.step || 1;
+  if (step === 1) {
+    form.append(field("website", text.website, data.website, { placeholder: "https://tudominio.com" }));
+    form.append(field("instagram", text.instagram, data.instagram ? "@" + String(data.instagram).replace(/^@/, "") : "", { placeholder: "@cuenta" }));
+  }
+  if (step === 2) {
+    const country = el("select", { id: "country" });
+    COUNTRY_OPTIONS.forEach(([code]) => {
+      const option = el("option", { value: code, text: countryLabel(code, language) });
+      if ((data.country || "US") === code) option.selected = true;
+      country.append(option);
+    });
+    country.addEventListener("change", () => {
+      setAnswers({ country: country.value });
+      paintPreview();
+    });
+    form.append(el("label", { text: text.country }, [country]));
+    const pills = el("div", { class: "wizard-pills" });
+    const selected = uniqueTags(data.market_tags && data.market_tags.length ? data.market_tags : data.markets);
+    MARKET_PILLS.forEach((name) => {
+      const button = el("button", { type: "button", text: name, "aria-pressed": selected.includes(name) ? "true" : "false" });
+      button.addEventListener("click", () => {
+        const next = uniqueTags(selected.includes(name) ? selected.filter((item) => item !== name) : selected.concat(name));
+        setAnswers({ market_tags: next, markets: next.join(", "), market: next.join(", ") });
+        paint();
+      });
+      pills.append(button);
+    });
+    form.append(el("p", { class: "wizard-label", text: text.markets }));
+    form.append(pills);
+    const langs = el("div", { class: "wizard-pills" });
+    [["es", text.lang_es], ["en", text.lang_en], ["bilingual", text.lang_bilingual]].forEach(([value, label]) => {
+      const button = el("button", { type: "button", text: label, "aria-pressed": normalizePrimaryLanguage(data.primary_language) === value ? "true" : "false" });
+      button.addEventListener("click", () => {
+        setAnswers({ primary_language: value });
+        paint();
+      });
+      langs.append(button);
+    });
+    form.append(el("p", { class: "wizard-label", text: text.primary_language }));
+    form.append(langs);
+  }
+  if (step === 3) {
+    const types = el("div", { class: "wizard-pills" });
+    BUSINESS_TYPE_OPTIONS.forEach(([value]) => {
+      const selected = data.role === "realtor" || data.role === "loan_officer" || data.role === "both" ? "business" : data.role;
+      const button = el("button", { type: "button", text: text[value], "aria-pressed": selected === value ? "true" : "false" });
+      button.addEventListener("click", () => {
+        setAnswers({ role: value });
+        paint();
+      });
+      types.append(button);
+    });
+    form.append(el("p", { class: "wizard-label", text: text.role }));
+    form.append(types);
+    form.append(field("offer", text.offer_label, data.offer, { area: true }));
+    const chips = el("div", { class: "wizard-chips" });
+    uniqueTags(data.audiences).forEach((name) => {
+      chips.append(chip(name, () => {
+        setAnswers({ audiences: uniqueTags(data.audiences).filter((item) => item !== name) });
+        paint();
+      }));
+    });
+    form.append(el("p", { class: "wizard-label", text: text.audience }));
+    form.append(chips);
+    const add = el("div", { class: "wizard-add" });
+    const input = el("input", { id: "audience_input", type: "text", placeholder: text.add_audience });
+    const button = el("button", { class: "wizard-chip", type: "button", text: text.add_audience });
+    button.addEventListener("click", () => {
+      const value = input.value.trim();
+      if (!value) return;
+      setAnswers({ audiences: uniqueTags((data.audiences || []).concat(value)) });
+      paint();
+    });
+    add.append(input, button);
+    form.append(add);
+    form.append(field("booking_link", text.booking_link, data.booking_link, { type: "url", placeholder: "https://" }));
+  }
+  if (step === 4) {
+    const chips = el("div", { class: "wizard-chips" });
+    uniqueTags(data.competitors).forEach((name) => {
+      chips.append(chip(name, () => {
+        setAnswers({ competitors: uniqueTags(data.competitors).filter((item) => item !== name) });
+        paint();
+      }));
+    });
+    form.append(chips);
+    const add = el("div", { class: "wizard-add" });
+    const input = el("input", { id: "competitor_input", type: "text", placeholder: "dominio.com" });
+    const button = el("button", { class: "wizard-chip", type: "button", text: text.add_competitor });
+    button.addEventListener("click", () => {
+      const value = input.value.trim();
+      if (!value) return;
+      setAnswers({ competitors: uniqueTags((data.competitors || []).concat(value)) });
+      paint();
+    });
+    add.append(input, button);
+    form.append(add);
+  }
+  if (step === 5) {
+    const colors = el("div", { class: "wizard-colors" });
+    colors.append(colorField("brand_primary", text.brand_primary, data.brand_primary));
+    colors.append(colorField("brand_secondary", text.brand_secondary, data.brand_secondary));
+    form.append(colors);
+    const toneIndex = Math.max(0, TONE_STYLES.indexOf(data.tone_style || "direct"));
+    const tone = el("div", { class: "wizard-tone" });
+    const prev = el("button", { type: "button", text: "<" });
+    const next = el("button", { type: "button", text: ">" });
+    const label = el("strong", { text: text["tone_" + TONE_STYLES[toneIndex]] + "  " + (toneIndex + 1) + " / 4" });
+    prev.addEventListener("click", () => {
+      const nextIndex = (toneIndex + TONE_STYLES.length - 1) % TONE_STYLES.length;
+      setAnswers({ tone_style: TONE_STYLES[nextIndex], brand_voice: text["tone_" + TONE_STYLES[nextIndex]] });
+      paint();
+    });
+    next.addEventListener("click", () => {
+      const nextIndex = (toneIndex + 1) % TONE_STYLES.length;
+      setAnswers({ tone_style: TONE_STYLES[nextIndex], brand_voice: text["tone_" + TONE_STYLES[nextIndex]] });
+      paint();
+    });
+    tone.append(prev, label, next);
+    form.append(el("p", { class: "wizard-label", text: text.tone }));
+    form.append(tone);
+  }
+  if (step === 6) {
+    const trial = el("div", { class: "trial-box" });
+    trial.append(el("p", { text: text.trial_today }));
+    trial.append(el("p", { text: text.trial_day3 }));
+    form.append(trial);
+    const connect = el("button", { class: "wizard-chip", type: "button", text: copy().connect });
+    connect.addEventListener("click", () => startConnect(connect));
+    form.append(connect);
+  }
+}
+
+function colorField(id, label, value) {
+  const wrap = el("label", { text: label });
+  const row = el("div", { class: "wizard-swatch" });
+  const color = el("input", { type: "color", value: normalizeHex(value, "#7B4DFF") });
+  const hex = el("input", { id, type: "text", value: normalizeHex(value, "#7B4DFF") });
+  const sync = (next) => {
+    const clean = normalizeHex(next, "#7B4DFF");
+    color.value = clean;
+    hex.value = clean;
+    const patch = {};
+    patch[id] = clean;
+    setAnswers(patch);
+    paintPreview();
+  };
+  color.addEventListener("input", () => sync(color.value));
+  hex.addEventListener("input", () => sync(hex.value));
+  row.append(color, hex);
+  wrap.append(row);
+  return wrap;
+}
+
+function paintPreview() {
+  const mount = document.getElementById("workspace-preview");
+  if (!mount) return;
+  mount.replaceChildren(previewForStep());
+}
+
+function previewForStep() {
+  const text = copy();
+  const data = answers();
+  const step = state.step || 1;
+  const stage = el("div", { class: "preview-stage", id: "workspace-preview-inner" });
+  if (step === 1) {
+    const browser = el("div", { class: "browser-card" });
+    const dots = el("div", { class: "browser-bar" });
+    dots.append(el("i"), el("i"), el("i"));
+    browser.append(dots);
+    browser.append(el("div", { class: "browser-url", text: normalizeWebsite(data.website) || data.website || "https://" }));
+    browser.append(el("p", { class: "mute", text: websiteHost(data.website) || text.preview_empty }));
+    const ig = el("div", { class: "ig-card" });
+    ig.append(el("p", { class: "mute", text: "Instagram" }));
+    ig.append(el("p", { class: "ig-handle", text: data.instagram ? "@" + normalizeInstagram(data.instagram) : "@cuenta" }));
+    ig.append(el("span", { class: "badge", text: text.badge }));
+    stage.append(browser, ig);
+  }
+  if (step === 2) {
+    const card = el("div", { class: "map-card" });
+    card.append(usMap(uniqueTags(data.market_tags)));
+    const lang = data.primary_language === "en" ? text.lang_en : data.primary_language === "bilingual" ? text.lang_bilingual : text.lang_es;
+    card.append(el("div", { class: "map-pill", text: countryLabel(data.country || "US", language) + " · " + lang }));
+    stage.append(card);
+  }
+  if (step === 3) {
+    const card = el("div", { class: "flow-card" });
+    const flow = el("div", { class: "flow" });
+    flow.append(el("div", { class: "flow-node", text: text.flow_left }));
+    flow.append(el("div", { class: "flow-arrow", text: "->" }));
+    flow.append(el("div", { class: "flow-node", text: text.flow_mid }));
+    flow.append(el("div", { class: "flow-arrow", text: "->" }));
+    flow.append(el("div", { class: "flow-node", text: text.flow_right }));
+    card.append(flow);
+    stage.append(card);
+  }
+  if (step === 4) {
+    const card = el("div", { class: "radar-card" });
+    const radar = el("div", { class: "radar" });
+    radar.append(el("div", { class: "ring" }), el("div", { class: "ring mid" }), el("div", { class: "ring in" }));
+    radar.append(el("div", { class: "you", text: text.radar_you }));
+    uniqueTags(data.competitors).slice(0, 6).forEach((name, index, list) => {
+      const angle = (Math.PI * 2 * index) / Math.max(list.length, 1) - Math.PI / 2;
+      const sat = el("div", { class: "sat", text: name });
+      sat.style.left = 50 + Math.cos(angle) * 42 + "%";
+      sat.style.top = 50 + Math.sin(angle) * 42 + "%";
+      radar.append(sat);
+    });
+    card.append(radar);
+    stage.append(card);
+  }
+  if (step === 5) {
+    const primary = normalizeHex(data.brand_primary, "#7B4DFF");
+    const secondary = normalizeHex(data.brand_secondary, "#FF8A3D");
+    const card = el("div", { class: "brand-card" });
+    const cover = el("div", { class: "cover" });
+    cover.style.background = "linear-gradient(135deg," + primary + "," + secondary + ")";
+    cover.append(el("p", { text: websiteHost(data.website) || "Roleflow" }));
+    cover.append(el("p", { text: text["tone_" + (data.tone_style || "direct")] }));
+    const dm = el("div", { class: "dm" });
+    dm.style.borderColor = primary;
+    dm.append(el("p", { text: (data.instagram ? "@" + normalizeInstagram(data.instagram) : "@cuenta") + " · " + text["tone_" + (data.tone_style || "direct")] }));
+    card.append(cover, dm);
+    stage.append(card);
+  }
+  if (step === 6) {
+    const card = el("div", { class: "summary-card" });
+    const domain = websiteHost(data.website) || "dominio.com";
+    card.append(el("p", { class: "check", text: "✓ " + text.summary_ready.replace("{domain}", domain) }));
+    const list = el("ul");
+    const rows = [
+      [text.summary_market, uniqueTags(data.market_tags).join(", ") + " · " + (data.primary_language === "en" ? text.lang_en : data.primary_language === "bilingual" ? text.lang_bilingual : text.lang_es)],
+      [text.summary_audience, uniqueTags(data.audiences).join(", ") || text.preview_empty],
+      [text.summary_competitors, String(uniqueTags(data.competitors).length)],
+      [text.summary_colors, normalizeHex(data.brand_primary, "#7B4DFF") + " / " + normalizeHex(data.brand_secondary, "#FF8A3D")],
+      [text.instagram, data.instagram ? "@" + normalizeInstagram(data.instagram) : text.preview_empty]
+    ];
+    rows.forEach(([label, value]) => {
+      const item = el("li");
+      item.append(el("span", { text: label }), el("strong", { text: value }));
+      list.append(item);
+    });
+    card.append(list);
+    stage.append(card);
+  }
+  return stage;
+}
+
+function usMap(selected) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 320 180");
+  const dots = [];
+  for (let y = 18; y <= 160; y += 12) {
+    for (let x = 18; x <= 300; x += 12) {
+      const inLand = x > 28 && x < 292 && y > 28 && y < 150 && !(x < 70 && y > 120) && !(x > 250 && y < 50);
+      if (inLand) dots.push([x, y]);
+    }
+  }
+  dots.forEach(([x, y]) => {
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    circle.setAttribute("cx", String(x));
+    circle.setAttribute("cy", String(y));
+    circle.setAttribute("r", "2.1");
+    const hot = selected.some((name) => highlightDot(name, x, y));
+    circle.setAttribute("fill", hot ? "#E8B04A" : "rgba(154,166,198,.45)");
+    svg.append(circle);
+  });
+  return svg;
+}
+
+function highlightDot(name, x, y) {
+  const key = String(name || "").toLowerCase();
+  if (key === "california" || key === "los angeles") return x < 90 && y > 70;
+  if (key === "arizona") return x < 110 && y > 90;
+  if (key === "texas" || key === "houston") return x > 120 && x < 180 && y > 100;
+  if (key === "florida" || key === "miami") return x > 230 && y > 110;
+  if (key === "chicago") return x > 170 && x < 220 && y < 80;
+  if (key === "new york") return x > 240 && y < 80;
+  return false;
+}
+
+function paint() {
+  const text = copy();
   document.documentElement.lang = language;
   root.replaceChildren();
-  const card = el("section", { class: "panel", id: "realtor-onboarding" });
-  card.append(el("p", { class: "proof-kicker", text: "Roleflow" }));
-  card.append(el("h1", { text: copy.title }));
-  card.append(el("p", { class: "sub", text: copy.body }));
-  const langRow = el("p", { class: "links" });
-  ["en", "es"].forEach((code) => {
-    const button = el("button", { type: "button", class: "btn ghost sm", text: code.toUpperCase() });
-    button.addEventListener("click", () => {
-      language = code;
-      try { localStorage.setItem("roleflow.lang", code); } catch (_error) { /* private mode */ }
-      paint(state);
-    });
-    langRow.append(button);
-  });
-  card.append(langRow);
-  if (state.note) card.append(el("p", { id: "onboarding-note", role: "status", text: state.note }));
   if (!state.ready) {
-    root.append(card);
+    root.append(el("p", { class: "mute", text: state.note || text.body }));
     return;
   }
-  if (state.step === "connect") {
-    paintConnect(card, state, copy);
-    root.append(card);
+  const app = el("div", { class: "wizard-app" });
+  const right = el("aside", { class: "wizard-right", id: "workspace-preview" });
+  app.append(paintLeft(), right);
+  root.append(app);
+  paintPreview();
+}
+
+async function startConnect(button) {
+  const text = copy();
+  if (preview) {
+    state.note = text.preview;
+    paint();
     return;
   }
-  const answers = state.answers || emptyAnswers(language);
-  const form = el("form", { id: "realtor-onboarding-form", class: "auth-form" });
-  const role = el("select", { id: "role" });
-  role.append(el("option", { value: "", text: copy.role_placeholder }));
-  const options = BUSINESS_TYPE_OPTIONS.slice();
-  const selectedRole = answers.role === "realtor" || answers.role === "loan_officer" || answers.role === "both" ? "business" : answers.role;
-  options.forEach(([value]) => {
-    const option = el("option", { value, text: copy[value] });
-    if (selectedRole === value) option.selected = true;
-    role.append(option);
-  });
-  form.append(el("label", { text: copy.role }, [role]));
-  form.append(field("full_name", copy.full_name, answers.full_name));
-  form.append(field("company", copy.company, answers.company));
-  const stateSelect = selectField(
-    "state",
-    copy.state,
-    [["", language === "es" ? "Elige un estado" : "Choose a state"]].concat(
-      (US_MARKETS.states || []).map((row) => [row.code, row.name])
-    ),
-    answers.state
-  );
-  form.append(stateSelect);
-  const countySelect = selectField("county", copy.county, countyOptions(answers.state, answers.county), answers.county);
-  form.append(countySelect);
-  const timezoneSelect = selectField(
-    "timezone",
-    copy.timezone,
-    (US_MARKETS.timezones || []).map((zone) => [zone, zone]),
-    answers.timezone || defaultTimezone(answers.state)
-  );
-  form.append(timezoneSelect);
-  form.append(field("phone", copy.phone, answers.phone));
-  form.append(field("instagram", copy.instagram, answers.instagram));
-  form.append(field("website", copy.website, answers.website));
-  form.append(field("ideal_client", copy.ideal_client, answers.ideal_client, true));
-  form.append(field("offer", copy.offer, answers.offer, true));
-  const booking = field("booking_link", copy.booking_link, answers.booking_link);
-  booking.querySelector("input").type = "url";
-  booking.querySelector("input").placeholder = "https://calendly.com/...";
-  form.append(booking);
-  form.append(el("p", { class: "mute", text: copy.booking_hint }));
-  form.append(el("p", { class: "err", id: "form-error", role: "alert" }));
-  form.append(el("button", { class: "btn", type: "submit", text: copy.save }));
-  form.addEventListener("submit", (event) => submit(event, state));
-  const stateEl = form.querySelector("#state");
-  const countyEl = form.querySelector("#county");
-  const zoneEl = form.querySelector("#timezone");
-  stateEl.addEventListener("change", () => {
-    const nextCounties = countyOptions(stateEl.value, "");
-    countyEl.replaceChildren();
-    nextCounties.forEach(([value, label]) => countyEl.append(el("option", { value, text: label })));
-    zoneEl.value = defaultTimezone(stateEl.value);
-  });
-  card.append(form);
-  root.append(card);
-}
-
-function countyOptions(state, selected) {
-  const placeholder = language === "es" ? "Elige un condado" : "Choose a county";
-  return [["", placeholder]].concat(countiesForState(state).map((name) => [name, name]));
-}
-
-function paintConnect(card, state, copy) {
-  card.append(el("p", { text: copy.connect_body }));
-  const connect = el("button", { class: "btn", type: "button", text: copy.connect });
-  connect.addEventListener("click", () => startConnect(state.businessId, connect));
-  const skip = el("a", {
-    class: "btn ghost",
-    href: "/account/acquisition/?business=" + encodeURIComponent(state.businessId) + "#reels",
-    text: copy.skip_connect
-  });
-  card.append(connect, skip);
-}
-
-async function startConnect(businessId, button) {
   button.disabled = true;
   const supabase = getSupabase();
-  const invoked = await supabase.functions.invoke("ig-connect-start", { body: { business_id: businessId } });
+  const invoked = await supabase.functions.invoke("ig-connect-start", { body: { business_id: state.businessId } });
   const authUrl = invoked.data && invoked.data.authUrl;
   if (authUrl && String(authUrl).startsWith("https://")) {
     location.assign(authUrl);
     return;
   }
   button.disabled = false;
-  const note = document.getElementById("onboarding-note");
-  if (note) note.textContent = (invoked.data && invoked.data.error) || COPY[language].error;
+  const errorEl = document.getElementById("form-error");
+  if (errorEl) errorEl.textContent = (invoked.data && invoked.data.error) || text.error;
 }
 
-async function submit(event, state) {
+async function onSubmit(event) {
   event.preventDefault();
-  const copy = COPY[language];
+  const text = copy();
+  const data = answers();
+  if (document.getElementById("website")) data.website = document.getElementById("website").value;
+  if (document.getElementById("instagram")) data.instagram = document.getElementById("instagram").value;
+  if (document.getElementById("offer")) data.offer = document.getElementById("offer").value;
+  if (document.getElementById("booking_link")) data.booking_link = document.getElementById("booking_link").value;
+  data.website = normalizeWebsite(data.website) || data.website;
+  data.instagram = normalizeInstagram(data.instagram) || data.instagram;
+  setAnswers(data);
   const errorEl = document.getElementById("form-error");
-  const checked = validateOnboarding({
-    language,
-    role: document.getElementById("role").value,
-    full_name: document.getElementById("full_name").value,
-    company: document.getElementById("company").value,
-    county: document.getElementById("county").value,
-    state: document.getElementById("state").value,
-    timezone: document.getElementById("timezone").value,
-    phone: document.getElementById("phone").value,
-    instagram: document.getElementById("instagram").value,
-    website: document.getElementById("website").value,
-    ideal_client: document.getElementById("ideal_client").value,
-    offer: document.getElementById("offer").value,
-    booking_link: document.getElementById("booking_link").value
-  });
+  const step = state.step || 1;
+  if (step < 6) {
+    const checked = validateStep(step, answers());
+    if (!checked.ok) {
+      if (errorEl) errorEl.textContent = text.error;
+      return;
+    }
+    state.step = step + 1;
+    paint();
+    return;
+  }
+  const checked = validateOnboarding(answers());
   if (!checked.ok) {
-    if (errorEl) errorEl.textContent = copy.error;
+    if (errorEl) errorEl.textContent = text.error;
+    return;
+  }
+  if (preview) {
+    state.note = text.preview;
+    paint();
     return;
   }
   const supabase = getSupabase();
   const saved = await supabase.rpc("realtor_save_onboarding", { p_business: state.businessId, p_answers: checked.answers });
   if (saved.error) {
-    if (errorEl) errorEl.textContent = saved.error.message || copy.error;
+    if (errorEl) errorEl.textContent = saved.error.message || text.error;
     return;
   }
-  const ig = await supabase.from("ig_gateway_accounts").select("status").eq("business_id", state.businessId).maybeSingle();
-  if (ig.data && ig.data.status === "connected") {
-    location.replace("/account/acquisition/?business=" + encodeURIComponent(state.businessId) + "#reels");
-    return;
-  }
-  paint({ ...state, answers: checked.answers, step: "connect", note: copy.saved });
+  location.replace("/account/acquisition/?business=" + encodeURIComponent(state.businessId));
 }
 
 async function findWorkspace(supabase, userId) {
@@ -205,9 +507,16 @@ async function findWorkspace(supabase, userId) {
 }
 
 async function boot() {
-  const copy = COPY[language];
+  const text = copy();
+  writeLang(language);
+  if (preview) {
+    state = { ready: true, preview: true, businessId: "preview", answers: previewAnswers(language), step: 1, note: text.preview };
+    paint();
+    return;
+  }
   if (!isConfigured()) {
-    paint({ ready: false, note: copy.checkout });
+    state = { ready: false, note: text.checkout, answers: emptyAnswers(language), step: 1 };
+    paint();
     return;
   }
   const supabase = getSupabase();
@@ -219,7 +528,8 @@ async function boot() {
     location.replace("/login/?next=" + encodeURIComponent(next) + notice);
     return;
   }
-  paint({ ready: false, note: params.get("checkout") === "success" ? copy.waiting : copy.body });
+  state = { ready: false, note: params.get("checkout") === "success" ? text.waiting : text.body, answers: emptyAnswers(language), step: 1 };
+  paint();
   let workspace = await findWorkspace(supabase, user.id);
   if (!workspace && params.get("checkout") === "success") {
     for (let attempt = 0; attempt < 8 && !workspace; attempt += 1) {
@@ -228,24 +538,24 @@ async function boot() {
     }
   }
   if (!workspace) {
-    paint({ ready: false, note: copy.checkout });
-    const retry = el("p", { class: "links" });
+    state.note = text.checkout;
+    paint();
+    const retry = el("p", { class: "wizard-note" });
     retry.append(el("a", { href: "/pricing/", text: language === "es" ? "Ver precios" : "See pricing" }));
     root.append(retry);
     return;
   }
   const existing = await supabase.from("acq_realtor_onboarding").select("*").eq("business_id", workspace.id).maybeSingle();
-  const answers = existing.data ? { ...emptyAnswers(language), ...existing.data } : emptyAnswers(language);
-  if (existing.data && existing.data.language) language = normalizeLanguage(existing.data.language);
-  const ig = await supabase.from("ig_gateway_accounts").select("status").eq("business_id", workspace.id).maybeSingle();
-  const step = existing.data && existing.data.completed_at && !(ig.data && ig.data.status === "connected") ? "connect" : "";
-  paint({
+  const loaded = existing.data ? { ...emptyAnswers(language), ...existing.data, markets: existing.data.market || "", market_tags: uniqueTags(existing.data.market) } : emptyAnswers(language);
+  if (existing.data && existing.data.language) writeLang(existing.data.language);
+  state = {
     ready: true,
     businessId: workspace.id,
-    answers,
-    step,
+    answers: loaded,
+    step: 1,
     note: existing.data && existing.data.completed_at ? COPY[language].saved : ""
-  });
+  };
+  paint();
 }
 
 boot();

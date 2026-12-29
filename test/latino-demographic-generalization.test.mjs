@@ -45,6 +45,8 @@ assert.match(migration, /Core workspaces and live DM setter backend functions st
     county: "Harris",
     state: "TX",
     timezone: "America/Chicago",
+    website: "https://chen.example",
+    instagram: "@chenstudio",
     booking_link: "https://calendly.com/maya/intro"
   });
   assert.equal(checked.ok, true, role);
@@ -59,6 +61,8 @@ assert.match(migration, /Core workspaces and live DM setter backend functions st
     county: "Harris",
     state: "TX",
     timezone: "America/Chicago",
+    website: "https://chen.example",
+    instagram: "instagram.com/chenstudio",
     booking_link: "https://calendly.com/maya/intro"
   });
   assert.equal(checked.ok, true, role);
