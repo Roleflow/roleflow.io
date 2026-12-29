@@ -8,9 +8,20 @@
   var burger = document.querySelector(".nav-burger");
   var bar = document.querySelector(".top");
   if (burger && bar) {
-    burger.addEventListener("click", function () {
-      var open = bar.classList.toggle("is-open");
+    function setNavOpen(open) {
+      bar.classList.toggle("is-open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    burger.addEventListener("click", function () {
+      setNavOpen(!bar.classList.contains("is-open"));
+    });
+    bar.querySelectorAll(".nav-links a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        setNavOpen(false);
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && bar.classList.contains("is-open")) setNavOpen(false);
     });
   }
 

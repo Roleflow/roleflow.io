@@ -10,7 +10,7 @@ const ui = fs.readFileSync(path.join(root, "assets/qualify-ui.js"), "utf8");
 
 assert.doesNotMatch(homepage, /Apply To Work Together/);
 assert.doesNotMatch(homepage, /href="#qualify" data-qualify/);
-assert.match(homepage, /href="#plans"[^>]*>Empezar por \$397\/mes/);
+assert.match(homepage, /href="#precios"[^>]*>Ver planes y empezar/);
 assert.match(homepage, /data-plan-checkout/);
 assert.doesNotMatch(homepage, /See if you qualify/);
 assert.doesNotMatch(homepage, /book your call|book a call/i);

@@ -128,7 +128,7 @@ assert.match(read("admin/admin.js"), /renderAcquisitionRoster/);
 assert.match(read("admin/admin.js"), /href: "\/businesses\/"/);
 assert.match(read("account/index.html"), /href="\/businesses\/"/);
 assert.doesNotMatch(read("account/index.html"), /#clients|#publish|CRM\/Insights/);
-assert.match(read("index.html"), /id="menu-toggle" href="\/signup\/"[^>]*>Acceso/);
+assert.match(read("index.html"), /id="menu-toggle" href="\/account\/"[^>]*>Entrar/);
 
 const membersSql = read("supabase/migrations/20261016120000_business_members.sql");
 assert.match(membersSql, /create table if not exists public\.business_members/);
