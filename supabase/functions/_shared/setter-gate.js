@@ -57,6 +57,10 @@ export function handoverOnSent(stopOnHuman) {
   return stopOnHuman !== false;
 }
 
+export function pauseOnManualIgReply(flag) {
+  return flag === true;
+}
+
 // Surfaces that produced the message themselves. None of these is a person
 // taking the thread, so the setter must keep answering.
 const AUTOMATION_VIA = new Set(["api", "broadcast", "sequence", "workflow", "comment_automation", "bulk-api"]);
@@ -78,6 +82,46 @@ export function lockOnOutbound({ stopOnHuman, sentVia, text, ownTexts }) {
   const body = trimmed(text);
   if (!body) return false;
   return !(ownTexts || []).some((item) => trimmed(item) === body);
+}
+
+function bareId(value) {
+  return trimmed(value).replace(/^out:/, "");
+}
+
+// True when this outbound is our own API send or an echo of a message we stored.
+export function isOwnBotEcho({ sentVia, messageId, text, ownIds, ownTexts }) {
+  const via = trimmed(sentVia).toLowerCase();
+  if (AUTOMATION_VIA.has(via)) return true;
+  const id = bareId(messageId);
+  const ids = (ownIds || []).map(bareId).filter(Boolean);
+  if (id && ids.includes(id)) return true;
+  if (via === "human") return false;
+  const body = trimmed(text);
+  if (!body) return false;
+  return (ownTexts || []).some((item) => trimmed(item) === body);
+}
+
+export function ownSendRecords(rows) {
+  const ids = [];
+  const texts = [];
+  (rows || []).forEach((row) => {
+    if (row && row.id) ids.push("out:" + row.id);
+    const payload = row && row.payload && typeof row.payload === "object" ? row.payload : {};
+    ["sentMessageId", "messageId", "platformMessageId"].forEach((key) => {
+      const value = trimmed(payload[key]);
+      if (value) ids.push(value);
+    });
+    if (payload.text) texts.push(payload.text);
+    if (payload.clip && payload.clip.label) texts.push(payload.clip.label);
+  });
+  return { ids, texts };
+}
+
+// Used only when pause_on_manual_ig_reply is on. Own echoes never lock.
+export function handoffOnManualIgReply({ pauseOnManual, sentVia, messageId, text, ownIds, ownTexts }) {
+  if (!pauseOnManualIgReply(pauseOnManual)) return false;
+  if (isOwnBotEcho({ sentVia, messageId, text, ownIds, ownTexts })) return false;
+  return lockOnOutbound({ stopOnHuman: true, sentVia, text, ownTexts });
 }
 
 // A thread locked with no person attached, and no outbound text we did not send,

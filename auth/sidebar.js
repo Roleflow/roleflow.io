@@ -126,6 +126,8 @@ if (!drawer || !toggle) {
     if (crmLink) crmLink.hidden = !isAdmin;
     if (applicationsLink) applicationsLink.hidden = !isAdmin;
     if (hqLink) hqLink.hidden = !isAdmin;
+    const dashboardLink = document.getElementById("drawer-dashboard");
+    if (dashboardLink) dashboardLink.href = isAdmin ? "/businesses/" : "/account/acquisition/";
   }
 
   if (!isConfigured()) {

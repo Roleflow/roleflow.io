@@ -24,6 +24,8 @@ assert.deepEqual(
   ["dm", "reels", "geo", "visibility", "billing"]
 );
 assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "DM SDR Agent");
+assert.equal(REALTOR_NAV_GROUPS[0].label.en, "Agent Workforce");
+assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "Content Generator");
 assert.equal(canonicalTab("dm", "realtor_lo"), "dm");
 assert.equal(canonicalTab("setter", "realtor_lo"), "dm");
 assert.equal(canonicalTab("dashboard", "core"), "dashboard");

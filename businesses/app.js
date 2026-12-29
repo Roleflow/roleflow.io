@@ -374,6 +374,10 @@ async function boot(supabase, user) {
   chip.hidden = false;
 
   const isAdmin = Boolean(adminRes.data);
+  if (!isAdmin) {
+    window.location.replace("/account/acquisition/");
+    return;
+  }
   if (isAdmin) {
     nav.append(el("nav", { class: "app-nav", id: "admin-links", "aria-label": "Admin" }, [
       el("a", { href: "/admin/hq/" }, ["Agentic HQ"]),

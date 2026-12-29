@@ -32,7 +32,7 @@ Platform model keys. The reply engine and the try panel use the business's own s
 
 Each business can save its own xAI, OpenAI, or Gemini key from Settings (linked from Agentic Setter). The key is encrypted with `extensions.pgp_sym_encrypt` and the server-held `llm_token_key`. After save, the browser receives only the last 4 characters. `acq_llm_read_key` is service-role only. Only the workspace owner, an owner member, or a platform admin can save or remove it. Test key calls `llm-check`, which asks the provider for the single word `pong` and returns OK or a redacted error. A typed key is used once for that check and is not stored.
 
-The SOP page in the panel keeps the SOP workflow and the top-converting conversations. Build my setter calls `build_onboarding`, which uses the same Claude key order as setter replies. The review screen is not saved until Save as new version, and that save adds a new prompt version. Missing sections are flagged on the review. Price and commission stay out of the opener unless the SOP text mentions them. The public client link still posts to `onboarding-link`.
+The setter prompt is edited on Agentic Setter. Build my setter still calls `build_onboarding`, which uses the same Claude key order as setter replies. The public client link still posts to `onboarding-link`.
 
 Setter replies use Claude Sonnet (`claude-sonnet-5-5`) when a key is available. Settings → AI model chooses Roleflow default or a business Claude key. Resolution order: the business key when the mode is `own` and a key is saved, then `ANTHROPIC_API_KEY`, then the setter's current model. An auth error on the business key is logged without the key, shown in the panel, and the next model answers. The practice thread keeps the same prompt and output. Token counts are logged without the reply text.
 
@@ -49,6 +49,7 @@ After the migration is applied:
 1. Deploy `client-dashboard` with `verify_jwt = true`.
 2. Deploy `followup-boss` with `verify_jwt = false`. The migration schedules it every five minutes against `https://xrsipofgofvjiskmsgij.supabase.co/functions/v1/followup-boss`. Change that URL in the migration if this project ref is different, then apply again.
 3. Redeploy `zernio-webhook`, `ig-outbox-tick`, `roleflow-acquisition`, `acquisition-bot`, `inbox-reply`, `tailortalk-sync`, `acq-tailortalk`, `roleflow-setter-sync`, and `setter-engine`.
+4. Apply `supabase/migrations/20261229103000_manual_ig_reply_handoff.sql`, then redeploy `zernio-webhook` and `ig-outbox-tick`.
 
 Point the Zernio webhook at `functions/v1/zernio-webhook`. Inbound Instagram DMs are stored there. A reply is planned only when Agentic Setter is Live and a system prompt is saved.
 
@@ -64,7 +65,9 @@ The provider's hosted welcome screen is not white-label. `brandName`, `logoUrl`,
 
 Every agent defaults to off, including when the switch row is missing. Off is enforced in the send path, not only in the page.
 
-- The panel navigation is Dashboard, Performance, Roleflow Assistant, Chats, Opportunities, Calendar, SOPs, Agentic Setter, and Settings. Old links for Outreacher, Lead Warmer, Follow-ups, CTAs, and Voice Gen open Dashboard.
+- The panel navigation is Dashboard, Performance, Roleflow Assistant, Chats, Opportunities, Calendar, Agent Workforce (Agentic Setter, Content Generator, GEO Page, AI Visibility), and Settings. Old links for Outreacher, Lead Warmer, Follow-ups, CTAs, Voice Gen, and SOPs open Dashboard.
+- Customers open their own workspace. Agentic HQ, Businesses, Applications Tracker, and All businesses stay on verified platform admin accounts.
+- Settings can pause the AI and hand a chat to manual when a person replies from Instagram. That switch defaults to off.
 - Agentic Setter cannot be turned on until the system prompt is saved and tried in the test panel. Turning any agent on asks for confirmation.
 - Follow-up sending stays in the backend job. The Follow-ups page is no longer in the panel. The five-minute job and the acquisition tick still share the same recovery key, so one lead is not queued twice.
 - A reply typed in Chats is a human message and still sends while the agents are off.

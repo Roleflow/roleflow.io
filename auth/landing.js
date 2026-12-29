@@ -1,6 +1,8 @@
 // Where a signed-in person goes when login has no specific business to open.
+// Customers open their own workspace. Platform admins still use /businesses/.
 
 export const BUSINESSES_HOME = "/businesses/";
+export const WORKSPACE_HOME = "/account/acquisition/";
 
 const EXPLICIT_QUERY = ["business", "invite", "onboarding", "intake", "join", "connect", "ig", "built", "editor", "desk", "cta", "sheet"];
 
@@ -28,7 +30,7 @@ export function explicitAcquisition(target) {
 export function postLoginDestination(target) {
   const url = pageUrl(target);
   const path = pathName(url);
-  if (path === "/account") return BUSINESSES_HOME;
-  if (path === "/account/acquisition" && !explicitAcquisition(url)) return BUSINESSES_HOME;
+  if (path === "/account") return WORKSPACE_HOME;
+  if (path === "/account/acquisition" && !explicitAcquisition(url)) return WORKSPACE_HOME;
   return "";
 }

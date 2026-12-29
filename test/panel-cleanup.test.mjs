@@ -12,13 +12,13 @@ assert.deepEqual(tabs, [
   "dashboard",
   "performance",
   "assistant",
-  "geo",
-  "visibility",
   "chats",
   "opportunities",
   "calendar",
-  "sops",
   "setter",
+  "reels",
+  "geo",
+  "visibility",
   "settings"
 ]);
 
@@ -34,7 +34,6 @@ const removed = [
   "followups",
   "reminders",
   "ctas",
-  "content",
   "voice",
   "voicegen",
   "voice-gen",
@@ -44,6 +43,7 @@ removed.forEach((alias) => {
   assert.equal(canonicalTab(alias), "dashboard", alias);
   assert.equal(canonicalTab(alias + "/manual"), "dashboard", alias + "/manual");
 });
+assert.equal(canonicalTab("content"), "reels");
 
 assert.equal(canonicalTab("inbox"), "chats");
 assert.equal(canonicalTab("pipeline"), "opportunities");
@@ -52,7 +52,7 @@ assert.equal(canonicalTab("billing"), "settings");
 assert.equal(canonicalTab("unknown-tab"), "dashboard");
 assert.equal(canonicalTab(""), "dashboard");
 
-const surviving = ["dashboard", "performance", "assistant", "geo", "visibility", "chats", "opportunities", "calendar", "sops", "setter", "settings"];
+const surviving = ["dashboard", "performance", "assistant", "geo", "visibility", "chats", "opportunities", "calendar", "reels", "setter", "settings"];
 surviving.forEach((tab) => assert.equal(canonicalTab(tab), tab, tab));
 
 assert.equal(exists("outreacher/index.html"), false);
@@ -84,7 +84,8 @@ assert.match(app, /renderAiVisibilityPanel/);
 assert.match(app, /state\.tab === "chats"/);
 assert.match(app, /state\.tab === "opportunities"/);
 assert.match(app, /state\.tab === "calendar"/);
-assert.match(app, /state\.tab === "sops"/);
+assert.doesNotMatch(app, /state\.tab === "sops"/);
+assert.match(app, /state\.tab === "reels"/);
 assert.match(app, /state\.tab === "setter"/);
 assert.match(app, /state\.tab === "settings"/);
 

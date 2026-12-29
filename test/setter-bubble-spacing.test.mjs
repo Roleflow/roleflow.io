@@ -163,7 +163,7 @@ const sendOne = hook.slice(hook.indexOf("async function sendOne"), hook.indexOf(
 assert.ok(sendOne.indexOf("readDmGate(") < sendOne.indexOf("checkBubbleTurn("));
 assert.ok(sendOne.indexOf("checkBubbleTurn(") < sendOne.indexOf("stampAgentEnabled("));
 assert.ok(sendOne.indexOf("checkBubbleTurn(") < sendOne.indexOf("fetch(API_BASE"));
-assert.match(sendOne, /sentPayload\(row\.payload, sentAt\)/);
+assert.match(sendOne, /sentPayload\(row\.payload, sentAt/);
 assert.match(sendOne, /scheduleNextBubble\(admin, row, sentAt\)/);
 assert.match(hook, /kickOutboxTick\(admin, fetch\)/);
 
@@ -171,7 +171,7 @@ const tick = read("supabase/functions/ig-outbox-tick/index.ts");
 const loop = tick.slice(tick.indexOf("for (const row of rows)"));
 assert.ok(loop.indexOf("readDmGate(") < loop.indexOf("checkBubbleTurn("));
 assert.ok(loop.indexOf("checkBubbleTurn(") < loop.indexOf("postOfficial("));
-assert.match(loop, /sentPayload\(row\.payload, sentAt\)/);
+assert.match(loop, /sentPayload\(row\.payload, sentAt/);
 assert.match(loop, /scheduleNextBubble\(admin, row, sentAt\)/);
 assert.match(tick, /watchReplyParts/);
 assert.match(tick, /WATCH_MS = 62000/);

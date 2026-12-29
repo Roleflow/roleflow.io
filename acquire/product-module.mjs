@@ -5,11 +5,11 @@ export const REALTOR_MODULE = "realtor_lo";
 
 export const REALTOR_NAV_GROUPS = [
   {
-    id: "realtor",
-    label: { en: "Workspace", es: "Espacio" },
+    id: "workforce",
+    label: { en: "Agent Workforce", es: "Equipo de agentes" },
     items: [
       { tab: "dm", icon: "inbox", tone: "t4", label: { en: "DM SDR Agent", es: "Agente SDR de DM" } },
-      { tab: "reels", icon: "send", tone: "t5", label: { en: "Reels", es: "Reels" } },
+      { tab: "reels", icon: "send", tone: "t5", label: { en: "Content Generator", es: "Generador de contenido" } },
       { tab: "geo", icon: "pin", tone: "t3", label: { en: "Bilingual Authority Page", es: "Página de autoridad bilingüe" } },
       { tab: "visibility", icon: "trend", tone: "t2", label: { en: "AI Visibility", es: "Visibilidad IA" } }
     ]

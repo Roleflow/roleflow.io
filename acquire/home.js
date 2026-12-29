@@ -195,29 +195,8 @@ export function renderConfiguration(ui) {
   return opsConfig(ui);
 }
 
-const STRATEGY_TABS = [
-  { tab: "sops", en: "SOPs", es: "SOPs" }
-];
-
-export function strategyTabs(ui) {
-  const current = ui.state && ui.state.tab;
-  if (!STRATEGY_TABS.some((item) => item.tab === current)) return null;
-  const language = ui.language ? ui.language() : "en";
-  const nav = ui.el("nav", { class: "section-tabs", "aria-label": language === "es" ? "Estrategia" : "Strategy" });
-  STRATEGY_TABS.forEach((item) => {
-    const link = ui.el("a", {
-      href: "#" + item.tab,
-      text: language === "es" ? item.es : item.en
-    });
-    if (item.tab === current) link.setAttribute("aria-current", "page");
-    link.addEventListener("click", (event) => {
-      if (!ui.go) return;
-      event.preventDefault();
-      ui.go(item.tab);
-    });
-    nav.append(link);
-  });
-  return nav;
+export function strategyTabs() {
+  return null;
 }
 
 export function pageHeader(ui, title, text, how, iconName) {

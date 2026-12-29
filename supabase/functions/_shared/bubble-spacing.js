@@ -110,8 +110,11 @@ export function bubbleTurn(row, previous, now) {
 }
 
 // The payload written back when a row is sent.
-export function sentPayload(payload, sentAtMs) {
-  return { ...(payload && typeof payload === "object" ? payload : {}), sentAt: new Date(sentAtMs).toISOString() };
+export function sentPayload(payload, sentAtMs, messageId) {
+  const next = { ...(payload && typeof payload === "object" ? payload : {}), sentAt: new Date(sentAtMs).toISOString() };
+  const id = String(messageId || "").trim();
+  if (id) next.sentMessageId = id;
+  return next;
 }
 
 async function previousRow(db, row) {
