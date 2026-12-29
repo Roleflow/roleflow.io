@@ -171,7 +171,7 @@ assert.match(terms, /mercado latino/);
 assert.doesNotMatch(homepage + pricing + terms, /Zernio|Grok Bot|BabyLoveGrowth|Valiant/);
 assert.match(read("acquire/geo-page-panel.js"), /Company \/ Brand/);
 assert.match(read("acquire/geo-page-panel.js"), /Credential \/ License \(optional\)/);
-assert.match(read("acquire/product-module.mjs"), /Bilingual Authority Page/);
+assert.match(read("acquire/product-module.mjs"), /AI GEO Visibility/);
 assert.doesNotMatch(read("acquire/realtor-pages.js") + read("acquire/geo-page-panel.js"), /Brokerage or company|this agent or loan officer/);
 
 console.log("latino demographic generalization tests passed");

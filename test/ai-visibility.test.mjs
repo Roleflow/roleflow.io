@@ -103,7 +103,8 @@ assert.match(migration, /ai_visibility_runs/);
 assert.match(migration, /ai_visibility_results/);
 assert.match(migration, /ai_visibility_weekly_scores/);
 assert.match(migration, /ai_visibility_prompt_templates/);
-assert.match(fs.readFileSync(new URL("../acquire/ai-visibility-panel.js", import.meta.url), "utf8"), /AI Visibility Scorecard/);
+assert.match(fs.readFileSync(new URL("../acquire/ai-visibility-panel.js", import.meta.url), "utf8"), /AI GEO Visibility/);
+assert.match(fs.readFileSync(new URL("../acquire/ai-visibility-panel.js", import.meta.url), "utf8"), /Run Visibility Check/);
 assert.match(fs.readFileSync(new URL("../acquire/app.js", import.meta.url), "utf8"), /renderAiVisibilityPanel/);
 
 console.log("ai visibility tests passed");

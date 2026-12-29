@@ -9,7 +9,7 @@ import { pageUrl } from "../geo/geo-slug.js";
 
 const COPY = {
   en: {
-    title: "Bilingual Authority Page",
+    title: "Public AI Profile",
     lede: "Hosted bilingual page for this high-ticket business serving the Latino market. Preview uses the same renderer as the public URL.",
     missing: "GEO tables are not applied yet. Apply the Phase 4 migration, then reload.",
     empty: "No GEO page is saved for this business yet.",
@@ -22,6 +22,10 @@ const COPY = {
     share: "10% website-sales figure",
     unpublished: "This page is saved and not published.",
     published: "Published",
+    previewEmpty: "No hosted page is saved in this preview. The fields below are the controls Growth workspaces use.",
+    previewSave: "Preview does not write hosted page changes.",
+    copyUrl: "Copy hosted page URL",
+    copied: "Hosted page URL copied.",
     edit: "Edit hosted page",
     save: "Save page",
     saved: "GEO page saved.",
@@ -39,7 +43,7 @@ const COPY = {
     bio_es: "Spanish bio"
   },
   es: {
-    title: "Página de autoridad bilingüe",
+    title: "Perfil público de IA",
     lede: "Página bilingüe hospedada para este negocio de alto ticket que atiende al mercado latino. La vista previa usa el mismo generador que la URL pública.",
     missing: "Las tablas GEO todavía no están aplicadas. Aplique la migración de la fase 4 y recargue.",
     empty: "Todavía no hay una página GEO para este negocio.",
@@ -52,6 +56,10 @@ const COPY = {
     share: "Cifra del 10% de ventas del sitio",
     unpublished: "Esta página está guardada y no está publicada.",
     published: "Publicada",
+    previewEmpty: "No hay una página hospedada en esta vista previa. Los campos de abajo son los controles que usan los espacios Growth.",
+    previewSave: "La vista previa no guarda cambios de la página hospedada.",
+    copyUrl: "Copiar URL de la página hospedada",
+    copied: "URL de la página hospedada copiada.",
     edit: "Editar página hospedada",
     save: "Guardar página",
     saved: "Página GEO guardada.",
@@ -74,9 +82,12 @@ export function renderGeoPagePanel(ui, options) {
   const language = ui.language ? ui.language() : "en";
   const copy = COPY[language] || COPY.en;
   const editable = Boolean(options && options.editable);
-  const root = ui.el("section", { class: "card geo-panel" });
-  root.append(ui.el("h2", { text: copy.title }));
-  root.append(ui.el("p", { class: "lede", text: copy.lede }));
+  const embedded = Boolean(options && options.embedded);
+  const root = ui.el("section", { class: embedded ? "geo-panel geo-panel-embedded" : "card geo-panel", id: "hosted-page-panel" });
+  if (!embedded) {
+    root.append(ui.el("h2", { text: copy.title }));
+    root.append(ui.el("p", { class: "lede", text: copy.lede }));
+  }
   const body = ui.el("div", { class: "geo-panel-body" });
   body.append(ui.el("p", { text: language === "es" ? "Cargando…" : "Loading…" }));
   root.append(body);
@@ -86,6 +97,10 @@ export function renderGeoPagePanel(ui, options) {
 
 async function loadGeoPanel(ui, body, copy, editable) {
   const businessId = ui.state && ui.state.businessId;
+  if (ui.state && ui.state.preview) {
+    paintPreviewHostedPage(ui, body, copy, editable);
+    return;
+  }
   if (!businessId || !isConfigured()) {
     body.replaceChildren(ui.el("p", { text: copy.empty }));
     return;
@@ -109,13 +124,23 @@ async function loadGeoPanel(ui, body, copy, editable) {
   ]);
   const faqs = resolveFaqs(page, { faqs: (faqRows.data && faqRows.data.length) ? faqRows.data : page.faqs });
   const sales = websiteSourcedClosedSales(deals.data || [], contacts.data || []);
-  const live = pageUrl(page.city_slug, page.name_slug);
+  const live = page.city_slug && page.name_slug ? pageUrl(page.city_slug, page.name_slug) : "";
   body.replaceChildren();
   body.append(ui.el("p", { text: page.published ? copy.published : copy.unpublished }));
-  const link = ui.el("p");
-  link.append(ui.el("strong", { text: copy.live + ": " }));
-  link.append(ui.el("a", { href: live, target: "_blank", rel: "noopener", text: live }));
-  body.append(link);
+  if (live) {
+    const link = ui.el("p");
+    link.append(ui.el("strong", { text: copy.live + ": " }));
+    link.append(ui.el("a", { href: live, target: "_blank", rel: "noopener", text: live }));
+    body.append(link);
+    body.append(ui.button(copy.copyUrl, async () => {
+      try {
+        await navigator.clipboard.writeText(live);
+        ui.toast(copy.copied);
+      } catch (_error) {
+        ui.toast(live);
+      }
+    }));
+  }
   const stats = ui.el("div", { class: "geo-stats" });
   stats.append(stat(ui, copy.leads, String((leads.data || []).length)));
   stats.append(stat(ui, copy.deals, String(sales.deal_count)));
@@ -131,14 +156,46 @@ async function loadGeoPanel(ui, body, copy, editable) {
     block.append(ui.el("p", { class: "note", lang: "es", text: item.answer_es }));
     body.append(block);
   });
-  body.append(ui.el("h3", { text: copy.preview }));
-  const frame = ui.el("iframe", {
-    class: "geo-preview",
-    title: copy.preview,
-    src: live,
-    loading: "lazy"
-  });
-  body.append(frame);
+  if (live) {
+    body.append(ui.el("h3", { text: copy.preview }));
+    const frame = ui.el("iframe", {
+      class: "geo-preview",
+      title: copy.preview,
+      src: live,
+      loading: "lazy"
+    });
+    body.append(frame);
+  }
+  if (editable && ui.state.canEdit) body.append(editForm(ui, page, faqs, copy));
+}
+
+function paintPreviewHostedPage(ui, body, copy, editable) {
+  const page = {
+    id: "preview-page",
+    display_name: "",
+    city: "",
+    county: "",
+    state: "",
+    brokerage: "",
+    license_number: "",
+    booking_url: "",
+    contact_phone: "",
+    bio_en: "",
+    bio_es: "",
+    published: false,
+    city_slug: "",
+    name_slug: ""
+  };
+  const faqs = [0, 1, 2, 3].map((index) => ({
+    question_en: "",
+    answer_en: "",
+    question_es: "",
+    answer_es: "",
+    source: "manual",
+    sort_order: index
+  }));
+  body.replaceChildren();
+  body.append(ui.el("p", { class: "note", text: copy.previewEmpty }));
   if (editable && ui.state.canEdit) body.append(editForm(ui, page, faqs, copy));
 }
 
@@ -165,7 +222,9 @@ function editForm(ui, page, faqs, copy) {
     area.value = value || "";
     form.append(ui.el("label", { text: label }, [area]));
   });
-  (faqs || []).slice(0, 4).forEach((item, index) => {
+  const faqSlots = (faqs || []).slice(0, 4);
+  while (faqSlots.length < 4) faqSlots.push({ question_en: "", answer_en: "", question_es: "", answer_es: "", source: "manual" });
+  faqSlots.forEach((item, index) => {
     const qEn = ui.el("input", { name: "faq_q_en_" + index });
     const aEn = ui.el("textarea", { name: "faq_a_en_" + index, rows: "3" });
     const qEs = ui.el("input", { name: "faq_q_es_" + index });
@@ -191,6 +250,10 @@ function editForm(ui, page, faqs, copy) {
 }
 
 async function saveGeoPage(ui, page, form, faqs, copy) {
+  if (ui.state && ui.state.preview) {
+    ui.toast(copy.previewSave);
+    return;
+  }
   const sb = getSupabase();
   const patch = {
     display_name: form.display_name.value.trim(),
@@ -208,7 +271,9 @@ async function saveGeoPage(ui, page, form, faqs, copy) {
     published_at: form.published.checked ? (page.published_at || new Date().toISOString()) : null,
     updated_at: new Date().toISOString()
   };
-  const nextFaqs = (faqs || []).slice(0, 4).map((item, index) => ({
+  const faqSlots = (faqs || []).slice(0, 4);
+  while (faqSlots.length < 4) faqSlots.push({ source: "manual" });
+  const nextFaqs = faqSlots.map((item, index) => ({
     question_en: form["faq_q_en_" + index].value.trim(),
     answer_en: form["faq_a_en_" + index].value.trim(),
     question_es: form["faq_q_es_" + index].value.trim(),

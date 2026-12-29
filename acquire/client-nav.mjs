@@ -12,8 +12,7 @@ export const NAV_GROUPS = [
   { id: "workforce", label: { en: "Agent Workforce", es: "Equipo de agentes" }, items: [
     { tab: "setter", icon: "inbox", tone: "t2", label: { en: "Agentic Setter", es: "Setter" } },
     { tab: "reels", icon: "send", tone: "t5", label: { en: "Content Generator", es: "Generador de contenido" } },
-    { tab: "geo", icon: "pin", tone: "t4", label: { en: "GEO Page", es: "Página GEO" } },
-    { tab: "visibility", icon: "trend", tone: "t3", label: { en: "AI Visibility", es: "Visibilidad IA" } }
+    { tab: "visibility", icon: "trend", tone: "t3", label: { en: "AI GEO Visibility", es: "Visibilidad GEO en IA" } }
   ] },
   { id: "account", label: { en: "Account", es: "Cuenta" }, items: [
     { tab: "settings", icon: "settings", tone: "t1", label: { en: "Settings", es: "Ajustes" } }
@@ -21,7 +20,7 @@ export const NAV_GROUPS = [
 ];
 
 // Core workspaces Roleflow, VAM, Caleb Wat, and Acquisition use this list.
-// Agent Workforce holds the DM setter, Content Generator, GEO Page, and AI Visibility.
+// Agent Workforce holds the DM setter, Content Generator, and AI GEO Visibility.
 
 const ALIASES = {
   inbox: "chats",
@@ -39,6 +38,10 @@ const ALIASES = {
   reminders: "dashboard",
   content: "reels",
   reels: "reels",
+  geo: "visibility",
+  "geo-page": "visibility",
+  geo_page: "visibility",
+  geopage: "visibility",
   ctas: "dashboard",
   stats: "performance",
   reports: "performance",

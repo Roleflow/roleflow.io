@@ -88,6 +88,6 @@ Enable the Stripe Customer Portal for plan switches and card updates.
 
 - `/signup/realtor/` — bilingual self-serve sign-up and checkout
 - `/account/realtor-onboarding/` — bilingual Roleflow Workspace Setup after checkout
-- `/account/acquisition/` — self-serve workspaces see DM SDR Agent, Reels, Bilingual Authority Page, AI Visibility, and Billing. The authority page and AI Visibility stay on the $497/mo Growth plan.
+- `/account/acquisition/` — self-serve workspaces see DM SDR Agent, Content Generator, AI GEO Visibility, and Billing. Hosted page controls sit inside AI GEO Visibility. AI GEO Visibility stays on the $497/mo Growth plan.
 
 Failed payments show a recovery banner and a portal link. `cancel_at_period_end` keeps access until the period ends.

@@ -31,12 +31,11 @@ assert.equal(isRealtorModule("realtor_lo"), true);
 assert.equal(navGroupsForModule("core"), NAV_GROUPS);
 assert.deepEqual(
   navGroupsForModule("realtor_lo").flatMap((group) => group.items.map((item) => item.tab)),
-  ["dm", "reels", "geo", "visibility", "billing"]
+  ["dm", "reels", "visibility", "billing"]
 );
 assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "DM SDR Agent");
 assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "Content Generator");
-assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "Bilingual Authority Page");
-assert.equal(REALTOR_NAV_GROUPS[0].items[3].label.en, "AI Visibility");
+assert.equal(REALTOR_NAV_GROUPS[0].items[2].label.en, "AI GEO Visibility");
 assert.equal(canonicalCoreTab("dashboard"), "dashboard");
 assert.equal(canonicalCoreTab("billing"), "settings");
 assert.equal(canonicalTab("dashboard"), "dashboard");
@@ -44,7 +43,8 @@ assert.equal(canonicalTab("chats", "core"), "chats");
 assert.equal(canonicalTab("dashboard", "realtor_lo"), "reels");
 assert.equal(canonicalTab("chats", "realtor_lo"), "dm");
 assert.equal(canonicalTab("dm", "realtor_lo"), "dm");
-assert.equal(canonicalTab("geo", "realtor_lo"), "geo");
+assert.equal(canonicalTab("geo", "realtor_lo"), "visibility");
+assert.equal(canonicalTab("geo-page", "realtor_lo"), "visibility");
 assert.equal(canonicalTab("billing", "realtor_lo"), "billing");
 
 const coreNames = ["Roleflow", "VAM", "Caleb Wat", "Acquisition"];

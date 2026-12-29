@@ -260,7 +260,7 @@ export function commandItems() {
     ["Opportunities", "opportunities"],
     ["Calendar", "calendar"],
     ["Content Generator", "reels"],
-    ["AI Visibility", "visibility"],
+    ["AI GEO Visibility", "visibility"],
     ["Content", "content"],
     ["Voice Gen", "voice"],
     ["Lead Warmer", "warmer"],
