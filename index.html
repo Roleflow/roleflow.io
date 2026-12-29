@@ -209,6 +209,7 @@
         <a class="btn ghost" href="#como-funciona" data-en="See how it works">Ver cómo funciona</a>
       </div>
       <p class="promise" data-en="One monthly system. No marketing team to hire.">Un sistema mensual. Sin equipo de marketing que contratar.</p>
+      <p class="trial-note" data-en="3-day free trial · $0 today, cancel before it ends at no cost.">Prueba gratis de 3 días · $0 hoy, cancela antes de que termine sin coste.</p>
       <p class="hero-price-note" data-en="$397/mo Content + DM SDR Agent. $497/mo adds Local GEO. Checkout is on this page.">$397/mes Contenido + Agente SDR de DMs. $497/mes suma GEO local. El checkout está en esta página.</p>
     </div>
     <div class="wrap">
@@ -220,13 +221,15 @@
         </div>
         <div class="preview-panel is-on" role="tabpanel" id="panel-dm" aria-labelledby="tab-dm">
           <p class="preview-label" data-en="Illustrative example">Ejemplo ilustrativo</p>
-          <article class="dm-card">
+          <article class="dm-card phone-frame">
+            <div class="phone-notch" aria-hidden="true"></div>
             <header class="dm-head">
-              <span class="dm-dot" aria-hidden="true"></span>
+              <span class="dm-mark" aria-hidden="true">RF</span>
               <div>
                 <p class="dm-name">Instagram DM</p>
                 <p class="dm-sub" data-en="Claude · one question per turn">Claude · una pregunta por turno</p>
               </div>
+              <span class="dm-live" data-en="Illustrative">Ilustrativo</span>
             </header>
             <ol class="dm-thread">
               <li class="dm-in"><p data-en="Hi, I saw your Reel. Do you work with Latino business owners in Harris County, in Spanish?">Hola, vi tu Reel. ¿Trabajas con dueños de negocio latinos en el condado de Harris, en español?</p></li>
@@ -234,6 +237,7 @@
               <li class="dm-in"><p data-en="Next 90 days. We want the consult in Spanish.">En los próximos 90 días. Queremos la consulta en español.</p></li>
               <li class="dm-out"><p data-en="Thanks. Here is the exact booking link to pick a time: your-booking-link">Gracias. Aquí está el enlace de agenda exacto para elegir un horario: <span>your-booking-link</span></p></li>
             </ol>
+            <p class="dm-chip" data-en="One question this turn · exact booking link">Una pregunta en este turno · enlace de agenda exacto</p>
             <p class="preview-note" data-en="The agent uses Claude, asks at most one question per turn, then sends the owner’s exact booking link. If a person replies from Instagram, the thread can move to manual control. This card is an illustrative example, not a live conversation.">El agente usa Claude, hace como máximo una pregunta por turno y luego envía el enlace de agenda exacto del dueño. Si una persona responde desde Instagram, el hilo puede pasar a control manual. Esta tarjeta es un ejemplo ilustrativo, no una conversación en vivo.</p>
           </article>
         </div>
@@ -250,15 +254,21 @@
             <ul class="reel-queue">
               <li>
                 <p class="reel-lang" data-en="ES script">Guion ES</p>
-                <p data-en="Harris County bilingual coaching Reel: one local question, one next step, caption ready to record and upload.">Reel bilingüe de coaching en el condado de Harris: una pregunta local, un siguiente paso, pie de foto listo para grabar y subir.</p>
+                <p class="reel-hook" data-en="Hook: one local question for Latino clients in Harris County.">Gancho: una pregunta local para clientes latinos en el condado de Harris.</p>
+                <p data-en="Body: one next step. Caption ready to record and upload.">Cuerpo: un siguiente paso. Pie de foto listo para grabar y subir.</p>
+                <p class="status-row"><span class="pill pill-scripted" data-en="Ready to record">Listo para grabar</span></p>
               </li>
               <li>
                 <p class="reel-lang" data-en="EN script">Guion EN</p>
-                <p data-en="Bilingual Reel for the same market: local question, next step, and caption ready to record and upload.">Reel bilingüe para el mismo mercado: pregunta local, siguiente paso y pie de foto listo para grabar y subir.</p>
+                <p class="reel-hook" data-en="Hook: the same offer, in English.">Gancho: la misma oferta, en inglés.</p>
+                <p data-en="Body: local question, next step, and caption ready to record and upload.">Cuerpo: pregunta local, siguiente paso y pie de foto listo para grabar y subir.</p>
+                <p class="status-row"><span class="pill pill-scripted" data-en="Ready to record">Listo para grabar</span></p>
               </li>
               <li>
                 <p class="reel-lang" data-en="ES script">Guion ES</p>
-                <p data-en="Consult question Reel for a local high-ticket clinic. Held if approval mode is on.">Reel de pregunta de consulta para una clínica high-ticket local. Se retiene si el modo aprobación está activo.</p>
+                <p class="reel-hook" data-en="Hook: consult question for a local high-ticket clinic.">Gancho: pregunta de consulta para una clínica high-ticket local.</p>
+                <p data-en="Held if approval mode is on.">Se retiene si el modo aprobación está activo.</p>
+                <p class="status-row"><span class="pill" data-en="Held for review">Retenido para revisión</span></p>
               </li>
             </ul>
             <p class="preview-note" data-en="Organic posting requires 200 or more Instagram followers. Accounts under 200 followers do not qualify for organic posting. This queue is an illustrative example.">La publicación orgánica requiere 200 o más seguidores en Instagram. Las cuentas con menos de 200 seguidores no califican para publicación orgánica. Esta cola es un ejemplo ilustrativo.</p>
@@ -274,10 +284,12 @@
                 <h2 data-en="Harris County bilingual authority page">Página de autoridad bilingüe del condado de Harris</h2>
                 <p data-en="Spanish and English copy for a high-ticket business serving the Latino market, published on a hosted GEO page.">Texto en español e inglés para un negocio high-ticket del mercado latino, publicado en una página GEO alojada.</p>
                 <p class="schema-badge">LocalBusiness + FAQ schema</p>
+                <p class="geo-meta" data-en="ES / EN · hosted GEO page">ES / EN · página GEO alojada</p>
               </div>
             </div>
             <div class="score-card">
               <p class="score-title" data-en="AI mention diagnostic">Diagnóstico de menciones en IA</p>
+              <p class="score-caption" data-en="Illustrative bars. Tracking, not a ranking.">Barras ilustrativas. Seguimiento, no un ranking.</p>
               <ul class="score-bars">
                 <li><span>ChatGPT</span><i style="--w:72%"></i></li>
                 <li><span>Claude</span><i style="--w:64%"></i></li>
@@ -289,6 +301,87 @@
           </article>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="band" id="valor" data-reveal>
+    <div class="wrap">
+      <p class="kicker" data-en="Value">Valor</p>
+      <h2 data-en="Why it pays for itself with 1 high-ticket client.">Por qué se paga solo con <em class="serif">1 cliente high-ticket</em>.</h2>
+      <p class="lede" data-en="A plain breakdown of the monthly cost, where money leaks today, and what Roleflow actually does. Results vary. Roleflow does not guarantee income, rankings, leads, or closings.">Un desglose claro del coste mensual, de dónde se va el dinero hoy y de lo que Roleflow sí hace. Los resultados varían. Roleflow no garantiza ingresos, rankings, leads ni cierres.</p>
+      <ol class="value-math">
+        <li>
+          <p class="value-num">1</p>
+          <h3 data-en="The math">El cálculo</h3>
+          <p data-en="In a high-ticket business (for example, offers from $3,000 to $7,000), adding 1 client a month covers the system cost several times over ($397/mo or $497/mo), without depending on more traffic first.">En un negocio high-ticket (por ejemplo, ofertas de $3,000 a $7,000), sumar 1 solo cliente al mes cubre varias veces el coste del sistema ($397/mes o $497/mes), sin depender de conseguir más tráfico primero.</p>
+        </li>
+        <li>
+          <p class="value-num">2</p>
+          <h3 data-en="Where the money goes today">Dónde se va el dinero hoy</h3>
+          <p data-en="In Instagram DMs with no fast reply, content that does not go out consistently, and AI searches where your business does not appear.">En DMs de Instagram sin respuesta rápida, contenido que no sale con constancia y búsquedas en IA donde tu negocio no aparece.</p>
+        </li>
+        <li>
+          <p class="value-num">3</p>
+          <h3 data-en="What Roleflow does">Qué hace Roleflow</h3>
+          <p data-en="It answers your DMs in Spanish and English with Claude (at most one question per turn), qualifies against your criteria, sends exactly your booking link, generates bilingual Trial Reel scripts and, on Growth, turns on your GEO page and AI visibility diagnostic.">Contesta tus DMs en español e inglés con Claude (máximo una pregunta por turno), cualifica según tus criterios, envía exactamente tu enlace de agenda, genera guiones bilingües de Trial Reels y (en Growth) activa tu página GEO y diagnóstico de visibilidad en IA.</p>
+        </li>
+        <li>
+          <p class="value-num">4</p>
+          <h3 data-en="Versus hiring a team">Frente a contratar equipo</h3>
+          <p data-en="It replaces a stack that costs between $4,747/mo ($56,964/yr) and $17,716/mo ($212,592/yr) across a human setter, social media, SEO/GEO, and CRM.">Reemplaza un stack que cuesta entre $4,747/mes ($56,964/año) y $17,716/mes ($212,592/año) entre setter humano, social media, SEO/GEO y CRM.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="band" id="del-reel" data-reveal>
+    <div class="wrap">
+      <p class="kicker" data-en="From content to a booked call">Del contenido a la llamada agendada</p>
+      <h2 data-en="From the Reel to the booked call.">Del Reel a la <em class="serif">llamada agendada</em>.</h2>
+      <p class="lede" data-en="Four steps from a bilingual Trial Reel script to a call on your calendar. The cards below are an illustrative example, not a live conversation.">Cuatro pasos desde un guion bilingüe de Trial Reel hasta una llamada en tu agenda. Las tarjetas de abajo son un ejemplo ilustrativo, no una conversación en vivo.</p>
+      <p class="preview-label" data-en="Illustrative example">Ejemplo ilustrativo</p>
+      <ol class="journey-strip">
+        <li>
+          <article class="journey-mock">
+            <p class="journey-kicker" data-en="Trial Reel script">Guion de Trial Reel</p>
+            <p class="journey-line" data-en="ES: one local question for Latino clients.">ES: una pregunta local para clientes latinos.</p>
+            <p class="journey-line" data-en="EN: the same offer, ready to record.">EN: la misma oferta, lista para grabar.</p>
+          </article>
+          <p class="journey-step" data-en="Step 1 · You publish">Paso 1 · Publicas</p>
+          <h3 data-en="You publish">Publicas</h3>
+          <p data-en="A bilingual Trial Reel script written to attract your Latino audience.">Guion bilingüe de Trial Reel pensado para atraer a tu audiencia latina.</p>
+        </li>
+        <li>
+          <article class="journey-mock">
+            <p class="journey-kicker">Instagram DM</p>
+            <p class="journey-bubble in" data-en="Hi, I saw your Reel.">Hola, vi tu Reel.</p>
+            <p class="journey-bubble out" data-en="Hi. Are you looking to start in the next 90 days?">Hola. ¿Buscas empezar en los próximos 90 días?</p>
+          </article>
+          <p class="journey-step" data-en="Step 2 · DM reply">Paso 2 · Respuesta en DM</p>
+          <h3 data-en="Roleflow talks in DM">Roleflow conversa en DM</h3>
+          <p data-en="A prospect writes to your Instagram and the SDR agent replies in seconds in their language, one question per turn.">Un prospecto escribe a tu Instagram y el agente SDR responde en segundos en su idioma, una pregunta por turno.</p>
+        </li>
+        <li>
+          <article class="journey-mock">
+            <p class="journey-kicker" data-en="Qualified">Cualificado</p>
+            <p class="journey-line" data-en="Fits your rules. Booking link sent: your-booking-link">Cumple tus reglas. Enlace de agenda enviado: your-booking-link</p>
+            <p class="journey-line" data-en="If you reply on Instagram, the chat moves to manual.">Si tú respondes en Instagram, el chat pasa a manual.</p>
+          </article>
+          <p class="journey-step" data-en="Step 3 · Qualifies and books">Paso 3 · Cualifica y agenda</p>
+          <h3 data-en="Qualifies and books">Cualifica y agenda</h3>
+          <p data-en="It filters against your rules, sends exactly your booking link, and hands the chat to manual if you reply on Instagram.">Filtra según tus reglas, manda exactamente tu enlace de agenda y cede el chat a manual si tú respondes en Instagram.</p>
+        </li>
+        <li>
+          <article class="journey-mock">
+            <p class="journey-kicker" data-en="On the calendar">En agenda</p>
+            <p class="journey-line" data-en="Call booked. Context from the DM thread is ready.">Llamada agendada. El contexto del hilo de DM está listo.</p>
+            <p class="journey-line" data-en="Growth: GEO page and AI visibility diagnostic.">Growth: página GEO y diagnóstico de visibilidad en IA.</p>
+          </article>
+          <p class="journey-step" data-en="Step 4 · Call and GEO">Paso 4 · Llamada y GEO</p>
+          <h3 data-en="Call booked + AI visibility">Llamada en agenda + visibilidad en IA</h3>
+          <p data-en="You arrive at the call with context and, on Growth, your GEO page works so AI engines can recommend your business. This is tracking, not a ranking promise.">Llegas a la llamada con contexto y, en Growth, tu página GEO trabaja para que los motores de IA recomienden tu negocio. Es seguimiento, no una promesa de ranking.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -352,27 +445,34 @@
       <h2 data-en="Everything your business needs to acquire clients.">Todo lo que tu negocio necesita para <em class="serif">captar clientes</em>.</h2>
       <p class="lede" data-en="Six capabilities that Roleflow actually ships. No extra modules, no invented features.">Seis capacidades que Roleflow sí entrega. Sin módulos extra y sin funciones inventadas.</p>
       <div class="bento">
-        <article class="bento-wide">
+        <article>
+          <p class="bento-kicker">01</p>
           <h3 data-en="Instagram DM SDR Agent (Claude)">Agente SDR en Instagram DM (Claude)</h3>
           <p data-en="Answers inbound Instagram DMs, asks at most one qualifying question per turn, and sends your exact booking link.">Responde DMs entrantes de Instagram, hace como máximo una pregunta de cualificación por turno y envía tu enlace de agenda exacto.</p>
+          <div class="mini-dm" aria-hidden="true"><span></span><span></span><span></span></div>
         </article>
         <article>
+          <p class="bento-kicker">02</p>
           <h3 data-en="Automatic handoff to manual from Instagram">Traspaso automático a manual desde Instagram</h3>
           <p data-en="If a person replies from Instagram, the agent can pause and leave the thread in manual control.">Si una persona responde desde Instagram, el agente puede pausarse y dejar el hilo en control manual.</p>
         </article>
         <article>
+          <p class="bento-kicker">03</p>
           <h3 data-en="Content Generator / Trial Reels">Generador de Contenido / Trial Reels</h3>
           <p data-en="Bilingual short-form scripts ready to record and upload. Organic posting requires 200 or more followers.">Guiones bilingües de contenido corto listos para grabar y subir. La publicación orgánica requiere 200 o más seguidores.</p>
         </article>
         <article>
+          <p class="bento-kicker">04</p>
           <h3 data-en="GEO visibility in AI (Growth)">Visibilidad GEO en IA (Growth)</h3>
           <p data-en="On the $497/mo plan: a hosted GEO page and a diagnostic of mentions in AI engines. Tracking, not a ranking promise.">En el plan de $497/mes: una página GEO alojada y un diagnóstico de menciones en motores de IA. Seguimiento, no una promesa de ranking.</p>
         </article>
         <article>
+          <p class="bento-kicker">05</p>
           <h3 data-en="Unified panel (Agent Workforce)">Panel unificado (Agent Workforce)</h3>
           <p data-en="Content, DM, and GEO work sit in one workspace so you can review, pause, or edit from the same panel.">El trabajo de contenido, DMs y GEO vive en un solo espacio para revisar, pausar o editar desde el mismo panel.</p>
         </article>
-        <article class="bento-wide" id="latino">
+        <article id="latino">
+          <p class="bento-kicker">06</p>
           <h3 data-en="Full brand control">Control total de marca</h3>
           <p data-en="Your offer, voice, booking link, and local markets stay under your control. Roleflow is for high-ticket businesses serving Latino clients in Spanish and English, such as high-ticket coaching, agencies, consulting, local high-ticket services and clinics, info products, and training.">Tu oferta, tu voz, tu enlace de agenda y tus mercados locales quedan bajo tu control. Roleflow es para negocios high-ticket que atienden a clientes latinos en español e inglés: coaching high-ticket, agencias, consultoría, clínicas y servicios locales high-ticket, infoproductos y formación.</p>
         </article>
@@ -387,26 +487,32 @@
       <p class="lede" data-en="The agents work from the rules you set. You keep the final say.">Los agentes trabajan con las reglas que tú defines. Tú decides al final.</p>
       <div class="brain-grid">
         <article>
+          <p class="bento-kicker">01</p>
           <h3 data-en="Your offer and ticket">Tu oferta y ticket</h3>
           <p data-en="The SDR and the scripts use the offer and price you set in onboarding.">El SDR y los guiones usan la oferta y el precio que defines en el onboarding.</p>
         </article>
         <article>
+          <p class="bento-kicker">02</p>
           <h3 data-en="Your Latino audience (ES/EN)">Tu audiencia latina (ES/EN)</h3>
           <p data-en="Copy and DMs can run in Spanish and English for Latino-market clients.">El texto y los DMs pueden correr en español e inglés para clientes del mercado latino.</p>
         </article>
         <article>
+          <p class="bento-kicker">03</p>
           <h3 data-en="Qualification rules">Reglas de cualificación</h3>
           <p data-en="The agent asks at most one qualifying question per turn before sending the booking link.">El agente hace como máximo una pregunta de cualificación por turno antes de enviar el enlace de agenda.</p>
         </article>
         <article>
+          <p class="bento-kicker">04</p>
           <h3 data-en="Your exact booking link">Tu enlace de agenda exacto</h3>
           <p data-en="When the lead is qualified, the agent sends the booking link you published. It does not invent another URL.">Cuando el lead está cualificado, el agente envía el enlace de agenda que publicaste. No inventa otra URL.</p>
         </article>
         <article>
+          <p class="bento-kicker">05</p>
           <h3 data-en="Your local markets (GEO)">Tus mercados locales (GEO)</h3>
           <p data-en="On Growth, the hosted GEO page and AI mention diagnostic follow the local markets you set.">En Growth, la página GEO alojada y el diagnóstico de menciones en IA siguen los mercados locales que defines.</p>
         </article>
         <article>
+          <p class="bento-kicker">06</p>
           <h3 data-en="Instant manual handoff">Traspaso manual instantáneo</h3>
           <p data-en="A reply from Instagram can pause the agent so a person continues the thread.">Una respuesta desde Instagram puede pausar al agente para que una persona continúe el hilo.</p>
         </article>
@@ -485,7 +591,7 @@
             <p class="edge-mark" data-en="$397/mo">$397/mes</p>
             <p class="hired-compare-label" data-en="hired team low end">extremo bajo del equipo contratado</p>
           </div>
-          <p class="plan-billed" data-en="Billed monthly · $4,764/yr">Cobro mensual · $4,764/año</p>
+          <p class="plan-billed" data-en="3 days free ($0 today). Then $397/mo">3 días gratis ($0 hoy). Después $397/mes</p>
           <h3 data-en="Content + DM SDR Agent">Contenido + Agente SDR de DMs</h3>
           <ul class="value-stack">
             <li><strong data-en="Short-form content">Contenido corto</strong><span data-en="Bilingual scripts ready to record and upload">Guiones bilingües listos para grabar y subir</span></li>
@@ -495,7 +601,7 @@
           <div class="plan-bounds">
             <p data-en="Not included: Comment-to-DM private replies, owner-recorded voice notes, and CSV import of past leads. Accounts under 200 followers do not qualify for organic posting. Local GEO is not on this plan.">No incluido: respuestas privadas de Comment-to-DM, notas de voz grabadas por el dueño e importación CSV de leads anteriores. Las cuentas con menos de 200 seguidores no califican para publicación orgánica. GEO local no está en este plan.</p>
           </div>
-          <button class="btn" type="button" data-plan-checkout data-plan="starter" data-price-env="STRIPE_PLAN_397_PRICE_ID" data-en="Start $397/mo">Empezar $397/mes</button>
+          <button class="btn" type="button" data-plan-checkout data-plan="starter" data-price-env="STRIPE_PLAN_397_PRICE_ID" data-en="Start 3-day free trial">Empezar prueba gratis de 3 días</button>
           <p class="offer-note" data-checkout-status></p>
         </article>
         <article class="plan-card plan-card-featured">
@@ -506,7 +612,7 @@
             <p class="edge-mark" data-en="$497/mo">$497/mes</p>
             <p class="hired-compare-label" data-en="full hired team low end, up to $17,716/mo">extremo bajo del equipo contratado completo, hasta $17,716/mes</p>
           </div>
-          <p class="plan-billed" data-en="Billed monthly · $5,964/yr">Cobro mensual · $5,964/año</p>
+          <p class="plan-billed" data-en="3 days free ($0 today). Then $497/mo">3 días gratis ($0 hoy). Después $497/mes</p>
           <h3 data-en="Content + DM SDR + Local GEO">Contenido + SDR de DMs + GEO local</h3>
           <ul class="value-stack">
             <li><strong data-en="Everything in $397/mo">Todo lo de $397/mes</strong><span data-en="Content and the Instagram DM SDR Agent">Contenido y el Agente SDR en Instagram DM</span></li>
@@ -519,7 +625,7 @@
           <div class="plan-bounds">
             <p data-en="Not included: Comment-to-DM private replies, owner-recorded voice notes, and CSV import of past leads. Accounts under 200 followers do not qualify for organic posting.">No incluido: respuestas privadas de Comment-to-DM, notas de voz grabadas por el dueño e importación CSV de leads anteriores. Las cuentas con menos de 200 seguidores no califican para publicación orgánica.</p>
           </div>
-          <button class="btn" type="button" data-plan-checkout data-plan="growth" data-price-env="STRIPE_PLAN_497_PRICE_ID" data-en="Start $497/mo Growth">Empezar Growth $497/mes</button>
+          <button class="btn" type="button" data-plan-checkout data-plan="growth" data-price-env="STRIPE_PLAN_497_PRICE_ID" data-en="Start 3-day free trial">Empezar prueba gratis de 3 días</button>
           <p class="offer-note" data-checkout-status></p>
         </article>
       </div>
@@ -534,6 +640,10 @@
       <h2 data-en="Straight answers.">Respuestas <em class="serif">directas</em>.</h2>
       <div class="faq">
         <details open>
+          <summary data-en="How does the 3-day free trial work?">¿Cómo funciona la prueba gratis de 3 días?</summary>
+          <p data-en="Checkout starts a 3-day free trial. You pay $0 today. Stripe asks for a card. If you cancel before the 3 days end, nothing is charged. After the trial, the plan bills at $397/mo or $497/mo.">El checkout abre una prueba gratis de 3 días. Pagas $0 hoy. Stripe pide una tarjeta. Si cancelas antes de cumplir los 3 días, no se cobra nada. Después de la prueba, el plan se cobra a $397/mes o $497/mes.</p>
+        </details>
+        <details>
           <summary data-en="What happens after payment?">¿Qué pasa después del pago?</summary>
           <p data-en="Choose $397/mo or $497/mo and complete Stripe checkout on this page. After payment, Roleflow emails an access link to the checkout email. That link opens workspace onboarding. After onboarding, the dashboard is ready. If you already have an account, Log in opens /account/.">Elige $397/mes o $497/mes y completa el checkout de Stripe en esta página. Después del pago, Roleflow envía un enlace de acceso al correo del checkout. Ese enlace abre <a href="/account/realtor-onboarding/">la configuración inicial</a>. Tras el onboarding, el panel queda listo. Si ya tienes cuenta, Entrar abre /account/.</p>
         </details>

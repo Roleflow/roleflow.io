@@ -258,7 +258,9 @@ const offerHtml = homepage.slice(homepage.indexOf('id="offer"'), homepage.indexO
 assert.match(offerHtml, /Contenido \+ Agente SDR de DMs/);
 assert.match(offerHtml, /Más elegido/);
 assert.match(offerHtml, /\$397/);
-assert.match(offerHtml, /Growth \$497\/mes/);
+assert.match(offerHtml, /Empezar prueba gratis de 3 días/);
+assert.match(offerHtml, /3 días gratis \(\$0 hoy\)\. Después \$397\/mes/);
+assert.match(offerHtml, /3 días gratis \(\$0 hoy\)\. Después \$497\/mes/);
 assert.match(offerHtml, /<s>\$3,597\/mes<\/s>/);
 assert.match(offerHtml, /<s>\$4,747\/mes<\/s>/);
 assert.match(offerHtml, /extremo bajo del equipo contratado/);
