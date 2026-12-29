@@ -62,7 +62,7 @@ export function checkoutSessionParams({ introPlan, month3Option, userId, email, 
   params.set("mode", "subscription");
   params.set("line_items[0][price]", priceId);
   params.set("line_items[0][quantity]", "1");
-  params.set("success_url", site + "/account/realtor-onboarding/?checkout=success");
+  params.set("success_url", site + "/account/onboarding/?checkout=success");
   params.set("cancel_url", site + "/signup/realtor/?checkout=cancel");
   params.set("client_reference_id", userId);
   params.set("metadata[product_module]", REALTOR_MODULE);

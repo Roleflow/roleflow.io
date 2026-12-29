@@ -133,7 +133,7 @@ assert.match(read("supabase/config.toml"), /\[functions\.onboarding-link\]\nveri
 assert.match(read("acquire/onboarding-panel.js"), /Build everything/);
 assert.match(read("acquire/onboarding-panel.js"), /Crear todo/);
 assert.doesNotMatch(read("acquire/onboarding-panel.js"), /zernio/i);
-assert.doesNotMatch(read("account/onboarding/app.js"), /zernio/i);
+assert.doesNotMatch(read("account/intake/app.js"), /zernio/i);
 assert.match(read("businesses/app.js"), /gridStageLabel/);
 assert.match(read("businesses/app.js"), /AI active/);
 

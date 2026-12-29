@@ -932,7 +932,7 @@ function realtorSetupNudge(ui) {
   if (onboarding && onboarding.market) {
     wrap.append(ui.el("p", { class: "mute", text: (es ? "Mercado local: " : "Local Market: ") + onboarding.market }));
   }
-  wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [es ? "Terminar onboarding" : "Finish onboarding"]));
+  wrap.append(ui.el("a", { class: "btn sm", href: "/account/onboarding/" }, [es ? "Terminar onboarding" : "Finish onboarding"]));
   return wrap;
 }
 
@@ -1998,7 +1998,7 @@ async function saveOnboarding(values, docs, transcript) {
 async function createOnboardingLink() {
   if (!state.canEdit) return;
   if (!state.supabase) {
-    state.onboardingShare = location.origin + "/account/onboarding/?preview=1";
+    state.onboardingShare = location.origin + "/account/intake/?preview=1";
     paint();
     return;
   }

@@ -9,7 +9,7 @@ import {
   previewAnswers,
   validateOnboarding,
   validateStep
-} from "../account/realtor-onboarding/form-model.js";
+} from "../account/onboarding/form-model.js";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -71,9 +71,9 @@ assert.equal(COPY.es.local_service, "Servicio local / Clínica");
 assert.equal(COPY.es.info_product, "Infoproducto");
 assert.equal(COPY.es.business, "Otro negocio high-ticket");
 
-const html = read("account/realtor-onboarding/index.html");
-const app = read("account/realtor-onboarding/app.js");
-const model = read("account/realtor-onboarding/form-model.js");
+const html = read("account/onboarding/index.html");
+const app = read("account/onboarding/app.js");
+const model = read("account/onboarding/form-model.js");
 assert.match(html, /<html lang="es">/);
 assert.match(html, /wizard.css/);
 assert.match(app, /preview.*=== "1"|params.get\("preview"\) === "1"/);
@@ -86,11 +86,11 @@ assert.doesNotMatch(JSON.stringify(COPY), /\+21%|\+79%|testimonial|garant/i);
 assert.match(app, /Paso|step_of/);
 assert.match(app, /workspace-preview/);
 assert.match(app, /wizard-app/);
-assert.match(read("account/realtor-onboarding/wizard.css"), /grid-template-columns:1fr 1fr/);
+assert.match(read("account/onboarding/wizard.css"), /grid-template-columns:1fr 1fr/);
 assert.doesNotMatch(html + app + JSON.stringify(COPY), /G2|g2\.com/);
 function visibleCopy(text) {
   return String(text || "")
-    .replace(/\/account\/realtor-onboarding\//g, "")
+    .replace(/\/account\/onboarding\//g, "")
     .replace(/realtor-onboarding/g, "")
     .replace(/realtor_save_onboarding/g, "")
     .replace(/realtor_lo/g, "")

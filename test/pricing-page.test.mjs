@@ -95,7 +95,7 @@ assert.match(homepage, /data-plan="starter"/);
 assert.match(homepage, /data-plan="growth"/);
 assert.match(homepage, /Ejemplo ilustrativo/);
 assert.match(homepage, /enlace mágico|enlace de acceso/);
-assert.match(homepage, /\/account\/realtor-onboarding\//);
+assert.match(homepage, /\/account\/onboarding\//);
 assert.doesNotMatch(homepage, /Apply To Work Together/);
 assert.doesNotMatch(homepage, /See pricing/);
 assert.doesNotMatch(homepage, /100% revenue share/);

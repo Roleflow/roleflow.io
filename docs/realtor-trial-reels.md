@@ -35,4 +35,4 @@ Post-onboarding automation for `realtor_lo` workspaces. Apply after the Phase 2 
 
 ## Client flow
 
-`/account/realtor-onboarding/` now asks for county, state, and timezone, then offers Connect Instagram. `#reels` shows eligibility, competitors, mined Reels, and the job timeline.
+`/account/onboarding/` now asks for county, state, and timezone, then offers Connect Instagram. `#reels` shows eligibility, competitors, mined Reels, and the job timeline.

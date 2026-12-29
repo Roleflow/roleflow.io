@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { COPY, validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import { COPY, validateOnboarding } from "../account/onboarding/form-model.js";
 import {
   REALTOR_NAV_GROUPS,
   canonicalTab,
@@ -131,9 +131,9 @@ assert.equal(validateOnboarding({
   instagram: "https://instagram.com/chencoaching",
   booking_link: "https://calendly.com/maya/intro"
 }).ok, true);
-assert.match(read("account/realtor-onboarding/app.js"), /booking_link/);
-assert.match(read("account/realtor-onboarding/app.js"), /href: "\/pricing\/"/);
-assert.doesNotMatch(read("account/realtor-onboarding/app.js"), /\/signup\/realtor\//);
+assert.match(read("account/onboarding/app.js"), /booking_link/);
+assert.match(read("account/onboarding/app.js"), /href: "\/pricing\/"/);
+assert.doesNotMatch(read("account/onboarding/app.js"), /\/signup\/realtor\//);
 
 const migration = read("supabase/migrations/20261228230000_realtor_client_interface_setup.sql");
 assert.match(migration, /NOT APPLIED/);
@@ -166,7 +166,7 @@ assert.match(read("acquire/realtor-pages.js"), /acq_agent_prompts/);
 assert.match(read("acquire/realtor-pages.js"), /renderChats/);
 assert.match(read("acquire/geo-page-panel.js"), /geo-page-edit/);
 assert.doesNotMatch(
-  read("acquire/realtor-pages.js") + read("account/realtor-onboarding/app.js") + read("acquire/realtor-client.mjs"),
+  read("acquire/realtor-pages.js") + read("account/onboarding/app.js") + read("acquire/realtor-client.mjs"),
   /Zernio|Grok Bot|BabyLoveGrowth|Valiant|Lead Warmer|Outreacher|Follow-ups|Voice Gen/i
 );
 assert.doesNotMatch(read("acquire/realtor-pages.js"), /comment_voice|Lead Warmer|Outreacher/);

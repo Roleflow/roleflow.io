@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { validateOnboarding } from "../account/realtor-onboarding/form-model.js";
+import { validateOnboarding } from "../account/onboarding/form-model.js";
 import { qualifyFollowers, readFollowerCount, canScheduleTrialReel, TRIAL_REEL_MIN_FOLLOWERS } from "../supabase/functions/_shared/realtor-eligibility.js";
 import { shouldEnqueueGeneration, nextDueAt, CADENCE_DAYS } from "../supabase/functions/_shared/realtor-cadence.js";
 import { pickPeakHour, nextLocalSlot } from "../supabase/functions/_shared/realtor-peak-hour.js";
@@ -153,10 +153,10 @@ assert.match(read("supabase/functions/_shared/ig-gateway.js"), /API_BASE = "http
 assert.match(read("supabase/functions/realtor-reels-tick/index.ts"), /realtor-reels-tick|tickWorkspace/);
 assert.match(read("supabase/config.toml"), /\[functions\.realtor-reels-tick\]\nverify_jwt = false/);
 assert.match(read("workers/realtor-reels-renderer/Dockerfile"), /realtor-reels-renderer/);
-assert.match(read("account/realtor-onboarding/app.js"), /Connect Instagram|copy\.connect|copy\(\)\.connect/);
+assert.match(read("account/onboarding/app.js"), /Connect Instagram|copy\.connect|copy\(\)\.connect/);
 assert.doesNotMatch(read("acquire/realtor-pages.js"), /Zernio|Grok Bot/);
-assert.doesNotMatch(read("account/realtor-onboarding/app.js"), /Zernio|Grok Bot/);
-assert.doesNotMatch(read("account/realtor-onboarding/form-model.js"), /Zernio|Grok Bot/);
+assert.doesNotMatch(read("account/onboarding/app.js"), /Zernio|Grok Bot/);
+assert.doesNotMatch(read("account/onboarding/form-model.js"), /Zernio|Grok Bot/);
 
 const fakeUi = {
   state: {

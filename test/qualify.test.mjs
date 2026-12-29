@@ -138,7 +138,7 @@ for (const file of fs.readdirSync(path.join(root, "scripts")).filter((name) => n
 }
 const llms = fs.readFileSync(path.join(root, "llms.txt"), "utf8");
 assert.equal(llms.includes("calendar.app.google"), false);
-assert.match(llms, /\/account\/realtor-onboarding\//);
+assert.match(llms, /\/account\/onboarding\//);
 assert.doesNotMatch(llms, /#qualify/);
 assert.doesNotMatch(llms, /roleflow\.io\/es/);
 assert.equal(fs.existsSync(path.join(root, "es/index.html")), false);

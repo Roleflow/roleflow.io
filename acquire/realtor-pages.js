@@ -110,7 +110,7 @@ export function renderRealtorPage(ui, tab) {
     wrap.append(ui.el("p", { class: "mute", text: (language === "es" ? "Mercado local: " : "Local Market: ") + onboarding.market }));
   }
   if (!onboarding || !onboarding.completed_at) {
-    wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [language === "es" ? "Terminar onboarding" : "Finish onboarding"]));
+    wrap.append(ui.el("a", { class: "btn sm", href: "/account/onboarding/" }, [language === "es" ? "Terminar onboarding" : "Finish onboarding"]));
   }
   return wrap;
 }
@@ -131,7 +131,7 @@ export function renderRealtorReels(ui) {
   }
   const success = (ui.state && ui.state.realtorSuccess) || {};
   if (!board.completed_at && !success.onboarding_completed_at) {
-    wrap.append(ui.el("a", { class: "btn sm", href: "/account/realtor-onboarding/" }, [copy.finish]));
+    wrap.append(ui.el("a", { class: "btn sm", href: "/account/onboarding/" }, [copy.finish]));
   }
   wrap.append(eligibilityCard(ui, copy, language));
   wrap.append(competitorCard(ui, copy));

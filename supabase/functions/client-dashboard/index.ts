@@ -500,7 +500,7 @@ async function createOnboardingLink(admin, businessId, userId) {
     link_id: inserted.data.id,
     expires_at: inserted.data.expires_at,
     token,
-    path: "/account/onboarding/?token=" + encodeURIComponent(token)
+    path: "/account/intake/?token=" + encodeURIComponent(token)
   });
 }
 
