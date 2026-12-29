@@ -1,10 +1,4 @@
 (function () {
-  var skool = document.querySelector(".skool-link");
-  if (skool && window.SKOOL_URL) {
-    skool.setAttribute("href", window.SKOOL_URL);
-    var soon = skool.querySelector(".soon");
-    if (soon) soon.hidden = true;
-  }
   var burger = document.querySelector(".nav-burger");
   var bar = document.querySelector(".top");
   if (burger && bar) {

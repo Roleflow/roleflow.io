@@ -45,7 +45,7 @@ Titles/self-labels: Founder, CEO, Coach, Business Coach, Online Coach, Mentor, C
 - Locations: US first; then CA, UK, AU, NZ, IE; optionally UAE (high-ticket coaching hub). English.
 - Ages: 25–50 (core 28–45). All genders.
 - Placements: Instagram Feed/Stories/Reels priority (audience lives on IG); FB feed secondary.
-- Interests: Online coaching, Business coach, Life coaching, High ticket sales, Sales funnel, Entrepreneurship, Small business owners, Personal branding, Info products/online courses, Kajabi, Skool, ClickFunnels, GoHighLevel, ManyChat, Calendly, Alex Hormozi, Russell Brunson, Grant Cardone, Tony Robbins, Dan Henry, Iman Gadzhi, Instagram for Business, Influencer marketing.
+- Interests: Online coaching, Business coach, Life coaching, High ticket sales, Sales funnel, Entrepreneurship, Small business owners, Personal branding, Info products/online courses, Kajabi, ClickFunnels, GoHighLevel, ManyChat, Calendly, Alex Hormozi, Russell Brunson, Grant Cardone, Tony Robbins, Dan Henry, Iman Gadzhi, Instagram for Business, Influencer marketing.
 - Behaviors: Business page admins (Facebook Page admins), Small business owners, Engaged shoppers (optional), Frequent international travelers (high-income proxy).
 - Job-title-adjacent: Founder/CEO, Entrepreneur, Self-employed, Coach, Consultant (Meta employer/job targeting is limited; lean on interests + Advantage+ audience).
 - Exclusions: students, job seekers ("remote jobs", "appointment setter jobs" interest), existing customers.

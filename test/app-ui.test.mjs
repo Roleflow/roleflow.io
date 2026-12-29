@@ -245,7 +245,7 @@ assert.match(homepage, /data-plan="growth"/);
 assert.match(homepage, /\/assets\/plan-checkout\.js/);
 assert.match(homepage, /\/assets\/site-config\.js/);
 assert.match(homepage, /\/account\/onboarding\//);
-assert.match(homepage, /Comment-to-DM/);
+assert.doesNotMatch(homepage, /Comment-to-DM/);
 assert.match(homepage, /200 o más/);
 assert.match(homepage, /Más que una agencia\. Sin nóminas ni/);
 assert.match(homepage, /\$4,747\/mes/);
