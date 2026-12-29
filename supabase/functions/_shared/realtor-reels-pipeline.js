@@ -306,7 +306,8 @@ export async function scheduleRenderedJob(admin, job, context, input) {
 
 export async function tickWorkspace(admin, businessId, input) {
   const workspace = await admin.from("acq_workspaces").select("id, product_module").eq("id", businessId).maybeSingle();
-  if (!workspace.data || workspace.data.product_module !== "realtor_lo") return { skipped: "module" };
+  if (!workspace.data) return { skipped: "module" };
+  const realtorModule = workspace.data.product_module === "realtor_lo";
   const onboarding = await admin.from("acq_realtor_onboarding").select("*").eq("business_id", businessId).maybeSingle();
   const success = await admin.from("realtor_lo_success").select("target_county, target_city, role, business_type_other, preferred_language, full_name").eq("business_id", businessId).maybeSingle();
   const pipeline = await admin.from("realtor_reel_pipeline").select("*").eq("business_id", businessId).maybeSingle();
@@ -348,7 +349,9 @@ export async function tickWorkspace(admin, businessId, input) {
     });
   }
 
-  const billingActive = billing.data && ["active", "trialing", "past_due", "grace"].includes(billing.data.billing_status);
+  const billingActive = realtorModule
+    ? Boolean(billing.data && ["active", "trialing", "past_due", "grace"].includes(billing.data.billing_status))
+    : true;
   const enqueue = shouldEnqueueGeneration({
     paused: state.automation_paused,
     eligibility: state.eligibility,

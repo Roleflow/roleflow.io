@@ -35,7 +35,7 @@ import { loadMemory, memoryRule, ourRecentBubbles, repeatedBubble, retryRule } f
 import { markSeen, nextDueInMs, pauseThenSend, waitBeforeTypingMs } from "../_shared/typing-plan.js";
 import { BUBBLE_GAP_MAX_MS, checkBubbleTurn, drawGaps, kickOutboxTick, partFields, partKey, plannedRunAts, scheduleNextBubble, sentPayload } from "../_shared/bubble-spacing.js";
 import { SUPERSEDED_REASON, blockSupersededReply, coalesceBurst, loadUnansweredBurst, replySuperseded, stampInboundMid, stillOwnsBurstTurn, supersedeThreadReplies, waitForBurstTurn } from "../_shared/burst-reply.js";
-import { briefKnowledge, chooseModel, delaySeconds, handoverOnSent, leadPatch, lockOnOutbound, officeOpen, releaseAutomationLock } from "../_shared/setter-gate.js";
+import { briefKnowledge, chooseModel, delaySeconds, handoffOnManualIgReply, handoverOnSent, leadPatch, lockOnOutbound, officeOpen, ownSendRecords, releaseAutomationLock } from "../_shared/setter-gate.js";
 import { classifierSystem, classifyComment, commentVoicePlan, madridDayStartIso, parseClassifier } from "../_shared/comment-voice.js";
 import { expandPrompt, promptBookingLink, resolveOutgoing, staleBookingLinks, tokenGuide, voiceCatalog, voiceClipPayload } from "../_shared/prompt-tokens.js";
 import { crmProgress } from "../_shared/crm-sync.js";
@@ -97,9 +97,26 @@ Deno.serve(async (req) => {
           throw new Error("store failed: " + detail.slice(0, 120));
         }
         if (event.kind === "sent") {
-          const stop = await admin.from("acq_settings").select("stop_on_human").eq("agent_id", account.businessId).maybeSingle();
+          let stop = await admin.from("acq_settings").select("stop_on_human, pause_on_manual_ig_reply").eq("agent_id", account.businessId).maybeSingle();
+          if (stop.error && /pause_on_manual_ig_reply|schema cache|column/i.test(String(stop.error.message || ""))) {
+            stop = await admin.from("acq_settings").select("stop_on_human").eq("agent_id", account.businessId).maybeSingle();
+          }
           if (stop.error) throw new Error("settings lookup failed");
-          if (handoverOnSent(stop.data && stop.data.stop_on_human) && stored.data.thread_id) {
+          const pauseManual = stop.data && stop.data.pause_on_manual_ig_reply === true;
+          if (pauseManual && stored.data.thread_id) {
+            const own = await recentOwnSends(admin, account.businessId, stored.data.thread_id);
+            if (handoffOnManualIgReply({
+              pauseOnManual: true,
+              sentVia: event.sentVia,
+              messageId: event.messageId || event.externalId,
+              text: event.text,
+              ownIds: own.ids,
+              ownTexts: own.texts
+            })) {
+              await admin.from("ig_threads").update({ human_locked: true, updated_at: new Date().toISOString() }).eq("id", stored.data.thread_id).eq("business_id", account.businessId);
+              await admin.from("acq_contacts").update({ ai_enabled: false, automated: false }).eq("business_id", account.businessId).eq("external_id", event.senderId);
+            }
+          } else if (handoverOnSent(stop.data && stop.data.stop_on_human) && stored.data.thread_id) {
             const own = await recentOwnTexts(admin, account.businessId, stored.data.thread_id);
             if (lockOnOutbound({ stopOnHuman: true, sentVia: event.sentVia, text: event.text, ownTexts: own })) {
               await admin.from("ig_threads").update({ human_locked: true, updated_at: new Date().toISOString() }).eq("id", stored.data.thread_id).eq("business_id", account.businessId);
@@ -179,15 +196,15 @@ async function resumeStuck(admin, raw: string, jobs) {
 }
 
 async function recentOwnTexts(admin, businessId, threadId) {
-  if (!threadId) return [];
-  const rows = await admin.from("ig_outbox").select("payload").eq("business_id", businessId).eq("thread_id", threadId).in("status", ["pending", "running", "done"]).order("run_at", { ascending: false }).limit(30);
-  if (rows.error || !rows.data) return [];
-  return rows.data.flatMap((item) => {
-    const payload = item.payload || {};
-    const texts = [payload.text];
-    if (payload.clip && payload.clip.label) texts.push(payload.clip.label);
-    return texts;
-  });
+  const own = await recentOwnSends(admin, businessId, threadId);
+  return own.texts;
+}
+
+async function recentOwnSends(admin, businessId, threadId) {
+  if (!threadId) return { ids: [], texts: [] };
+  const rows = await admin.from("ig_outbox").select("id, payload").eq("business_id", businessId).eq("thread_id", threadId).in("status", ["pending", "running", "done"]).order("run_at", { ascending: false }).limit(30);
+  if (rows.error || !rows.data) return { ids: [], texts: [] };
+  return ownSendRecords(rows.data);
 }
 
 async function lookupAccount(admin, accountId) {
@@ -687,7 +704,7 @@ async function sendOne(admin, apiKey, row) {
   const written = outboxWriteStatus(result);
   const sentAt = Date.now();
   const patch: { status: string; last_error: string | null; payload?: Record<string, unknown> } = { status: written.status, last_error: written.last_error };
-  if (result.ok && !privateReplyKind(row.kind)) patch.payload = sentPayload(row.payload, sentAt);
+  if (result.ok && !privateReplyKind(row.kind)) patch.payload = sentPayload(row.payload, sentAt, result.messageId);
   await admin.from("ig_outbox").update(patch).eq("id", row.id);
   if (!result.ok) return;
   await scheduleNextBubble(admin, row, sentAt);

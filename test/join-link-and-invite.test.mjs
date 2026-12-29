@@ -73,8 +73,8 @@ assert.match(joinLinkNote(undefined, "en"), /joins as Tester\.$/);
 assert.match(joinLinkNote("editor", "es"), /entra como Editor\.$/);
 
 // --- join destination -------------------------------------------------------------
-assert.deepEqual(joinDestination({ ok: true, business_id: BIZ, role: "tester" }), { ok: true, href: "/businesses/" });
-assert.deepEqual(joinDestination({ ok: true, business_id: BIZ, role: "prompt_editor" }), { ok: true, href: "/businesses/" });
+assert.deepEqual(joinDestination({ ok: true, business_id: BIZ, role: "tester" }), { ok: true, href: "/account/acquisition/?business=" + BIZ + "#setter" });
+assert.deepEqual(joinDestination({ ok: true, business_id: BIZ, role: "prompt_editor" }), { ok: true, href: "/account/acquisition/?business=" + BIZ + "#setter" });
 assert.equal(joinDestination({ ok: true, business_id: BIZ, role: "editor" }).href, "/account/acquisition/?business=" + BIZ + "#dashboard");
 assert.equal(joinDestination({ ok: false, error: "That join link does not match a business." }).ok, false);
 

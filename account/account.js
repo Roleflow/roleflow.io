@@ -78,7 +78,7 @@ if (arriving.type === "recovery") {
           window.location.replace(window.location.hash === "#applications" ? "/admin/#applications" : "/admin/");
         } else if (!legacySetter) {
           if (window.location.hash.startsWith("#onboarding")) window.location.replace("/account/acquisition/?onboarding=1#onboarding");
-          else window.location.replace("/businesses/");
+          else window.location.replace("/account/acquisition/");
         } else if (adminPeek.data && !window.location.hash) {
           window.location.replace("/admin/");
         } else {
@@ -96,7 +96,7 @@ if (arriving.type === "recovery") {
           showGate(subRes.error.message);
         } else if (!usesLegacySetter(subRes.data)) {
           if (window.location.hash.startsWith("#onboarding")) window.location.replace("/account/acquisition/?onboarding=1");
-          else window.location.replace("/businesses/");
+          else window.location.replace("/account/acquisition/");
         } else {
           submission = subRes.data;
           if (!submission) {
@@ -111,7 +111,7 @@ if (arriving.type === "recovery") {
           const statusNow = submission?.status || "not_started";
           const leaveForBusinesses = (statusNow === "submitted" || statusNow === "integrated" || statusNow === "live") && !window.location.hash.startsWith("#onboarding");
           if (leaveForBusinesses) {
-            window.location.replace("/businesses/");
+            window.location.replace("/account/acquisition/");
           } else {
           const name = profile?.full_name || user.user_metadata?.full_name || "";
           hello.textContent = name ? "Signed in as " + name + "." : "Signed in as " + (user.email || "your account") + ".";
@@ -152,6 +152,8 @@ if (arriving.type === "recovery") {
           if (adminRes.data) {
             const navApplications = document.getElementById("nav-admin-applications");
             if (navApplications) navApplications.hidden = false;
+            const navBusinesses = document.getElementById("nav-businesses");
+            if (navBusinesses) navBusinesses.hidden = false;
             markNav();
           }
           renderSetter(supabase, user.id, document.getElementById("setter-app")).catch(() => {

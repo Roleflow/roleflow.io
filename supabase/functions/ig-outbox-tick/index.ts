@@ -68,7 +68,7 @@ async function sendClaimed(admin, apiKey, rows) {
     const written = outboxWriteStatus(result);
     const sentAt = Date.now();
     const patch: { status: string; last_error: string | null; payload?: Record<string, unknown> } = { status: written.status, last_error: written.last_error };
-    if (result.ok) patch.payload = sentPayload(row.payload, sentAt);
+    if (result.ok) patch.payload = sentPayload(row.payload, sentAt, result.messageId);
     await admin.from("ig_outbox").update(patch).eq("id", row.id).eq("status", "running");
     if (!result.ok) continue;
     sent += 1;

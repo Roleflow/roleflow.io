@@ -138,8 +138,8 @@ assert.equal(shouldOpenOwnWorkspace([{ id: "b", owner_id: null, tester_role: "te
 assert.equal(shouldOpenOwnWorkspace([{ id: "c", owner_id: "other" }], "u"), true);
 
 // Sign-up lands a tester on the businesses page.
-assert.deepEqual(inviteDestination(null, { business_id: "b1", role: "tester" }, ""), { ok: true, href: "/businesses/" });
-assert.deepEqual(inviteDestination(null, { business_id: "b1", role: "prompt_editor" }, ""), { ok: true, href: "/businesses/" });
+assert.deepEqual(inviteDestination(null, { business_id: "b1", role: "tester" }, ""), { ok: true, href: "/account/acquisition/?business=b1#setter" });
+assert.deepEqual(inviteDestination(null, { business_id: "b1", role: "prompt_editor" }, ""), { ok: true, href: "/account/acquisition/?business=b1#setter" });
 assert.match(inviteDestination(null, { business_id: "b1", role: "editor" }, "").href, /\/account\/acquisition\/\?business=b1#dashboard/);
 
 // client-dashboard checks access per action before it dispatches anything.

@@ -44,7 +44,7 @@ import {
   renderStats,
   renderTeam
 } from "./home.js";
-import { renderBusiness, renderCrm, renderSalesLinks } from "./studio.js";
+import { renderCrm, renderSalesLinks } from "./studio.js";
 import { renderGeoPagePanel } from "./geo-page-panel.js";
 import { renderAiVisibilityPanel } from "./ai-visibility-panel.js";
 import { MAX_CHARS, charCount, collectLeads } from "./studio-model.js";
@@ -348,7 +348,9 @@ async function boot() {
     return;
   }
   state.user = data.session.user;
-  if (!explicitAcquisition(location.href)) {
+  const adminPeek = await state.supabase.from("admins").select("user_id").eq("user_id", state.user.id).maybeSingle();
+  state.isAdmin = Boolean(adminPeek.data);
+  if (!explicitAcquisition(location.href) && state.isAdmin) {
     location.replace("/businesses/");
     return;
   }
@@ -372,8 +374,10 @@ async function boot() {
   if (new URLSearchParams(location.search).get("onboarding") === "1" && !location.hash) {
     history.replaceState(null, "", location.pathname + location.search + "#onboarding");
   }
-  const adminRes = await state.supabase.from("admins").select("user_id").eq("user_id", state.user.id).maybeSingle();
-  state.isAdmin = Boolean(adminRes.data);
+  if (!state.isAdmin) {
+    const adminRes = await state.supabase.from("admins").select("user_id").eq("user_id", state.user.id).maybeSingle();
+    state.isAdmin = Boolean(adminRes.data);
+  }
   let listed = await listWorkspaces();
   if (listed.error && missing(listed.error)) {
     showMessage("Pipeline is not ready", "Apply the acquisition migrations, then refresh.");
@@ -933,6 +937,26 @@ function realtorSetupNudge(ui) {
   return wrap;
 }
 
+function renderManualIgHandoff(ui) {
+  const es = language() === "es";
+  const settings = state.settings || {};
+  const card = el("section", { class: "agent", id: "manual-ig-handoff" });
+  card.append(el("h3", { text: es ? "Respuesta manual en Instagram" : "Manual Instagram reply" }));
+  card.append(el("p", { text: es
+    ? "Cuando esto está encendido, una respuesta que escribes en Instagram detiene el agente en ese chat y lo pasa a manual. Las respuestas del propio agente no lo pausan."
+    : "When this is on, a reply you type in Instagram stops the agent on that chat and hands it to you. Replies the agent sends itself do not pause it." }));
+  const toggle = el("label", { class: "switch" });
+  const input = el("input", { type: "checkbox", id: "pause-on-manual-ig-reply" });
+  input.checked = settings.pause_on_manual_ig_reply === true;
+  input.disabled = !state.canEdit;
+  input.addEventListener("change", () => patchSettings({ pause_on_manual_ig_reply: input.checked }));
+  toggle.append(input, document.createTextNode(es
+    ? "Pausar la IA y pasar el chat a manual cuando respondes desde Instagram"
+    : "Pause the AI and hand the chat to manual when you reply from Instagram"));
+  card.append(toggle);
+  return card;
+}
+
 function setterTrainingLink() {
   const es = language() === "es";
   const block = el("section", { class: "agent", id: "setter-training" });
@@ -1004,14 +1028,17 @@ function paint() {
     root.append(renderStats(ui));
   }
   if (state.tab === "assistant") root.append(dockAssistant(ui));
-  if (state.tab === "geo") root.append(renderGeoPagePanel(ui));
-  if (state.tab === "visibility") root.append(renderAiVisibilityPanel(ui));
+  if (state.tab === "reels") root.append(renderRealtorPage(ui, "reels"));
+  if (state.tab === "geo" || state.tab === "visibility") {
+    if (state.realtorBilling && !realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, state.tab));
+    else root.append(state.tab === "geo" ? renderGeoPagePanel(ui) : renderAiVisibilityPanel(ui));
+  }
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));
   if (state.tab === "calendar") root.append(renderCalendar(ui));
-  if (state.tab === "sops") root.append(renderBusiness(ui));
   if (state.tab === "setter") root.append(renderSetter(ui));
   if (state.tab === "settings") {
+    root.append(renderManualIgHandoff(ui));
     root.append(renderModelKey(ui));
     root.append(renderInstagramConnect(ui));
     if (!state.setterPromptSaved || new URLSearchParams(location.search).get("connect") === "1") root.append(setterTrainingLink());
@@ -1454,8 +1481,8 @@ function firstSteps(lang) {
   const tested = Boolean(state.setterTestedAt);
   const steps = [
     { id: "instagram", done: igDone, title: es ? "Conectar Instagram" : "Connect Instagram", action: es ? "Conectar" : "Connect", go: "instagram" },
-    { id: "review", done: reviewed, title: es ? "Revisar tu negocio" : "Review your business", action: es ? "Revisar" : "Review", go: "sops" },
-    { id: "prompt", done: promptDone, title: es ? "Configurar prompt y SOP" : "Set up prompt/SOP", action: es ? "Abrir" : "Open", go: "sops" },
+    { id: "review", done: reviewed, title: es ? "Revisar tu negocio" : "Review your business", action: es ? "Revisar" : "Review", go: "setter" },
+    { id: "prompt", done: promptDone, title: es ? "Configurar el prompt" : "Set up the prompt", action: es ? "Abrir" : "Open", go: "setter" },
     { id: "test", done: tested, title: es ? "Probar el chat" : "Test chat", action: es ? "Probar" : "Test", go: "setter" }
   ];
   const doneCount = steps.filter((step) => step.done).length;
@@ -1493,7 +1520,7 @@ function nextStepCard() {
     el("strong", { text: sectionText(lang, connected ? "nextBriefTitle" : "nextIgTitle") }),
     el("p", { text: sectionText(lang, connected ? "nextBriefBody" : "nextIgBody") })
   );
-  const goNext = button(sectionText(lang, connected ? "nextBriefCta" : "nextIgCta"), () => go(connected ? "sops" : "instagram"));
+  const goNext = button(sectionText(lang, connected ? "nextBriefCta" : "nextIgCta"), () => go(connected ? "setter" : "instagram"));
   const hide = button(sectionText(lang, "nextHide"), () => {
     try { localStorage.setItem("roleflow.nextstep", "hide"); } catch (_error) { /* private mode */ }
     const node = document.getElementById("next-card");
@@ -2844,6 +2871,9 @@ async function saveLead(lead, patch) {
   }).eq("id", lead.id);
   if (saved.error) toast(saved.error.message, "bad");
   else {
+    if (lead.kind === "contact" && patch.ai_enabled !== false && lead.handle) {
+      await state.supabase.from("ig_threads").update({ human_locked: false, updated_at: new Date().toISOString() }).eq("business_id", state.businessId).eq("username", String(lead.handle).replace(/^@/, ""));
+    }
     toast("Lead saved.");
     await bootBusiness(state.businessId, { quiet: true });
     await requestSetterSync("push");
@@ -5125,9 +5155,15 @@ async function runChief() {
 }
 
 function fillPicker() {
-  pick.hidden = false;
+  const allowSwitch = state.isAdmin === true;
+  pick.hidden = !allowSwitch;
+  const pickLabel = pick.closest(".biz-pick");
+  if (pickLabel) pickLabel.hidden = !allowSwitch;
   pick.innerHTML = "";
+  if (!allowSwitch) return;
   state.businesses.forEach((row) => pick.append(el("option", { value: row.id, text: row.agent_name || "Business" })));
+  const brand = document.getElementById("side-brand");
+  if (brand) brand.href = "/businesses/";
 }
 
 function setPanel(open) {
@@ -5213,7 +5249,7 @@ async function loadRealtorState(id) {
   state.realtorJobs = [];
   state.realtorSuccess = null;
   state.realtorGeoPage = null;
-  if (!isRealtorModule(state.productModule) || !state.supabase) return;
+  if (!state.supabase) return;
   const billing = await state.supabase.from("acq_workspace_billing").select("*").eq("business_id", id).maybeSingle();
   state.realtorBilling = billing.error ? null : billing.data;
   const onboarding = await state.supabase.from("acq_realtor_onboarding").select("*").eq("business_id", id).maybeSingle();
@@ -5230,6 +5266,7 @@ async function loadRealtorState(id) {
   state.realtorSuccess = success.error ? null : success.data;
   const geoPage = await state.supabase.from("geo_pages").select("id, published, city_slug, name_slug, display_name").eq("business_id", id).order("updated_at", { ascending: false }).limit(1);
   state.realtorGeoPage = geoPage.error ? null : ((geoPage.data && geoPage.data[0]) || null);
+  if (!isRealtorModule(state.productModule)) return;
   const access = billingAccess(state.realtorBilling);
   state.realtorAccess = access.allowed;
   state.realtorBanner = access.banner;

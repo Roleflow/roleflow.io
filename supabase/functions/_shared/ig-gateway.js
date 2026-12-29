@@ -283,7 +283,8 @@ export function normalizeEvent(payload, headerEventId) {
       externalId: "out:" + String(message.id || id),
       standby: false,
       kind: "sent",
-      sentVia: message.sentVia == null ? "" : String(message.sentVia)
+      sentVia: message.sentVia == null ? "" : String(message.sentVia),
+      messageId: String(message.platformMessageId || message.platform_message_id || message.id || id)
     };
   }
   if (event === "comment.received") {
@@ -411,7 +412,12 @@ export function interpretSend(status, payload) {
   if (status === 409 && code === "not_thread_owner") {
     return { ok: false, status: "not_thread_owner", error: "Another app owns this Instagram thread." };
   }
-  if (status >= 200 && status < 300) return { ok: true, status: "sent", error: "" };
+  if (status >= 200 && status < 300) {
+    const data = body.data && typeof body.data === "object" ? body.data : {};
+    const message = body.message && typeof body.message === "object" ? body.message : {};
+    const messageId = String(body.id || body.messageId || data.id || data.messageId || message.id || message.platformMessageId || "");
+    return { ok: true, status: "sent", error: "", messageId };
+  }
   return { ok: false, status: "failed", error: "The reply was not sent." };
 }
 

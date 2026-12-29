@@ -1,9 +1,8 @@
 export function inviteDestination(memberData, acqData, acqError) {
   if (memberData) return { ok: true, href: "/account/acquisition/#dashboard" };
   const businessId = acqData && acqData.business_id;
-  // Testers land on the businesses page, which lists only what they were given.
   if (businessId && (acqData.role === "tester" || acqData.role === "prompt_editor")) {
-    return { ok: true, href: "/businesses/" };
+    return { ok: true, href: "/account/acquisition/?business=" + encodeURIComponent(businessId) + "#setter" };
   }
   if (businessId) {
     return {
@@ -16,9 +15,8 @@ export function inviteDestination(memberData, acqData, acqError) {
 }
 
 export function joinDestination(data, errorMessage) {
-  // A team link joins as Tester by default; testers land on the businesses page.
   if (data && data.ok && data.business_id && (data.role === "tester" || data.role === "prompt_editor")) {
-    return { ok: true, href: "/businesses/" };
+    return { ok: true, href: "/account/acquisition/?business=" + encodeURIComponent(data.business_id) + "#setter" };
   }
   if (data && data.ok && data.business_id) {
     return {

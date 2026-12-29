@@ -274,7 +274,8 @@ const migrationNames = [
   "20261228220000_realtor_billing_event_release.sql",
   "20261228230000_realtor_client_interface_setup.sql",
   "20261228233000_latino_demographic_generalization.sql",
-  "20261228235500_spanish_default_no_realtor_lo.sql"
+  "20261228235500_spanish_default_no_realtor_lo.sql",
+  "20261229103000_manual_ig_reply_handoff.sql"
 ];
 assert.deepEqual(
   migrationNames,

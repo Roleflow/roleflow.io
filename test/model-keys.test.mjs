@@ -152,7 +152,7 @@ assert.match(read("acquire/app.js"), /state\.tab !== "billing"/);
 assert.match(read("acquire/engine-ui.js"), /Plan status/);
 assert.doesNotMatch(read("acquire/engine-ui.js"), /id: "record-growth"/);
 assert.match(read("acquire/client-nav.mjs"), /billing: "settings"/);
-assert.match(read("acquire/client-nav.mjs"), /onboarding: "sops"/);
+assert.match(read("acquire/client-nav.mjs"), /onboarding: "dashboard"/);
 assert.match(read("acquire/app.js"), /async function recordBooking/);
 assert.match(read("acquire/client-pages.js"), /id: "record-booking"/);
 assert.equal(modelPatch("xai", true).llm_setter_own_key, false);

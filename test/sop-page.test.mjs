@@ -84,7 +84,7 @@ assert.doesNotMatch(business[0], /brief-grid|Save business|Prompt quality|syncCa
 assert.match(read("acquire/studio.js"), /Synced with setter/);
 assert.match(read("supabase/functions/client-dashboard/index.ts"), /playbookFromSources/);
 assert.match(read("supabase/functions/client-dashboard/index.ts"), /Add an SOP or a conversation before building/);
-assert.match(read("docs/client-dashboard.md"), /SOP page/);
+assert.match(read("docs/client-dashboard.md"), /Agentic Setter/);
 assert.match(read("account/onboarding/app.js"), /onboarding-link/);
 
 console.log("sop page tests passed");

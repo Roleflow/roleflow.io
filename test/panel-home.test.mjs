@@ -3,11 +3,11 @@ import fs from "node:fs";
 import { explicitAcquisition, postLoginDestination } from "../auth/landing.js";
 import { promptFromSections } from "../acquire/setter-sections.js";
 
-assert.equal(postLoginDestination("/account/"), "/businesses/");
-assert.equal(postLoginDestination("/account"), "/businesses/");
-assert.equal(postLoginDestination("/account/acquisition/"), "/businesses/");
-assert.equal(postLoginDestination("/account/acquisition/#dashboard"), "/businesses/");
-assert.equal(postLoginDestination(""), "/businesses/");
+assert.equal(postLoginDestination("/account/"), "/account/acquisition/");
+assert.equal(postLoginDestination("/account"), "/account/acquisition/");
+assert.equal(postLoginDestination("/account/acquisition/"), "/account/acquisition/");
+assert.equal(postLoginDestination("/account/acquisition/#dashboard"), "/account/acquisition/");
+assert.equal(postLoginDestination(""), "/account/acquisition/");
 
 assert.equal(postLoginDestination("/account/acquisition/?business=biz#pipeline"), "");
 assert.equal(explicitAcquisition("/account/acquisition/?business=biz#pipeline"), true);
@@ -44,6 +44,7 @@ assert.match(businesses, /panel-add-business/);
 const panel = read("acquire/app.js");
 assert.match(panel, /explicitAcquisition/);
 assert.match(panel, /location\.replace\("\/businesses\/"\)/);
+assert.match(panel, /state\.isAdmin/);
 assert.match(panel, /promptFromSections/);
 assert.match(panel, /id: "setter-training"|id="setter-training"/);
 assert.match(panel, /href: "#setter"/);

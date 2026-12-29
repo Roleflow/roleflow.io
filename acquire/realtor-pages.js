@@ -24,8 +24,8 @@ const PAGE = {
 
 const REELS_COPY = {
   en: {
-    title: "Reels",
-    body: "Automated bilingual Trial Reels for this market. One new Reel is prepared every 3 days after Instagram is connected and the account qualifies.",
+    title: "Content Generator",
+    body: "Automated bilingual short-form Reels for this market. One new Reel is prepared every 3 days after Instagram is connected and the account qualifies.",
     market: "Local Market",
     finish: "Finish onboarding",
     connect: "Connect Instagram",
@@ -59,8 +59,8 @@ const REELS_COPY = {
     awaiting: "Waiting for approval before this Reel is scheduled."
   },
   es: {
-    title: "Reels",
-    body: "Reels de prueba bilingües para este mercado. Se prepara un Reel nuevo cada 3 días cuando Instagram está conectado y la cuenta califica.",
+    title: "Generador de contenido",
+    body: "Reels cortos bilingües para este mercado. Se prepara un Reel nuevo cada 3 días cuando Instagram está conectado y la cuenta califica.",
     market: "Mercado local",
     finish: "Terminar onboarding",
     connect: "Conectar Instagram",

@@ -129,7 +129,7 @@ export function openAddBusiness({ supabase, preview }) {
     const intake = document.createElement("a");
     intake.className = "btn sm ghost";
     intake.id = "open-onboarding";
-    intake.href = "/account/acquisition/?intake=1#sops";
+    intake.href = "/account/acquisition/?intake=1#setter";
     intake.textContent = "Onboarding intake";
     form.append(intake);
     const note = document.createElement("p");

@@ -86,5 +86,6 @@ assert.match(vercel, /sitemap-agents.xml/);
 assert.match(fs.readFileSync(new URL("../robots.txt", import.meta.url), "utf8"), /sitemap-agents.xml/);
 assert.match(fs.readFileSync(new URL("../acquire/app.js", import.meta.url), "utf8"), /renderGeoPagePanel/);
 assert.match(fs.readFileSync(new URL("../acquire/client-nav.mjs", import.meta.url), "utf8"), /tab: "geo"/);
+assert.match(fs.readFileSync(new URL("../acquire/client-nav.mjs", import.meta.url), "utf8"), /Agent Workforce/);
 
 console.log("geo page tests passed");
