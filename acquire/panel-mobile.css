@@ -259,4 +259,7 @@
   body.platform .nav-toggle { padding: 8px 12px; }
   body.platform .biz-name { font-size: .95rem; }
   body.platform .kpi-row { grid-template-columns: 1fr 1fr; }
+  body.platform .ai-geo-kpis { grid-template-columns: 1fr 1fr; }
+  body.platform .ai-geo-head { padding: 14px; }
+  body.platform .ai-geo-run { width: 100%; }
 }

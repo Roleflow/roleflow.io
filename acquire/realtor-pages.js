@@ -13,12 +13,12 @@ import {
 
 const PAGE = {
   geo: {
-    en: ["Bilingual Authority Page", "The local bilingual page for this market will live here. Copy is saved from workspace setup."],
-    es: ["Página de autoridad bilingüe", "La página local bilingüe de este mercado vivirá aquí. El texto sale de la configuración."]
+    en: ["AI GEO Visibility", "Hosted page controls live inside AI GEO Visibility."],
+    es: ["Visibilidad GEO en IA", "Los controles de la página hospedada viven dentro de Visibilidad GEO en IA."]
   },
   visibility: {
-    en: ["AI Visibility", "How assistants describe this business in the local market will live here."],
-    es: ["Visibilidad IA", "Cómo describen los asistentes a este negocio en el mercado local vivirá aquí."]
+    en: ["AI GEO Visibility", "How assistants describe this business in the local market will live here."],
+    es: ["Visibilidad GEO en IA", "Cómo describen los asistentes a este negocio en el mercado local vivirá aquí."]
   }
 };
 
@@ -439,7 +439,7 @@ const ACTIVATE = {
     instagram: "Connect Instagram",
     setter: "Review and turn ON the DM SDR Agent",
     reel: "Approve or upload the first Trial Reel (200+ followers)",
-    geo: "Preview the live Bilingual Authority Page",
+    geo: "Publish the hosted page in AI GEO Visibility",
     done: "Done",
     open: "Open"
   },
@@ -448,7 +448,7 @@ const ACTIVATE = {
     instagram: "Conecta Instagram",
     setter: "Revisa y enciende el Agente SDR de DM",
     reel: "Aprueba o sube el primer Reel de prueba (200+ seguidores)",
-    geo: "Previsualiza la página de autoridad bilingüe en vivo",
+    geo: "Publica la página hospedada en Visibilidad GEO en IA",
     done: "Listo",
     open: "Abrir"
   }
@@ -479,11 +479,11 @@ export function renderRealtorPlanGate(ui, kind) {
   const language = (ui.state && ui.state.language) === "en" ? "en" : "es";
   const es = language === "es";
   const wrap = ui.el("section", { class: "agent", id: "realtor-plan-gate" });
-  wrap.append(ui.el("h2", { text: kind === "visibility" ? (es ? "Visibilidad IA" : "AI Visibility") : (es ? "Página de autoridad bilingüe" : "Bilingual Authority Page") }));
+  wrap.append(ui.el("h2", { text: es ? "Visibilidad GEO en IA" : "AI GEO Visibility" }));
   wrap.append(ui.el("p", {
     text: es
-      ? "Local GEO y Visibilidad IA forman parte del plan Growth de $497/mes."
-      : "Local GEO and AI Visibility are part of the $497/mo Growth plan."
+      ? "La visibilidad GEO en IA forma parte del plan Growth de $497/mes."
+      : "AI GEO Visibility is part of the $497/mo Growth plan."
   }));
   wrap.append(ui.el("a", { class: "btn", href: "#billing", text: es ? "Ir a facturación" : "Go to Billing" }));
   wrap.append(ui.el("a", { class: "btn ghost", href: "/pricing/", text: es ? "Ver precios" : "See pricing" }));

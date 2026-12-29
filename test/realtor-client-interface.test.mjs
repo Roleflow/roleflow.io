@@ -21,7 +21,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 assert.deepEqual(
   navGroupsForModule("realtor_lo").flatMap((group) => group.items.map((item) => item.tab)),
-  ["dm", "reels", "geo", "visibility", "billing"]
+  ["dm", "reels", "visibility", "billing"]
 );
 assert.equal(REALTOR_NAV_GROUPS[0].items[0].label.en, "DM SDR Agent");
 assert.equal(REALTOR_NAV_GROUPS[0].label.en, "Agent Workforce");

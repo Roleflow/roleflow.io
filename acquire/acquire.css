@@ -845,7 +845,34 @@ body.admin-panel .connect-banner .roster-biz{display:flex;flex-wrap:wrap;align-i
 .realtor-dm{display:grid;gap:16px}
 .realtor-dm textarea,.geo-edit textarea,.geo-edit input{width:100%}
 .geo-edit{display:grid;gap:10px;margin-top:18px}
-.geo-publish{display:flex;gap:8px;align-items:center}
+.geo-edit input[type=checkbox]{width:auto}
+body.platform .agent label.geo-publish,
+body.admin-panel .agent label.geo-publish{display:flex;flex-direction:row;align-items:center;gap:8px}
+body.platform .agent label.geo-publish input[type=checkbox],
+body.admin-panel .agent label.geo-publish input[type=checkbox],
+.geo-publish input{width:auto;flex:none;min-width:1.15rem}
+.ai-geo{display:grid;gap:18px}
+.ai-geo-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;align-items:flex-start;background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:18px}
+.ai-geo-titles{display:grid;gap:8px;min-width:0}
+.ai-geo-titles h2{margin:0;font:700 1.45rem var(--h);letter-spacing:-.03em}
+.ai-geo-titles .lede{margin:0;color:var(--mute);max-width:46em}
+.ai-geo-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ai-geo-scan{color:var(--mute);font-size:.9rem}
+.ai-geo-run{min-height:44px}
+.ai-geo-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ai-geo-kpi{min-width:0}
+.ai-geo-open{display:inline-block;margin-top:8px;font-size:.85rem}
+.ai-geo-section{margin:4px 0 0;font-size:1.05rem}
+.ai-geo-empty{margin:0;color:var(--mute)}
+.ai-geo-table td:first-child{white-space:normal;max-width:280px}
+.ai-geo-check{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ai-geo-check li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg2)}
+.ai-geo-check li.done{opacity:.78}
+.ai-geo-config{display:grid;gap:12px}
+.ai-geo-tabs button[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
+.ai-geo-pane[hidden]{display:none}
+.geo-panel-embedded{display:grid;gap:12px}
+@media(max-width:860px){.ai-geo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .reel-attach{display:grid;gap:8px;margin-top:8px}
 .reel-attach label{display:grid;gap:6px}
 .reel-attach input{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px}

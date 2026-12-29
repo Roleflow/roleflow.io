@@ -22,18 +22,20 @@ assert.equal(coreTabs.includes("sops"), false);
 assert.equal(NAV_GROUPS.some((group) => group.id === "strategy"), false);
 assert.deepEqual(
   NAV_GROUPS.find((group) => group.id === "workforce").items.map((item) => item.tab),
-  ["setter", "reels", "geo", "visibility"]
+  ["setter", "reels", "visibility"]
 );
 assert.equal(NAV_GROUPS.find((group) => group.id === "workforce").items[1].label.en, "Content Generator");
-assert.equal(NAV_GROUPS.find((group) => group.id === "workforce").items[3].label.en, "AI Visibility");
+assert.equal(NAV_GROUPS.find((group) => group.id === "workforce").items[2].label.en, "AI GEO Visibility");
+assert.equal(NAV_GROUPS.some((group) => group.items.some((item) => item.label.en === "GEO Page")), false);
 assert.equal(canonicalTab("sops"), "dashboard");
 assert.equal(canonicalTab("reels"), "reels");
 assert.equal(canonicalTab("visibility"), "visibility");
-assert.equal(canonicalTab("geo"), "geo");
+assert.equal(canonicalTab("geo"), "visibility");
+assert.equal(canonicalTab("geo-page"), "visibility");
 
 assert.deepEqual(
   REALTOR_NAV_GROUPS[0].items.map((item) => item.tab),
-  ["dm", "reels", "geo", "visibility"]
+  ["dm", "reels", "visibility"]
 );
 assert.equal(REALTOR_NAV_GROUPS[0].label.en, "Agent Workforce");
 assert.equal(REALTOR_NAV_GROUPS[0].items[1].label.en, "Content Generator");

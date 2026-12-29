@@ -17,7 +17,6 @@ assert.deepEqual(tabs, [
   "calendar",
   "setter",
   "reels",
-  "geo",
   "visibility",
   "settings"
 ]);
@@ -52,8 +51,10 @@ assert.equal(canonicalTab("billing"), "settings");
 assert.equal(canonicalTab("unknown-tab"), "dashboard");
 assert.equal(canonicalTab(""), "dashboard");
 
-const surviving = ["dashboard", "performance", "assistant", "geo", "visibility", "chats", "opportunities", "calendar", "reels", "setter", "settings"];
+const surviving = ["dashboard", "performance", "assistant", "visibility", "chats", "opportunities", "calendar", "reels", "setter", "settings"];
 surviving.forEach((tab) => assert.equal(canonicalTab(tab), tab, tab));
+assert.equal(canonicalTab("geo"), "visibility");
+assert.equal(canonicalTab("geo-page"), "visibility");
 
 assert.equal(exists("outreacher/index.html"), false);
 assert.equal(exists("outreacher/landing.js"), false);
@@ -77,10 +78,10 @@ assert.doesNotMatch(app, /renderOutreacher|renderCtaPage|renderFollowupsPage|ren
 assert.match(app, /state\.tab === "dashboard"/);
 assert.match(app, /state\.tab === "performance"/);
 assert.match(app, /state\.tab === "assistant"/);
-assert.match(app, /state\.tab === "geo"/);
 assert.match(app, /state\.tab === "visibility"/);
-assert.match(app, /renderGeoPagePanel/);
 assert.match(app, /renderAiVisibilityPanel/);
+assert.match(read("acquire/ai-visibility-panel.js"), /renderGeoPagePanel/);
+assert.match(read("acquire/ai-visibility-panel.js"), /Public AI Profile \/ Hosted Page/);
 assert.match(app, /state\.tab === "chats"/);
 assert.match(app, /state\.tab === "opportunities"/);
 assert.match(app, /state\.tab === "calendar"/);

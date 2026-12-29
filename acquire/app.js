@@ -45,7 +45,6 @@ import {
   renderTeam
 } from "./home.js";
 import { renderCrm, renderSalesLinks } from "./studio.js";
-import { renderGeoPagePanel } from "./geo-page-panel.js";
 import { renderAiVisibilityPanel } from "./ai-visibility-panel.js";
 import { MAX_CHARS, charCount, collectLeads } from "./studio-model.js";
 import { THREAD_PAGE, senderLabel } from "./studio-flow-model.js";
@@ -1007,8 +1006,8 @@ function paint() {
     if (state.tab === "geo" || state.tab === "visibility") {
       const nudge = realtorSetupNudge(ui);
       if (nudge) root.append(nudge);
-      if (!realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, state.tab));
-      else root.append(state.tab === "geo" ? renderGeoPagePanel(ui, { editable: true }) : renderAiVisibilityPanel(ui));
+      if (!realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, "visibility"));
+      else root.append(renderAiVisibilityPanel(ui, { editable: true }));
     }
     if (state.tab === "billing") root.append(renderRealtorBilling(ui));
     app.append(root);
@@ -1030,8 +1029,8 @@ function paint() {
   if (state.tab === "assistant") root.append(dockAssistant(ui));
   if (state.tab === "reels") root.append(renderRealtorPage(ui, "reels"));
   if (state.tab === "geo" || state.tab === "visibility") {
-    if (state.realtorBilling && !realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, state.tab));
-    else root.append(state.tab === "geo" ? renderGeoPagePanel(ui) : renderAiVisibilityPanel(ui));
+    if (state.realtorBilling && !realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, "visibility"));
+    else root.append(renderAiVisibilityPanel(ui, { editable: state.canEdit === true }));
   }
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));

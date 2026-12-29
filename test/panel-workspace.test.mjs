@@ -55,7 +55,9 @@ assert.match(migration, /'comment'/);
 assert.doesNotMatch(migration, /drop table/i);
 
 const workforce = NAV_GROUPS.find((group) => group.id === "workforce");
-assert.deepEqual(workforce.items.map((item) => item.tab), ["setter", "reels", "geo", "visibility"]);
+assert.deepEqual(workforce.items.map((item) => item.tab), ["setter", "reels", "visibility"]);
+assert.equal(workforce.items[2].label.en, "AI GEO Visibility");
+assert.equal(workforce.items.some((item) => item.label.en === "GEO Page"), false);
 assert.equal(canonicalTab("commentvoice"), "dashboard");
 assert.equal(canonicalTab("outreacher"), "dashboard");
 assert.equal(canonicalTab("warmer"), "dashboard");

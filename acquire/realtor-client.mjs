@@ -81,7 +81,7 @@ export function activationSteps(state) {
     { id: "setter", done: setterSwitchOn(state && state.agentSwitches), tab: "dm" },
     { id: "reel", done: firstReelReady(state), tab: "reels" }
   ];
-  if (growth) steps.push({ id: "geo", done: geoPreviewReady(state), tab: "geo" });
+  if (growth) steps.push({ id: "geo", done: geoPreviewReady(state), tab: "visibility" });
   return steps;
 }
 

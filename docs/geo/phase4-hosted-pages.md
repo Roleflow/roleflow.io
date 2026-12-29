@@ -43,7 +43,7 @@ Scripts are not in the repo yet. Map each script through `adaptReelScripts` / `m
 
 ## Phase 2 hooks
 
-Phase 2 `product_module` is on main. GEO tables still key off `acq_workspaces.id`. The Realtor / LO module's GEO Page and AI Visibility tabs mount the hosted page and the scorecard. Core Insights keeps the same tabs. A Realtor / LO workspace that has not finished onboarding still sees the market line and the link to finish onboarding above those panels.
+Phase 2 `product_module` is on main. GEO tables still key off `acq_workspaces.id`. Agent Workforce mounts AI GEO Visibility, which includes the hosted page controls and the scorecard. Old `#geo` and `#geo-page` links open that same view. A workspace that has not finished onboarding still sees the market line and the link to finish onboarding above that panel.
 
 ## Configurable scorecard defaults (P4.11, P4.13)
 

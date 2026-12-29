@@ -65,7 +65,7 @@ The provider's hosted welcome screen is not white-label. `brandName`, `logoUrl`,
 
 Every agent defaults to off, including when the switch row is missing. Off is enforced in the send path, not only in the page.
 
-- The panel navigation is Dashboard, Performance, Roleflow Assistant, Chats, Opportunities, Calendar, Agent Workforce (Agentic Setter, Content Generator, GEO Page, AI Visibility), and Settings. Old links for Outreacher, Lead Warmer, Follow-ups, CTAs, Voice Gen, and SOPs open Dashboard.
+- The panel navigation is Dashboard, Performance, Roleflow Assistant, Chats, Opportunities, Calendar, Agent Workforce (Agentic Setter, Content Generator, AI GEO Visibility), and Settings. Old links for Outreacher, Lead Warmer, Follow-ups, CTAs, Voice Gen, and SOPs open Dashboard. Old `#geo` and `#geo-page` links open AI GEO Visibility.
 - Customers open their own workspace. Agentic HQ, Businesses, Applications Tracker, and All businesses stay on verified platform admin accounts.
 - Settings can pause the AI and hand a chat to manual when a person replies from Instagram. That switch defaults to off.
 - Agentic Setter cannot be turned on until the system prompt is saved and tried in the test panel. Turning any agent on asks for confirmation.
