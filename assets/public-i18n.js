@@ -5,7 +5,9 @@
     [/\/año\b/g, "/yr"],
     [/\bDía\b/g, "Day"],
     [/\bEn curso\b/g, "Ongoing"],
+    [/\bMes 3\+\b/g, "Month 3+"],
     [/\bMes 3\b/g, "Month 3"],
+    [/\bDía 7\b/g, "Day 7"],
     [/\bAño 1\b/g, "Year 1"],
     [/(\d)\s+a\s+(\d)/g, "$1 to $2"]
   ];

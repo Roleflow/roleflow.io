@@ -186,7 +186,7 @@ assert.match(homepage, /src="supabase\/config\.js"/);
 assert.doesNotMatch(homepage, /Apply To Work Together/);
 assert.doesNotMatch(homepage, /Book your call|Book a call|book a call/i);
 assert.doesNotMatch(homepage, /calendar\.app\.google/);
-assert.match(homepage, /href="#plans"[^>]*>Empezar por \$397\/mes/);
+assert.match(homepage, /href="#precios"[^>]*>Ver planes y empezar/);
 assert.match(homepage, /data-plan="starter"/);
 assert.match(homepage, /\/account\/realtor-onboarding\//);
 assert.match(homepage, /Motor de captación de clientes con IA/);
