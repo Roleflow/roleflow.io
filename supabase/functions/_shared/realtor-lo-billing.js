@@ -1,4 +1,4 @@
-/* Stripe events for realtor_lo $397 checkout and later plan changes.
+/* Stripe events for realtor_lo checkout and later plan changes.
    Does not provision Outreacher machines. Signature checks reuse the existing helper. */
 
 const PLAN_BY_AMOUNT = {
@@ -6,6 +6,11 @@ const PLAN_BY_AMOUNT = {
   79700: { plan_tier: "upgrade_797", plan_price_cents: 79700 },
   89700: { plan_tier: "upgrade_897", plan_price_cents: 89700 }
 };
+
+const STARTER_797_PRICE_ID = "price_1UsjUZL7TLVQ4bTeFxTAqs7R";
+const GROWTH_997_PRICE_ID = "price_1UsjUeL7TLVQ4bTeBhpN7nqR";
+const STARTER_797_PAYMENT_LINK = "plink_1UsjUfL7TLVQ4bTeDqC1JuTa";
+const GROWTH_997_PAYMENT_LINK = "plink_1UsjUzL7TLVQ4bTeMfgTY4eG";
 
 export function realtorLoModule(object) {
   const meta = (object && object.metadata) || {};
@@ -17,6 +22,32 @@ export function planFromAmount(cents) {
   return PLAN_BY_AMOUNT[Number(cents)] || null;
 }
 
+function priceIdOf(object) {
+  const metadata = (object && object.metadata) || {};
+  if (metadata.price_id) return String(metadata.price_id);
+  const lines = (object && object.line_items && object.line_items.data) || [];
+  const linePrice = lines[0] && lines[0].price;
+  if (linePrice) return idOf(linePrice);
+  const item = object && object.items && object.items.data && object.items.data[0];
+  if (item && item.price) return idOf(item.price);
+  return "";
+}
+
+export function planFromCheckout(object) {
+  const metadata = (object && object.metadata) || {};
+  const plan = String(metadata.plan || "").trim().toLowerCase();
+  const priceId = priceIdOf(object);
+  const link = idOf(object && object.payment_link);
+  const amount = Number((object && (object.amount_total || object.amount_subtotal)) || 0);
+  if (plan === "starter" || priceId === STARTER_797_PRICE_ID || link === STARTER_797_PAYMENT_LINK) {
+    return { plan_tier: "starter_397", plan_price_cents: amount || 79700 };
+  }
+  if (plan === "growth" || priceId === GROWTH_997_PRICE_ID || link === GROWTH_997_PAYMENT_LINK || amount === 99700) {
+    return { plan_tier: "starter_397", plan_price_cents: amount || 99700 };
+  }
+  return planFromAmount(amount);
+}
+
 export function interpretRealtorLoEvent(event) {
   const type = event && event.type;
   const object = event && event.data && event.data.object ? event.data.object : {};
@@ -24,7 +55,7 @@ export function interpretRealtorLoEvent(event) {
     const paid = object.payment_status === "paid" || object.payment_status === "no_payment_required" || object.status === "complete";
     if (!paid) return { kind: "ignore", reason: "unpaid" };
     const amount = Number(object.amount_total || object.amount_subtotal || 0);
-    const plan = planFromAmount(amount);
+    const plan = planFromCheckout(object);
     if (!realtorLoModule(object) && !plan) return { kind: "ignore", reason: "not_realtor_lo" };
     return {
       kind: "checkout",
@@ -61,7 +92,7 @@ export function interpretRealtorLoEvent(event) {
   }
   if (type === "customer.subscription.updated") {
     const amount = subscriptionAmount(object);
-    const plan = planFromAmount(amount);
+    const plan = planFromCheckout({ ...object, amount_total: amount });
     return {
       kind: object.cancel_at_period_end || object.cancel_at ? "cancel_requested" : "subscription_updated",
       customerId: idOf(object.customer),

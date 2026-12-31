@@ -1,7 +1,7 @@
 // Self-serve pricing checkout. Payment Links and public Checkout Sessions
 // do not carry a user id. Price ids resolve the plan. Env overrides win.
-// Published ids are the live $397 / $497 / $797 prices and payment links
-// so provisioning still works before the function secrets are copied.
+// Published ids include the live $797 Starter / $997 Growth catalog and the
+// legacy $397 / $497 / $797 county prices so existing subscribers still resolve.
 // This file does not create users. The billing handler does that only
 // after the Stripe signature has been accepted.
 
@@ -11,13 +11,17 @@ import { normalizeIntroPlan, normalizeMonth3, planForPriceId } from "./realtor-p
 export const PUBLISHED_PLAN_PRICES = {
   intro_397: "price_1UrdaqL7TLVQ4bTek61yKRBP",
   intro_497: "price_1UrdasL7TLVQ4bTedJ0rKXgY",
-  flat_797: "price_1UrdauL7TLVQ4bTedanBPT0L"
+  flat_797: "price_1UrdauL7TLVQ4bTedanBPT0L",
+  starter: "price_1UsjUZL7TLVQ4bTeFxTAqs7R",
+  growth: "price_1UsjUeL7TLVQ4bTeBhpN7nqR"
 };
 
 export const PUBLISHED_PAYMENT_LINKS = {
   intro_397: "plink_1Urdb1L7TLVQ4bTehoXhZxJM",
   intro_497: "plink_1Urdb3L7TLVQ4bTex94Vx5vD",
-  flat_797: "plink_1Urdb5L7TLVQ4bTeF1BRcKpH"
+  flat_797: "plink_1Urdb5L7TLVQ4bTeF1BRcKpH",
+  starter: "plink_1UsjUfL7TLVQ4bTeDqC1JuTa",
+  growth: "plink_1UsjUzL7TLVQ4bTeMfgTY4eG"
 };
 
 const PLAN_PRICE_ENVS = {
@@ -111,19 +115,40 @@ function planForPaymentLink(value, env) {
 
 function planFromMetadata(metadata) {
   const key = planKey(metadata && metadata.plan);
-  if (key === "starter") return "intro_397";
-  if (key === "growth") return "intro_497";
+  if (key === "starter") return "starter";
+  if (key === "growth") return "growth";
   if (key === "county") return "flat_797";
   return normalizeIntroPlan(metadata && metadata.intro_plan) || normalizeMonth3(metadata && metadata.active_plan) || "";
 }
 
-function planFromAmount(object) {
+function starterSignal(object, env) {
+  const metadata = (object && object.metadata) || {};
+  if (planKey(metadata.plan) === "starter") return true;
+  if (planForPaymentLink(object && object.payment_link, env) === "starter") return true;
+  return collectPriceIds(object).some((id) => billingPlanForPriceId(id, env) === "starter");
+}
+
+function growthSignal(object, env) {
+  const metadata = (object && object.metadata) || {};
+  if (planKey(metadata.plan) === "growth") return true;
+  if (planForPaymentLink(object && object.payment_link, env) === "growth") return true;
+  return collectPriceIds(object).some((id) => billingPlanForPriceId(id, env) === "growth");
+}
+
+function planFromAmount(object, env) {
   if (!object || !object.payment_link) return "";
   const amount = Number(object.amount_total || object.amount_subtotal || 0);
   if (amount === 39700) return "intro_397";
   if (amount === 49700) return "intro_497";
-  if (amount === 79700) return "flat_797";
+  if (amount === 79700) return starterSignal(object, env) ? "starter" : "flat_797";
+  if (amount === 99700) return "growth";
   return "";
+}
+
+function workspacePlan(billingPlan) {
+  if (billingPlan === "starter") return "intro_397";
+  if (billingPlan === "growth") return "intro_497";
+  return billingPlan;
 }
 
 export function resolveSelfServePlan(object, env) {
@@ -142,14 +167,20 @@ export function resolveSelfServePlan(object, env) {
     }
   }
   if (!billingPlan) billingPlan = planForPaymentLink(object.payment_link, source);
-  if (!billingPlan) billingPlan = planFromAmount(object);
+  if (!billingPlan) billingPlan = planFromAmount(object, source);
+  if (!billingPlan && starterSignal(object, source)) billingPlan = "starter";
+  if (!billingPlan && growthSignal(object, source)) billingPlan = "growth";
   if (!billingPlan) return null;
   if (!priceId) {
     priceId = collectPriceIds(object).find((id) => billingPlanForPriceId(id, source) === billingPlan) || "";
   }
-  const introPlan = billingPlan === "intro_397" || billingPlan === "intro_497" ? billingPlan : "intro_497";
-  const month3Option = normalizeMonth3(metadata.month3_option) || (billingPlan === "share_10" ? "share_10" : "flat_797");
-  const activePlan = billingPlan === "flat_797" || billingPlan === "share_10" ? billingPlan : introPlan;
+  if (!priceId && (billingPlan === "starter" || billingPlan === "growth")) {
+    priceId = PUBLISHED_PLAN_PRICES[billingPlan];
+  }
+  const workspace = workspacePlan(billingPlan);
+  const introPlan = workspace === "intro_397" || workspace === "intro_497" ? workspace : "intro_497";
+  const month3Option = normalizeMonth3(metadata.month3_option) || (workspace === "share_10" ? "share_10" : "flat_797");
+  const activePlan = workspace === "flat_797" || workspace === "share_10" ? workspace : introPlan;
   return { introPlan, month3Option, activePlan, priceId, billingPlan };
 }
 

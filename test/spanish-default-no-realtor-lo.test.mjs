@@ -82,8 +82,10 @@ assert.match(pricing, /\$5,600\/mes/);
 assert.match(pricing, /\$1,150\/mes/);
 assert.match(pricing, /\$1,819\/mes/);
 assert.match(pricing, /\$297\/mes/);
-assert.match(read("assets/site-config.js"), /https:\/\/buy\.stripe\.com\/5kQ14obbK8rddRaduPdAk07/);
-assert.match(read("assets/site-config.js"), /https:\/\/buy\.stripe\.com\/aFafZifs0bDp6oI8avdAk08/);
+assert.match(read("assets/site-config.js"), /https:\/\/buy\.stripe\.com\/bJeeVeenW9vhdRaeyTdAk0a/);
+assert.match(read("assets/site-config.js"), /https:\/\/buy\.stripe\.com\/00waEY4Nm7n914oduPdAk0b/);
+assert.match(read("account/onboarding/app.js"), /https:\/\/buy\.stripe\.com\/bJeeVeenW9vhdRaeyTdAk0a/);
+assert.match(read("account/onboarding/app.js"), /https:\/\/buy\.stripe\.com\/00waEY4Nm7n914oduPdAk0b/);
 assert.match(read("assets/home.css"), /\.hired-compare s\{font:700 clamp\(2\.1rem,4\.6vw,3rem\)/);
 
 [

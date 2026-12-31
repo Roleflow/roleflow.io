@@ -48,5 +48,6 @@ export function checkoutSessionParams({ plan, priceId, origin }) {
   if (key === "starter" || key === "growth") {
     params.set("subscription_data[trial_period_days]", "3");
   }
+  params.set("allow_promotion_codes", "true");
   return { ok: true, params, plan: key };
 }

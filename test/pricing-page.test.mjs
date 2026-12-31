@@ -70,8 +70,11 @@ assert.doesNotMatch(pricing, /Until then, the button stays on this page/);
 assert.doesNotMatch(terms, /Voice notes are recordings the customer uploads/);
 assert.doesNotMatch(pricing, /County site/);
 assert.doesNotMatch(pricing, /Site plus follow-up/);
-assert.match(siteConfig, /https:\/\/buy\.stripe\.com\/5kQ14obbK8rddRaduPdAk07/);
-assert.match(siteConfig, /https:\/\/buy\.stripe\.com\/aFafZifs0bDp6oI8avdAk08/);
+assert.match(siteConfig, /https:\/\/buy\.stripe\.com\/bJeeVeenW9vhdRaeyTdAk0a/);
+assert.match(siteConfig, /https:\/\/buy\.stripe\.com\/00waEY4Nm7n914oduPdAk0b/);
+assert.doesNotMatch(siteConfig, /5kQ14obbK8rddRaduPdAk07|aFafZifs0bDp6oI8avdAk08/);
+assert.match(read("account/onboarding/app.js"), /https:\/\/buy\.stripe\.com\/bJeeVeenW9vhdRaeyTdAk0a/);
+assert.match(read("account/onboarding/app.js"), /https:\/\/buy\.stripe\.com\/00waEY4Nm7n914oduPdAk0b/);
 
 const jsonLd = [...pricing.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
 assert.equal(jsonLd.length, 1);

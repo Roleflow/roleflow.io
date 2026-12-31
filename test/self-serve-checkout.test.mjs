@@ -223,7 +223,10 @@ function paymentLinkEvent(id, link, email, name) {
         subscription: "sub_" + id,
         customer_email: email,
         customer_details: { email, name },
-        amount_total: link === PUBLISHED_PAYMENT_LINKS.intro_397 ? 39700 : link === PUBLISHED_PAYMENT_LINKS.flat_797 ? 79700 : 49700,
+        amount_total: link === PUBLISHED_PAYMENT_LINKS.intro_397 ? 39700
+          : link === PUBLISHED_PAYMENT_LINKS.flat_797 || link === PUBLISHED_PAYMENT_LINKS.starter ? 79700
+          : link === PUBLISHED_PAYMENT_LINKS.growth ? 99700
+          : 49700,
         metadata: {}
       }
     }
@@ -309,6 +312,33 @@ const starterResult = await post(
 );
 assert.equal(starterResult.body.kind, "provision");
 assert.equal(starter.calls.find((call) => call.name === "realtor_provision_workspace").args.p_intro_plan, "intro_397");
+
+const starter797 = createHarness();
+const starter797Result = await post(
+  paymentLinkEvent("evt_starter_797", PUBLISHED_PAYMENT_LINKS.starter, "starter797@example.com", "Starter 797"),
+  starter797,
+  { STRIPE_SECRET_KEY: "sk_test" }
+);
+assert.equal(starter797Result.status, 200);
+assert.equal(starter797Result.body.kind, "provision");
+const starter797Rpc = starter797.calls.find((call) => call.name === "realtor_provision_workspace");
+assert.equal(starter797Rpc.args.p_intro_plan, "intro_397");
+assert.equal(starter797Rpc.args.p_price_id, PUBLISHED_PLAN_PRICES.starter);
+assert.equal(starter797.calls.some((call) => call.op === "update" && call.table === "acq_workspace_billing" && call.payload.active_plan === "flat_797"), false);
+assert.equal(resolveSelfServePlan(paymentLinkEvent("evt_check_starter", PUBLISHED_PAYMENT_LINKS.starter, "a@b.c", "A").data.object, {}).billingPlan, "starter");
+
+const growth997 = createHarness();
+const growth997Result = await post(
+  paymentLinkEvent("evt_growth_997", PUBLISHED_PAYMENT_LINKS.growth, "growth997@example.com", "Growth 997"),
+  growth997,
+  { STRIPE_SECRET_KEY: "sk_test" }
+);
+assert.equal(growth997Result.status, 200);
+assert.equal(growth997Result.body.kind, "provision");
+const growth997Rpc = growth997.calls.find((call) => call.name === "realtor_provision_workspace");
+assert.equal(growth997Rpc.args.p_intro_plan, "intro_497");
+assert.equal(growth997Rpc.args.p_price_id, PUBLISHED_PLAN_PRICES.growth);
+assert.equal(resolveSelfServePlan(paymentLinkEvent("evt_check_growth", PUBLISHED_PAYMENT_LINKS.growth, "a@b.c", "A").data.object, {}).billingPlan, "growth");
 
 const upgrade = createHarness();
 const upgradeResult = await post(
@@ -482,6 +512,36 @@ const switchCall = paidTop5.calls.find((call) => call.op === "fetch" && call.met
 assert.match(String(switchCall.body), /price_share/);
 assert.doesNotMatch(String(switchCall.body), /items\[0\]\[quantity\]/);
 
+const growth997Life = createHarness({
+  billing: [{
+    business_id: "ws-997",
+    owner_id: "user-997",
+    intro_plan: "intro_497",
+    month3_option: "flat_797",
+    active_plan: "intro_497",
+    billing_month: 2,
+    transition_state: "intro",
+    intro_started_at: "2026-12-01T00:00:00.000Z",
+    stripe_customer_id: "cus_997",
+    stripe_subscription_id: "sub_997",
+    stripe_price_id: PUBLISHED_PLAN_PRICES.growth,
+    billing_status: "active",
+    cancel_at_period_end: false,
+    last_paid_invoice_id: "in_997_1"
+  }],
+  scores: [{ business_id: "ws-997", passed: true, month3_status: "month3_option_review" }]
+});
+const invoice997 = await post({
+  id: "evt_invoice_997",
+  type: "invoice.paid",
+  data: { object: { id: "in_997_2", customer: "cus_997", subscription: "sub_997", amount_paid: 99700, billing_reason: "subscription_cycle" } }
+}, growth997Life, lifecycleEnv);
+assert.equal(invoice997.status, 200);
+assert.equal(growth997Life.billing[0].active_plan, "intro_497");
+assert.equal(growth997Life.billing[0].transition_state, "intro");
+assert.equal(growth997Life.billing[0].billing_month, 3);
+assert.equal(growth997Life.calls.some((call) => call.op === "fetch" && call.method === "POST" && String(call.url).includes("/subscriptions/")), false);
+
 const trialHarness = createHarness({
   billing: [{
     business_id: "ws-trial",
@@ -604,9 +664,66 @@ assert.equal(resolveSelfServePlan({
   payment_status: "paid"
 }, {}).introPlan, "intro_497");
 assert.equal(resolveSelfServePlan({
+  metadata: { plan: "growth" },
+  payment_status: "paid"
+}, {}).billingPlan, "growth");
+assert.equal(resolveSelfServePlan({
+  metadata: { plan: "starter" },
+  payment_status: "paid"
+}, {}).billingPlan, "starter");
+assert.equal(resolveSelfServePlan({
+  metadata: { plan: "starter" },
+  payment_status: "paid"
+}, {}).introPlan, "intro_397");
+assert.equal(resolveSelfServePlan({
   line_items: { data: [{ price: { id: "price_custom_397" } }] },
   metadata: {}
 }, { STRIPE_PLAN_397_PRICE_ID: "price_custom_397" }).billingPlan, "intro_397");
+assert.equal(resolveSelfServePlan({
+  line_items: { data: [{ price: { id: PUBLISHED_PLAN_PRICES.starter } }] },
+  metadata: {}
+}, {}).billingPlan, "starter");
+assert.equal(resolveSelfServePlan({
+  line_items: { data: [{ price: { id: PUBLISHED_PLAN_PRICES.growth } }] },
+  metadata: {}
+}, {}).billingPlan, "growth");
+assert.equal(resolveSelfServePlan({
+  payment_link: PUBLISHED_PAYMENT_LINKS.starter,
+  amount_total: 79700,
+  metadata: {}
+}, {}).billingPlan, "starter");
+assert.equal(resolveSelfServePlan({
+  payment_link: PUBLISHED_PAYMENT_LINKS.growth,
+  amount_total: 99700,
+  metadata: {}
+}, {}).billingPlan, "growth");
+assert.equal(resolveSelfServePlan({
+  payment_link: PUBLISHED_PAYMENT_LINKS.flat_797,
+  amount_total: 79700,
+  metadata: {}
+}, {}).billingPlan, "flat_797");
+assert.equal(resolveSelfServePlan({
+  payment_link: "plink_unknown",
+  amount_total: 79700,
+  metadata: { plan: "starter" }
+}, {}).billingPlan, "starter");
+assert.equal(resolveSelfServePlan({
+  payment_link: "plink_unknown",
+  amount_total: 99700,
+  metadata: {}
+}, {}).billingPlan, "growth");
+assert.equal(resolveSelfServePlan({
+  line_items: { data: [{ price: { id: PUBLISHED_PLAN_PRICES.intro_397 } }] },
+  metadata: {}
+}, {}).billingPlan, "intro_397");
+assert.equal(resolveSelfServePlan({
+  line_items: { data: [{ price: { id: PUBLISHED_PLAN_PRICES.intro_497 } }] },
+  metadata: {}
+}, {}).billingPlan, "intro_497");
+assert.equal(resolveSelfServePlan({
+  line_items: { data: [{ price: { id: PUBLISHED_PLAN_PRICES.flat_797 } }] },
+  metadata: {}
+}, {}).billingPlan, "flat_797");
 assert.equal(resolveSelfServePlan({
   payment_status: "paid",
   metadata: { business_id: "biz-1" }
@@ -631,6 +748,7 @@ assert.equal(session.params.get("metadata[plan]"), "growth");
 assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
 assert.equal(session.params.get("subscription_data[metadata][product_module]"), "realtor_lo");
 assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(session.params.get("allow_promotion_codes"), "true");
 assert.equal(checkoutSessionParams({ plan: "starter", priceId: "price_397", origin: "https://www.roleflow.io" }).params.get("subscription_data[trial_period_days]"), "3");
 assert.equal(checkoutSessionParams({ plan: "county", priceId: "price_797", origin: "https://www.roleflow.io" }).params.get("subscription_data[trial_period_days]"), null);
 
