@@ -11,11 +11,11 @@ var SOCIAL_LINKS = {
 };
 
 /* Optional hosted payment links.
-   PLAN_PAYMENT_LINKS.starter  → $397/mo
-   PLAN_PAYMENT_LINKS.growth   → $497/mo
-   PLAN_PAYMENT_LINKS.county   → $797/mo (blank: Month 3+ upgrade, not a public start button) */
+   PLAN_PAYMENT_LINKS.starter  → $797/mo
+   PLAN_PAYMENT_LINKS.growth   → $997/mo
+   PLAN_PAYMENT_LINKS.county   → legacy $797/mo county upgrade (blank: not a public start button) */
 var PLAN_PAYMENT_LINKS = {
-  starter: "https://buy.stripe.com/5kQ14obbK8rddRaduPdAk07",
-  growth: "https://buy.stripe.com/aFafZifs0bDp6oI8avdAk08",
+  starter: "https://buy.stripe.com/bJeeVeenW9vhdRaeyTdAk0a",
+  growth: "https://buy.stripe.com/00waEY4Nm7n914oduPdAk0b",
   county: ""
 };

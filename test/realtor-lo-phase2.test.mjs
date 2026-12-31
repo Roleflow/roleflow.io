@@ -16,8 +16,16 @@ import {
   checkoutAvailable,
   checkoutSessionParams,
   month3Due,
-  shareFeeCents
+  shareFeeCents,
+  shouldSwitchMonth3
 } from "../supabase/functions/_shared/realtor-plan.js";
+import { interpretRealtorLoEvent } from "../supabase/functions/_shared/realtor-lo-billing.js";
+import {
+  PUBLISHED_PAYMENT_LINKS,
+  PUBLISHED_PLAN_PRICES,
+  billingPlanForPriceId,
+  resolveSelfServePlan
+} from "../supabase/functions/_shared/self-serve-billing.js";
 import { interpretRealtorEvent } from "../supabase/functions/_shared/realtor-stripe.js";
 import { interpretStripeEvent, verifyStripeSignature } from "../supabase/functions/_shared/outreacher-stripe.js";
 import { hmacHex } from "../supabase/functions/_shared/outreacher-token.js";
@@ -93,6 +101,7 @@ assert.equal(session.params.get("line_items[0][price]"), "price_497");
 assert.equal(session.params.get("metadata[product_module]"), "realtor_lo");
 assert.equal(session.params.get("success_url"), "https://www.roleflow.io/account/onboarding/?checkout=success");
 assert.equal(session.params.get("subscription_data[trial_period_days]"), "3");
+assert.equal(session.params.get("allow_promotion_codes"), "true");
 assert.doesNotMatch(read("supabase/functions/realtor-checkout/index.ts"), /price_live|sk_live/);
 assert.match(read("supabase/functions/realtor-checkout/index.ts"), /STRIPE_REALTOR_INTRO_397_PRICE_ID/);
 assert.match(read("supabase/config.toml"), /\[functions\.realtor-billing\]\nverify_jwt = false/);
@@ -191,6 +200,62 @@ assert.equal(growthThirdTop5.switchTo, "flat_797");
 const switched = applyRealtorBilling(growthThirdTop5.row, { kind: "month3_applied", plan: "flat_797", priceId: "price_797" }, Date.parse("2027-02-04T00:00:00Z"));
 assert.equal(switched.row.active_plan, "flat_797");
 assert.equal(switched.row.transition_state, "month3");
+
+assert.equal(billingPlanForPriceId(PUBLISHED_PLAN_PRICES.starter, {}), "starter");
+assert.equal(billingPlanForPriceId(PUBLISHED_PLAN_PRICES.growth, {}), "growth");
+assert.equal(billingPlanForPriceId(PUBLISHED_PLAN_PRICES.intro_397, {}), "intro_397");
+assert.equal(billingPlanForPriceId(PUBLISHED_PLAN_PRICES.intro_497, {}), "intro_497");
+assert.equal(billingPlanForPriceId(PUBLISHED_PLAN_PRICES.flat_797, {}), "flat_797");
+assert.equal(resolveSelfServePlan({ payment_link: PUBLISHED_PAYMENT_LINKS.starter, amount_total: 79700, metadata: {} }, {}).billingPlan, "starter");
+assert.equal(resolveSelfServePlan({ payment_link: PUBLISHED_PAYMENT_LINKS.growth, amount_total: 99700, metadata: {} }, {}).billingPlan, "growth");
+assert.equal(resolveSelfServePlan({ payment_link: PUBLISHED_PAYMENT_LINKS.flat_797, amount_total: 79700, metadata: {} }, {}).billingPlan, "flat_797");
+
+const growth997Started = applyRealtorBilling(null, {
+  kind: "provision",
+  introPlan: "growth",
+  month3Option: "flat_797",
+  priceId: PUBLISHED_PLAN_PRICES.growth
+}, Date.parse("2026-12-01T00:00:00Z"));
+assert.equal(growth997Started.row.intro_plan, "intro_497");
+assert.equal(growth997Started.row.stripe_price_id, PUBLISHED_PLAN_PRICES.growth);
+const growth997Month3 = applyRealtorBilling({
+  ...growth997Started.row,
+  billing_month: 2,
+  billing_status: "active",
+  last_paid_invoice_id: "in_997_prev"
+}, {
+  kind: "invoice_paid",
+  invoiceId: "in_997_m3",
+  amountPaid: 99700,
+  priceId: PUBLISHED_PLAN_PRICES.growth,
+  top5: true
+}, Date.parse("2027-02-04T00:00:00Z"));
+assert.equal(growth997Month3.row.billing_month, 3);
+assert.equal(growth997Month3.switchTo, "");
+assert.equal(shouldSwitchMonth3({
+  intro_plan: "intro_497",
+  billing_month: 3,
+  transition_state: "intro",
+  stripe_price_id: PUBLISHED_PLAN_PRICES.growth
+}, { top5: true, amountPaid: 99700 }), false);
+assert.equal(shouldSwitchMonth3({
+  intro_plan: "intro_497",
+  billing_month: 3,
+  transition_state: "intro",
+  stripe_price_id: "price_497"
+}, { top5: true, amountPaid: 49700 }), true);
+
+const starter797Lo = interpretRealtorLoEvent({
+  type: "checkout.session.completed",
+  data: { object: { payment_status: "paid", amount_total: 79700, payment_link: PUBLISHED_PAYMENT_LINKS.starter, metadata: { plan: "starter", product_module: "realtor_lo" } } }
+});
+assert.equal(starter797Lo.plan.plan_tier, "starter_397");
+assert.equal(starter797Lo.plan.plan_price_cents, 79700);
+const legacyUpgradeLo = interpretRealtorLoEvent({
+  type: "checkout.session.completed",
+  data: { object: { payment_status: "paid", amount_total: 79700, metadata: { module: "realtor_lo" } } }
+});
+assert.equal(legacyUpgradeLo.plan.plan_tier, "upgrade_797");
 
 const upgraded = applyRealtorBilling(started.row, interpretRealtorEvent({
   type: "customer.subscription.updated",

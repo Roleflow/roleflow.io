@@ -29,8 +29,8 @@ const preview = params.get("preview") === "1";
 let language = normalizeLanguage(params.get("lang") || readStoredLang());
 let state = { ready: false, step: 1, answers: emptyAnswers(language), note: "", businessId: "", signedIn: false };
 const FALLBACK_PAYMENT_LINKS = {
-  starter: "https://buy.stripe.com/5kQ14obbK8rddRaduPdAk07",
-  growth: "https://buy.stripe.com/aFafZifs0bDp6oI8avdAk08"
+  starter: "https://buy.stripe.com/bJeeVeenW9vhdRaeyTdAk0a",
+  growth: "https://buy.stripe.com/00waEY4Nm7n914oduPdAk0b"
 };
 
 function paymentLink(plan) {

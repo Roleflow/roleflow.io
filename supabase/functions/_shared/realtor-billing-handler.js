@@ -152,7 +152,11 @@ async function provisionCheckout(admin, env, command, fetchImpl) {
     name = ensured.name || name;
   }
   if (!userId) return { response: json(400, { ok: false, error: "The checkout is missing an account." }) };
-  const introPlan = command.introPlan === "intro_497" ? "intro_497" : command.introPlan === "intro_397" ? "intro_397" : "";
+  const introPlan = command.introPlan === "intro_497" || command.introPlan === "growth"
+    ? "intro_497"
+    : command.introPlan === "intro_397" || command.introPlan === "starter"
+      ? "intro_397"
+      : "";
   const month3Option = command.month3Option === "share_10" ? "share_10" : "flat_797";
   if (!introPlan) return { response: json(400, { ok: false, error: "The checkout is missing a plan." }) };
 
@@ -176,7 +180,11 @@ async function provisionCheckout(admin, env, command, fetchImpl) {
     return { response: json(500, { ok: false, error: "The workspace could not be provisioned." }) };
   }
 
-  const activePlan = command.activePlan || introPlan;
+  const activePlan = command.activePlan === "starter"
+    ? "intro_397"
+    : command.activePlan === "growth"
+      ? "intro_497"
+      : (command.activePlan || introPlan);
   if (activePlan === "flat_797" || activePlan === "share_10") {
     const nowIso = new Date().toISOString();
     const patched = await admin.from("acq_workspace_billing").update({

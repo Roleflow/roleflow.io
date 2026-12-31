@@ -74,6 +74,7 @@ export function checkoutSessionParams({ introPlan, month3Option, userId, email, 
   params.set("subscription_data[metadata][intro_plan]", intro);
   params.set("subscription_data[metadata][month3_option]", month3);
   params.set("subscription_data[trial_period_days]", "3");
+  params.set("allow_promotion_codes", "true");
   if (email) params.set("customer_email", email);
   return { ok: true, params };
 }
@@ -132,13 +133,23 @@ export function isTrialCreateInvoice(command) {
   return reason === "subscription_create" && amount === 0;
 }
 
+export const PUBLISHED_GROWTH_997_PRICE_ID = "price_1UsjUeL7TLVQ4bTeBhpN7nqR";
+
 export function isGrowthPlan(row) {
   const plan = String((row && (row.intro_plan || row.active_plan)) || "");
-  return plan === "intro_497";
+  return plan === "intro_497" || plan === "growth";
+}
+
+export function isPublishedGrowth997(row, command) {
+  const priceId = String((row && row.stripe_price_id) || (command && command.priceId) || "");
+  if (priceId === PUBLISHED_GROWTH_997_PRICE_ID) return true;
+  const amount = command && (command.amountPaid != null ? command.amountPaid : command.total);
+  return Number(amount) === 99700;
 }
 
 export function shouldSwitchMonth3(row, command) {
   if (!row || !isGrowthPlan(row)) return false;
+  if (isPublishedGrowth997(row, command)) return false;
   if (row.transition_state === "month3" || row.transition_state === "canceled") return false;
   if (Number(row.billing_month) <= INTRO_MONTHS) return false;
   return command && command.top5 === true;
@@ -154,7 +165,8 @@ export function applyRealtorBilling(current, command, nowMs = Date.now(), option
   if (!command || command.kind === "ignore") return { ok: true, ignored: true, row: current || null };
 
   if (command.kind === "provision") {
-    const intro = normalizeIntroPlan(command.introPlan) || "intro_397";
+    const intro = normalizeIntroPlan(command.introPlan)
+      || (command.introPlan === "growth" ? "intro_497" : command.introPlan === "starter" ? "intro_397" : "intro_397");
     const month3 = normalizeMonth3(command.month3Option) || "flat_797";
     const row = {
       ...(current || {}),
@@ -229,7 +241,7 @@ export function applyRealtorBilling(current, command, nowMs = Date.now(), option
   }
 
   if (command.kind === "plan_changed") {
-    const plan = command.plan || "";
+    const plan = command.plan === "starter" ? "intro_397" : command.plan === "growth" ? "intro_497" : (command.plan || "");
     if (plan) {
       row.active_plan = plan;
       if (plan === "flat_797" || plan === "share_10") {
