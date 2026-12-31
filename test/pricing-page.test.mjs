@@ -17,11 +17,13 @@ const siteConfig = read("assets/site-config.js");
 assert.match(pricing, /<html lang="es">/);
 assert.match(homepage, /<html lang="es">/);
 assert.match(terms, /<html lang="es">/);
-assert.match(pricing, /\$397\/mes/);
-assert.match(pricing, /\$497\/mes/);
 assert.match(pricing, /\$797\/mes/);
-assert.match(pricing, /10% de cada venta/);
-assert.match(pricing, /Top-5/);
+assert.match(pricing, /\$997\/mes/);
+assert.match(pricing, /3 días gratis \(\$0 hoy\)\. Después \$797\/mes/);
+assert.match(pricing, /3 días gratis \(\$0 hoy\)\. Después \$997\/mes/);
+assert.doesNotMatch(pricing, /\$397/);
+assert.doesNotMatch(pricing, /\$497/);
+assert.doesNotMatch(pricing, /Month 3\+|mes 3\+|Mes 3\+/);
 assert.match(pricing, /Sin garantía de ingresos/);
 assert.match(pricing, /Contenido \+ Agente SDR de DMs/);
 assert.match(pricing, /Más elegido/);
@@ -38,7 +40,8 @@ assert.equal(2000 + 1300 + 1150 + 297, 4747);
 assert.match(pricing, /\$56,964\/año/);
 assert.match(pricing, /\$17,716\/mes/);
 assert.match(pricing, /\$212,592\/año/);
-assert.match(pricing, /2 × \$497 \+ 10 × \$797 = \$8,964/);
+assert.equal(797 * 12, 9564);
+assert.equal(997 * 12, 11964);
 assert.match(pricing, /200 seguidores/);
 assert.match(pricing, /Comment-to-DM/);
 assert.match(pricing, /notas de voz/);
@@ -58,7 +61,6 @@ assert.match(pricing, /coaching high-ticket, agencias, consultoría/);
 assert.match(pricing, /no garantiza ingresos, rankings, leads ni cierres/);
 assert.doesNotMatch(pricing, /real estate|mortgage|realtor|loan officer|brokerage|nmls/i);
 assert.doesNotMatch(pricing, /service-based businesses/);
-assert.match(pricing, /Top-5/);
 assert.doesNotMatch(pricing, /BabyLoveGrowth|Valiant|Zernio|Grok Bot|OpenAI|Anthropic|ElevenLabs/);
 assert.doesNotMatch(pricing, /guaranteed (income|rankings|leads|#1)/i);
 assert.doesNotMatch(pricing, /testimonial|5\.0 on Google|happy clients/i);
@@ -107,10 +109,12 @@ const homeCss = read("assets/home.css");
 assert.match(homeCss, /\.edge-mark\{[^}]*clamp\(2\.1rem,4\.6vw,3rem\)/);
 assert.match(homeCss, /\.hired-compare s\{font:700 clamp\(2\.1rem,4\.6vw,3rem\)/);
 
-assert.match(terms, /\$397 al mes/);
+assert.match(terms, /\$797 al mes/);
+assert.match(terms, /\$997 al mes/);
 assert.match(terms, /Contenido \+ Agente SDR de DMs/);
-assert.match(terms, /10% de cada venta de su página GEO/);
-assert.match(terms, /se queda en \$497 al mes/);
+assert.doesNotMatch(terms, /\$397/);
+assert.doesNotMatch(terms, /\$497/);
+assert.doesNotMatch(terms, /Month 3\+|mes 3\+|Mes 3\+/);
 
 const pricingRedirect = vercel.redirects.find((row) => row.source === "/pricing");
 assert.equal(pricingRedirect.destination, "/pricing/");
@@ -125,7 +129,12 @@ const publicFiles = [
   "pricing/index.html",
   "terms/index.html",
   "llms.txt",
-  "faq/index.html"
+  "faq/index.html",
+  "vs/mochi/index.html",
+  "vs/ripdrip/index.html",
+  "best-ai-dm-setters/index.html",
+  "account/onboarding/app.js",
+  "account/onboarding/form-model.js"
 ];
 for (const file of publicFiles) {
   const text = read(file);
@@ -133,6 +142,23 @@ for (const file of publicFiles) {
   assert.doesNotMatch(text, /No setup fee and no monthly retainer/, file);
   assert.doesNotMatch(text, /\$249 setup \+ 10% of growth/, file);
   assert.doesNotMatch(text, /BabyLoveGrowth|Valiant|Grok Bot/, file);
+  assert.doesNotMatch(text, /\$397/, file);
+  const withoutMochi = text
+    .replaceAll("$149, $297, and $497", "")
+    .replaceAll("$149, $297 y $497", "")
+    .replaceAll("Pro $497", "")
+    .replaceAll("Pro at $497", "")
+    .replaceAll("$497/month", "");
+  assert.doesNotMatch(withoutMochi, /\$497/, file);
 }
+assert.match(homepage, /\$797\/mes/);
+assert.match(homepage, /\$997\/mes/);
+assert.match(homepage, /\$9,564\/año/);
+assert.match(homepage, /\$11,964\/año/);
+assert.doesNotMatch(homepage, /\$397/);
+assert.doesNotMatch(homepage, /\$497/);
+assert.match(llms, /\$797\/mo/);
+assert.match(llms, /\$997\/mo/);
+assert.doesNotMatch(llms, /\$397|\$497/);
 
 console.log("pricing page tests passed");

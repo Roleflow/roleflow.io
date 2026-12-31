@@ -49,6 +49,12 @@ assert.equal(COPY.es.step5_kicker, "Plan personalizado, marca y voz");
 assert.equal(COPY.es.step6_kicker, "Prueba gratis de 3 días");
 assert.equal(COPY.es.step6_title, "Prueba tu configuración gratis durante 3 días");
 assert.equal(COPY.en.step6_title, "Try your setup free for 3 days");
+assert.equal(COPY.es.step6_body, "Primeros 3 días gratis, después $797/mes (Starter) o $997/mes (Growth)");
+assert.equal(COPY.en.step6_body, "First 3 days free, then $797/mo (Starter) or $997/mo (Growth).");
+assert.equal(COPY.es.plan_starter, "Starter · $797/mes");
+assert.equal(COPY.es.plan_growth, "Growth · $997/mes");
+assert.equal(COPY.en.plan_starter, "Starter · $797/mo");
+assert.equal(COPY.en.plan_growth, "Growth · $997/mo");
 assert.equal(COPY.es.step_of, "Paso {n} de 6");
 assert.equal(COPY.es.start, "Empezar");
 assert.equal(COPY.es.next, "Continuar");
@@ -101,6 +107,9 @@ function visibleCopy(text) {
 }
 assert.doesNotMatch(visibleCopy(html + app + model + JSON.stringify(COPY)), /Realtor|Loan Officer|Real Estate|Mortgage|Brokerage|NMLS|bienes raíces|hipoteca/i);
 assert.doesNotMatch(html + app + model + JSON.stringify(COPY), /BabyLoveGrowth|Valiant|Zernio|Grok Bot/);
+assert.doesNotMatch(html + app + model + JSON.stringify(COPY), /\$397|\$497/);
+assert.match(app, /\$797\/mes/);
+assert.match(app, /\$997\/mes/);
 assert.doesNotMatch(JSON.stringify(COPY), /—/);
 assert.doesNotMatch(COPY.es.title + COPY.en.title + COPY.es.body + COPY.en.body, /[\u{1F300}-\u{1FAFF}]/u);
 
