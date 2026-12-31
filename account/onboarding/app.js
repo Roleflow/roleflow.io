@@ -338,7 +338,7 @@ function paintStep(form, data, text) {
     form.append(plans);
     const domain = websiteHost(data.website) || "dominio.com";
     const handle = normalizeInstagram(data.instagram) || "cuenta";
-    const price = (data.selected_plan || "growth") === "starter" ? "$397/mes" : "$497/mes";
+    const price = (data.selected_plan || "growth") === "starter" ? "$797/mes" : "$997/mes";
     const timeline = el("ol", { class: "trial-timeline" });
     [
       ["check", text.timeline_today_title, fill(text.timeline_today_body, { domain, handle })],
