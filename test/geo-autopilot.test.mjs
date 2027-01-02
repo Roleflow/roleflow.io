@@ -175,8 +175,13 @@ assert.match(read("acquire/geo-autopilot-panel.js"), /Run AI Visibility Check No
 assert.match(read("acquire/geo-page-panel.js"), /geo_ensure_page/);
 assert.match(read("acquire/geo-page-panel.js"), /faqSyncPlan/);
 assert.match(read("api/geo/page.mjs"), /geo_preview_page/);
+assert.match(read("api/geo/page.mjs"), /geo_public_article/);
+assert.match(read("api/geo/page.mjs"), /geo_public_llms/);
 assert.match(read("vercel.json"), /\/agents\/:city\/:name\/articles\/:slug/);
-assert.match(read("vercel.json"), /llms\.txt/);
+assert.match(read("vercel.json"), /view=article/);
+assert.match(read("vercel.json"), /view=llms/);
+assert.equal(fs.existsSync(path.join(root, "api/geo/article.mjs")), false);
+assert.equal(fs.existsSync(path.join(root, "api/geo/llms.mjs")), false);
 assert.match(read("account/realtor-lo/app.js"), /#visibility/);
 assert.match(read("admin/realtor-lo/app.js"), /#visibility/);
 assert.match(read("supabase/functions/ai-visibility-check/index.ts"), /business_type/);
