@@ -220,7 +220,8 @@ function paint() {
     el("p", { class: "mute", text: copy.noPromise })
   ]));
   root.append(el("p", { class: "realtor-links" }, [
-    el("a", { href: "/account/acquisition/" + (state.businessId ? "?business=" + encodeURIComponent(state.businessId) : ""), text: copy.panel }),
+    el("a", { href: visibilityHref(), text: copy.panel }),
+    el("a", { href: visibilityHref(), text: state.language === "es" ? "Abrir visibilidad GEO" : "Open AI GEO Visibility" }),
     el("a", { href: "/account/", text: copy.account })
   ]));
 }
@@ -602,6 +603,18 @@ async function boot() {
     return;
   }
   await loadRecord();
+}
+
+function visibilityHref() {
+  const query = new URLSearchParams();
+  if (state.businessId) query.set("business", state.businessId);
+  if (preview) {
+    query.set("preview", "1");
+    query.set("edit", "1");
+    query.set("lang", state.language === "en" ? "en" : "es");
+  }
+  const search = query.toString();
+  return "/account/acquisition/" + (search ? "?" + search : "") + "#visibility";
 }
 
 boot();

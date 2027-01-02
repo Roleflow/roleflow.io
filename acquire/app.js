@@ -3,7 +3,7 @@ import { getSupabase, isConfigured, logout } from "../auth/supabase.js";
 import { toast } from "../auth/ui.js";
 import { NAV_GROUPS, navLabel, readLanguage, writeLanguage } from "./client-nav.mjs";
 import { billingAccess, canonicalTab as canonicalModuleTab, defaultTabForModule, isRealtorModule, navGroupsForModule } from "./product-module.mjs";
-import { renderRealtorActivation, renderRealtorBanner, renderRealtorBilling, renderRealtorDm, renderRealtorPage, renderRealtorPlanGate, realtorHasGrowth } from "./realtor-pages.js";
+import { renderRealtorActivation, renderRealtorBanner, renderRealtorBilling, renderRealtorDm, renderRealtorPage } from "./realtor-pages.js";
 import { delayError } from "./studio-ops-model.js";
 import { practiceDelaySeconds } from "./setter-delay.js";
 import { switchesText } from "./dashboard-switches.js";
@@ -1006,8 +1006,7 @@ function paint() {
     if (state.tab === "geo" || state.tab === "visibility") {
       const nudge = realtorSetupNudge(ui);
       if (nudge) root.append(nudge);
-      if (!realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, "visibility"));
-      else root.append(renderAiVisibilityPanel(ui, { editable: true }));
+      root.append(renderAiVisibilityPanel(ui, { editable: true }));
     }
     if (state.tab === "billing") root.append(renderRealtorBilling(ui));
     app.append(root);
@@ -1029,8 +1028,7 @@ function paint() {
   if (state.tab === "assistant") root.append(dockAssistant(ui));
   if (state.tab === "reels") root.append(renderRealtorPage(ui, "reels"));
   if (state.tab === "geo" || state.tab === "visibility") {
-    if (state.realtorBilling && !realtorHasGrowth(ui)) root.append(renderRealtorPlanGate(ui, "visibility"));
-    else root.append(renderAiVisibilityPanel(ui, { editable: state.canEdit === true }));
+    root.append(renderAiVisibilityPanel(ui, { editable: state.canEdit === true }));
   }
   if (state.tab === "chats") root.append(renderChats(ui));
   if (state.tab === "opportunities") root.append(renderCrm(ui));

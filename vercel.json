@@ -1,6 +1,9 @@
 {
   "rewrites": [
     { "source": "/workers/:path*", "destination": "/404" },
+    { "source": "/agents/:city/:name/articles/:slug", "destination": "/api/geo/page?city=:city&name=:name&slug=:slug&view=article" },
+    { "source": "/agents/:city/:name/articles/:slug/", "destination": "/api/geo/page?city=:city&name=:name&slug=:slug&view=article" },
+    { "source": "/agents/:city/:name/llms.txt", "destination": "/api/geo/page?city=:city&name=:name&view=llms" },
     { "source": "/agents/:city/:name", "destination": "/api/geo/page?city=:city&name=:name" },
     { "source": "/agents/:city/:name/", "destination": "/api/geo/page?city=:city&name=:name" },
     { "source": "/sitemap-agents.xml", "destination": "/api/geo/sitemap" }

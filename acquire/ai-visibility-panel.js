@@ -6,6 +6,7 @@ import { defaultCountyPrompts, month3Status } from "../geo/geo-visibility.js";
 import { resolveFaqs } from "../geo/geo-faq.js";
 import { pageUrl } from "../geo/geo-slug.js";
 import { renderGeoPagePanel } from "./geo-page-panel.js";
+import { renderGeoAutopilotPanel } from "./geo-autopilot-panel.js";
 import {
   enginesMentioningBrand,
   hostedPageStatus,
@@ -52,6 +53,7 @@ const COPY = {
     open: "Open",
     hostedTab: "Public AI Profile / Hosted Page",
     promptsTab: "Tracked prompts",
+    autopilotTab: "GEO Autopilot",
     overviewTab: "Overview",
     promptsLede: "These prompts are sent to each configured AI engine during a visibility check.",
     promptPlaceholder: "Add a tracked query",
@@ -105,6 +107,7 @@ const COPY = {
     open: "Pendiente",
     hostedTab: "Perfil público de IA / página hospedada",
     promptsTab: "Consultas rastreadas",
+    autopilotTab: "Autopilot GEO",
     overviewTab: "Resumen",
     promptsLede: "Estas consultas se envían a cada motor de IA configurado durante una revisión de visibilidad.",
     promptPlaceholder: "Agrega una consulta rastreada",
@@ -171,7 +174,9 @@ async function loadVisibility(ui, root, body, copy, language, editable) {
   const fallback = defaultCountyPrompts({
     city: (settings.data && settings.data.city) || (page && page.city) || "",
     county: (settings.data && settings.data.county) || (page && page.county) || "",
-    role: (settings.data && settings.data.role) || (page && page.role) || "business"
+    role: (settings.data && settings.data.business_type) || (page && page.business_type) || (settings.data && settings.data.role) || (page && page.role) || "business",
+    business_type: (settings.data && settings.data.business_type) || (page && page.business_type) || "",
+    state: (settings.data && settings.data.state) || (page && page.state) || ""
   }, cfg.promptCount);
   const savedPrompts = (templates.data || []).filter((row) => row && row.enabled !== false);
   paintVisibility(ui, root, body, copy, language, editable, {
@@ -372,24 +377,31 @@ function configTabs(ui, copy, language, editable, data, prompts) {
   const tabs = ui.el("div", { class: "filters ai-geo-tabs", role: "tablist" });
   const hostedBtn = ui.el("button", { type: "button", role: "tab", "aria-selected": "true", text: copy.hostedTab });
   const promptBtn = ui.el("button", { type: "button", role: "tab", "aria-selected": "false", text: copy.promptsTab });
-  tabs.append(hostedBtn, promptBtn);
+  const autoBtn = ui.el("button", { type: "button", role: "tab", "aria-selected": "false", text: copy.autopilotTab });
+  tabs.append(hostedBtn, promptBtn, autoBtn);
   const hosted = ui.el("div", { class: "ai-geo-pane", id: "ai-geo-hosted" });
   hosted.append(renderGeoPagePanel(ui, { editable: editable && ui.state && ui.state.canEdit, embedded: true }));
   const promptPane = ui.el("div", { class: "ai-geo-pane", id: "ai-geo-prompts", hidden: true });
   promptPane.append(promptEditor(ui, copy, language, editable, data, prompts));
-  hostedBtn.addEventListener("click", () => {
-    hostedBtn.setAttribute("aria-selected", "true");
-    promptBtn.setAttribute("aria-selected", "false");
-    hosted.hidden = false;
-    promptPane.hidden = true;
-  });
-  promptBtn.addEventListener("click", () => {
-    promptBtn.setAttribute("aria-selected", "true");
-    hostedBtn.setAttribute("aria-selected", "false");
-    promptPane.hidden = false;
-    hosted.hidden = true;
-  });
-  wrap.append(tabs, hosted, promptPane);
+  const autoPane = ui.el("div", { class: "ai-geo-pane", id: "ai-geo-autopilot", hidden: true });
+  autoPane.append(renderGeoAutopilotPanel(ui, {
+    editable: editable && ui.state && ui.state.canEdit,
+    prompts,
+    scores: data.scores || [],
+    runCheck: () => runCheck(ui, wrap, copy)
+  }));
+  function selectTab(which) {
+    hostedBtn.setAttribute("aria-selected", which === "hosted" ? "true" : "false");
+    promptBtn.setAttribute("aria-selected", which === "prompts" ? "true" : "false");
+    autoBtn.setAttribute("aria-selected", which === "autopilot" ? "true" : "false");
+    hosted.hidden = which !== "hosted";
+    promptPane.hidden = which !== "prompts";
+    autoPane.hidden = which !== "autopilot";
+  }
+  hostedBtn.addEventListener("click", () => selectTab("hosted"));
+  promptBtn.addEventListener("click", () => selectTab("prompts"));
+  autoBtn.addEventListener("click", () => selectTab("autopilot"));
+  wrap.append(tabs, hosted, promptPane, autoPane);
   return wrap;
 }
 
@@ -403,7 +415,12 @@ function promptEditor(ui, copy, language, editable, data, prompts) {
     const input = ui.el("input", { name: "prompt_" + index, type: "text", maxlength: "240" });
     input.value = item.prompt || "";
     input.disabled = !(editable && ui.state && ui.state.canEdit);
-    form.append(ui.el("label", { text: (language === "es" ? "Consulta " : "Query ") + (index + 1) }, [input]));
+    const lang = ui.el("select", { name: "prompt_lang_" + index });
+    lang.append(ui.el("option", { value: "en", text: "EN" }));
+    lang.append(ui.el("option", { value: "es", text: "ES" }));
+    lang.value = item.lang === "es" ? "es" : (/[áéíóúñ¿¡]/i.test(item.prompt || "") ? "es" : "en");
+    lang.disabled = !(editable && ui.state && ui.state.canEdit);
+    form.append(ui.el("label", { text: (language === "es" ? "Consulta " : "Query ") + (index + 1) }, [input, lang]));
   });
   if (editable && ui.state && ui.state.canEdit) {
     form.append(ui.button(copy.savePrompts, null, "submit"));
@@ -425,7 +442,8 @@ async function savePrompts(ui, form, data, copy) {
     const field = form["prompt_" + index];
     if (!field) continue;
     const prompt = String(field.value || "").trim();
-    if (prompt) next.push(prompt);
+    const langField = form["prompt_lang_" + index];
+    if (prompt) next.push({ prompt, lang: langField && langField.value === "es" ? "es" : "en" });
   }
   if (next.length < 4 || next.length > 20) {
     ui.toast(copy.promptNeed, "bad");
@@ -439,11 +457,11 @@ async function savePrompts(ui, form, data, copy) {
     ui.toast(removed.error.message, "bad");
     return;
   }
-  const inserted = await sb.from("ai_visibility_prompt_templates").insert(next.map((prompt, index) => ({
+  const inserted = await sb.from("ai_visibility_prompt_templates").insert(next.map((item, index) => ({
     business_id: businessId,
     role,
-    lang: /[áéíóúñ¿¡]/i.test(prompt) ? "es" : "en",
-    prompt,
+    lang: item.lang,
+    prompt: item.prompt,
     sort_order: index,
     enabled: true,
     source: "manual"

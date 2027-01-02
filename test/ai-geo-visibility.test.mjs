@@ -88,7 +88,9 @@ assert.match(panel, /Hosted Page Status/);
 assert.match(panel, /Query-by-engine breakdown/);
 assert.match(panel, /Priority improvements/);
 assert.match(panel, /Public AI Profile \/ Hosted Page/);
+assert.match(panel, /GEO Autopilot/);
 assert.match(panel, /renderGeoPagePanel/);
+assert.match(panel, /renderGeoAutopilotPanel/);
 assert.match(panel, /No visibility check has run yet/);
 assert.match(panel, /"--"/);
 assert.match(hosted, /geo-page-edit/);
@@ -115,7 +117,8 @@ const visible = visibleCopy([
   hosted,
   read("acquire/client-nav.mjs"),
   read("acquire/product-module.mjs"),
-  read("acquire/ai-geo-visibility-model.mjs")
+  read("acquire/ai-geo-visibility-model.mjs"),
+  read("acquire/geo-autopilot-panel.js")
 ].join("\n"));
 assert.doesNotMatch(visible, /realtor|loan officer|mortgage|brokerage|NMLS|real estate/i);
 assert.doesNotMatch(visible, /Valiant|BabyLoveGrowth|Zernio|Grok Bot/);

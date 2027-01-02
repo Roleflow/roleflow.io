@@ -446,6 +446,18 @@ verify_jwt = false
 [functions.ai-visibility-check]
 verify_jwt = false
 
+# geo-content-autopilot generates the bilingual 30-day plan, articles, and GBP posts.
+[functions.geo-content-autopilot]
+verify_jwt = false
+
+# geo-community-scout stores Reddit and Quora reply drafts. It does not post.
+[functions.geo-community-scout]
+verify_jwt = false
+
+# geo-site-audit crawls a public client website and stores a GEO score.
+[functions.geo-site-audit]
+verify_jwt = false
+
 # realtor-checkout serves a public status read. Checkout, portal, and plan
 # switches check the user JWT themselves.
 [functions.realtor-checkout]
