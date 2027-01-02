@@ -482,8 +482,8 @@ export function renderRealtorPlanGate(ui, kind) {
   wrap.append(ui.el("h2", { text: es ? "Visibilidad GEO en IA" : "AI GEO Visibility" }));
   wrap.append(ui.el("p", {
     text: es
-      ? "La visibilidad GEO en IA forma parte del plan Growth de $497/mes."
-      : "AI GEO Visibility is part of the $497/mo Growth plan."
+      ? "La visibilidad GEO en IA está incluida desde $397/mes y continúa en $797–$897/mes."
+      : "AI GEO Visibility is included from $397/mo and continues at $797–$897/mo."
   }));
   wrap.append(ui.el("a", { class: "btn", href: "#billing", text: es ? "Ir a facturación" : "Go to Billing" }));
   wrap.append(ui.el("a", { class: "btn ghost", href: "/pricing/", text: es ? "Ver precios" : "See pricing" }));

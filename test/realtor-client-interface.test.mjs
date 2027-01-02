@@ -159,7 +159,8 @@ assert.match(migration, /Core workspaces stay unchanged/);
 
 assert.match(read("acquire/app.js"), /renderRealtorDm/);
 assert.match(read("acquire/app.js"), /renderRealtorActivation/);
-assert.match(read("acquire/app.js"), /renderRealtorPlanGate/);
+assert.match(read("acquire/app.js"), /renderAiVisibilityPanel/);
+assert.doesNotMatch(read("acquire/app.js"), /renderRealtorPlanGate/);
 assert.match(read("acquire/app.js"), /editable: true/);
 assert.match(read("acquire/realtor-pages.js"), /acq_agent_switches/);
 assert.match(read("acquire/realtor-pages.js"), /acq_agent_prompts/);
@@ -236,7 +237,9 @@ const growthBilling = renderRealtorBilling(recordingUi({
 assert.match(JSON.stringify(growthBilling), /Month 3\+/);
 
 const gate = renderRealtorPlanGate(recordingUi({ language: "en", realtorBilling: { active_plan: "intro_397" } }), "geo");
-assert.match(JSON.stringify(gate), /\$497\/mo Growth/);
+assert.match(JSON.stringify(gate), /\$397\/mo/);
+assert.match(JSON.stringify(gate), /\$797/);
+assert.doesNotMatch(JSON.stringify(gate), /\$497\/mo Growth/);
 assert.match(JSON.stringify(gate), /#billing/);
 
 assert.match(read("acquire/geo-page-panel.js"), /export function renderGeoPagePanel/);

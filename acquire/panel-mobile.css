@@ -262,4 +262,11 @@
   body.platform .ai-geo-kpis { grid-template-columns: 1fr 1fr; }
   body.platform .ai-geo-head { padding: 14px; }
   body.platform .ai-geo-run { width: 100%; }
+  body.platform .ai-geo,
+  body.platform .ai-geo-body,
+  body.platform .ai-geo-config,
+  body.platform .geo-autopilot,
+  body.platform .geo-autopilot-body { max-width: 100%; min-width: 0; }
+  body.platform .ai-geo-tabs { flex-wrap: wrap; }
+  body.platform .ai-geo-table { width: 100%; }
 }

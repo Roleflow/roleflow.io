@@ -4,6 +4,7 @@
 
 import { getSupabase, isConfigured } from "../auth/supabase.js";
 import { resolveFaqs } from "../geo/geo-faq.js";
+import { faqSyncPlan, faqWriteError, nextFaqRows } from "../geo/geo-faq-sync.js";
 import { websiteSourcedClosedSales } from "../geo/geo-leads.js";
 import { pageUrl } from "../geo/geo-slug.js";
 
@@ -22,7 +23,10 @@ const COPY = {
     share: "10% website-sales figure",
     unpublished: "This page is saved and not published.",
     published: "Published",
-    previewEmpty: "No hosted page is saved in this preview. The fields below are the controls Growth workspaces use.",
+    previewEmpty: "No hosted page is saved in this preview. The fields below are the controls this workspace uses.",
+    create: "Create hosted page",
+    created: "Hosted page created.",
+    previewDraft: "Preview draft",
     previewSave: "Preview does not write hosted page changes.",
     copyUrl: "Copy hosted page URL",
     copied: "Hosted page URL copied.",
@@ -56,7 +60,10 @@ const COPY = {
     share: "Cifra del 10% de ventas del sitio",
     unpublished: "Esta página está guardada y no está publicada.",
     published: "Publicada",
-    previewEmpty: "No hay una página hospedada en esta vista previa. Los campos de abajo son los controles que usan los espacios Growth.",
+    previewEmpty: "No hay una página hospedada en esta vista previa. Los campos de abajo son los controles de este espacio.",
+    create: "Crear página hospedada",
+    created: "Página hospedada creada.",
+    previewDraft: "Vista previa del borrador",
     previewSave: "La vista previa no guarda cambios de la página hospedada.",
     copyUrl: "Copiar URL de la página hospedada",
     copied: "URL de la página hospedada copiada.",
@@ -114,6 +121,9 @@ async function loadGeoPanel(ui, body, copy, editable) {
   const page = pages.data && pages.data[0];
   if (!page) {
     body.replaceChildren(ui.el("p", { text: copy.empty }));
+    if (editable && ui.state.canEdit) {
+      body.append(ui.button(copy.create, () => createHostedPage(ui, copy)));
+    }
     return;
   }
   const [faqRows, leads, deals, contacts] = await Promise.all([
@@ -157,11 +167,17 @@ async function loadGeoPanel(ui, body, copy, editable) {
     body.append(block);
   });
   if (live) {
-    body.append(ui.el("h3", { text: copy.preview }));
+    const previewHref = page.published
+      ? live
+      : live + "?preview=1&token=" + encodeURIComponent(page.preview_token || "");
+    body.append(ui.el("h3", { text: page.published ? copy.preview : copy.previewDraft }));
+    if (!page.published) {
+      body.append(ui.el("p", {}, [ui.el("a", { href: previewHref, target: "_blank", rel: "noopener", text: previewHref })]));
+    }
     const frame = ui.el("iframe", {
       class: "geo-preview",
       title: copy.preview,
-      src: live,
+      src: previewHref,
       loading: "lazy"
     });
     body.append(frame);
@@ -273,39 +289,78 @@ async function saveGeoPage(ui, page, form, faqs, copy) {
   };
   const faqSlots = (faqs || []).slice(0, 4);
   while (faqSlots.length < 4) faqSlots.push({ source: "manual" });
-  const nextFaqs = faqSlots.map((item, index) => ({
+  const nextFaqs = nextFaqRows(faqSlots.map((item, index) => ({
+    id: item.id || null,
     question_en: form["faq_q_en_" + index].value.trim(),
     answer_en: form["faq_a_en_" + index].value.trim(),
     question_es: form["faq_q_es_" + index].value.trim(),
     answer_es: form["faq_a_es_" + index].value.trim(),
-    source: item.source || "manual",
-    sort_order: index
-  })).filter((item) => item.question_en && item.answer_en);
+    source: item.source || "manual"
+  })));
   patch.faqs = nextFaqs;
   const saved = await sb.from("geo_pages").update(patch).eq("id", page.id).eq("business_id", ui.state.businessId);
   if (saved.error) {
     ui.toast(saved.error.message, "bad");
     return;
   }
-  for (const item of nextFaqs) {
-    const existing = await sb.from("geo_faq_items").select("id").eq("page_id", page.id).eq("sort_order", item.sort_order).maybeSingle();
-    if (existing.data && existing.data.id) {
-      await sb.from("geo_faq_items").update({
-        question_en: item.question_en,
-        answer_en: item.answer_en,
-        question_es: item.question_es,
-        answer_es: item.answer_es,
-        updated_at: new Date().toISOString()
-      }).eq("id", existing.data.id);
-    } else {
-      await sb.from("geo_faq_items").insert({
-        page_id: page.id,
-        business_id: ui.state.businessId,
-        ...item
-      });
+  const existingRows = await sb.from("geo_faq_items").select("id, sort_order").eq("page_id", page.id);
+  if (existingRows.error) {
+    ui.toast(existingRows.error.message, "bad");
+    return;
+  }
+  const plan = faqSyncPlan(existingRows.data || [], nextFaqs);
+  for (const item of plan.updates) {
+    const updated = await sb.from("geo_faq_items").update({
+      question_en: item.patch.question_en,
+      answer_en: item.patch.answer_en,
+      question_es: item.patch.question_es,
+      answer_es: item.patch.answer_es,
+      sort_order: item.patch.sort_order,
+      updated_at: new Date().toISOString()
+    }).eq("id", item.id);
+    const message = faqWriteError(updated, "FAQ update failed.");
+    if (message) {
+      ui.toast(message, "bad");
+      return;
+    }
+  }
+  for (const item of plan.inserts) {
+    const inserted = await sb.from("geo_faq_items").insert({
+      page_id: page.id,
+      business_id: ui.state.businessId,
+      ...item
+    });
+    const message = faqWriteError(inserted, "FAQ insert failed.");
+    if (message) {
+      ui.toast(message, "bad");
+      return;
+    }
+  }
+  if (plan.deleteIds.length) {
+    const removed = await sb.from("geo_faq_items").delete().in("id", plan.deleteIds);
+    const message = faqWriteError(removed, "FAQ delete failed.");
+    if (message) {
+      ui.toast(message, "bad");
+      return;
     }
   }
   ui.toast(copy.saved);
+  if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
+  if (ui.paint) ui.paint();
+}
+
+async function createHostedPage(ui, copy) {
+  if (ui.state && ui.state.preview) {
+    ui.toast(copy.previewSave);
+    return;
+  }
+  const sb = getSupabase();
+  const created = await sb.rpc("geo_ensure_page", { p_business: ui.state.businessId });
+  if (created.error) {
+    ui.toast(created.error.message, "bad");
+    return;
+  }
+  ui.toast(copy.created);
   if (ui.bootBusiness) await ui.bootBusiness(ui.state.businessId);
   if (ui.paint) ui.paint();
 }

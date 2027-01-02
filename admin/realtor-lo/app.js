@@ -182,6 +182,12 @@ function paint() {
   pillars.append(el("label", { text: "GEO page URL" }, [el("input", { id: "geo_page_url", value: row.geo_page_url || "" })]));
   pillars.append(el("label", { text: "AI rank" }, [el("input", { id: "geo_ai_rank", type: "number", min: "1", value: row.geo_ai_rank == null ? "" : String(row.geo_ai_rank) })]));
   pillars.append(el("button", { class: "btn", type: "button", text: "Save pillars", onclick: savePillars }));
+  if (row.business_id) {
+    pillars.append(el("p", { class: "realtor-links" }, [
+      el("a", { href: "/account/acquisition/?business=" + encodeURIComponent(row.business_id) + (preview ? "&preview=1&edit=1&lang=en" : "") + "#visibility", text: "Open AI GEO Visibility" }),
+      row.geo_page_url ? el("a", { href: row.geo_page_url, target: "_blank", rel: "noopener", text: "Open hosted GEO page" }) : null
+    ]));
+  }
   root.append(pillars);
 
   const billing = el("section", { class: "realtor-card realtor-form" }, [el("h2", { text: "Billing and upgrade" })]);

@@ -25,3 +25,15 @@ export function pageUrl(citySlug, nameSlug, origin) {
 export function pageSlug(citySlug, nameSlug) {
   return slugify(citySlug) + "/" + slugify(nameSlug);
 }
+
+export function articlePath(citySlug, nameSlug, articleSlug) {
+  return pagePath(citySlug, nameSlug) + "/articles/" + slugify(articleSlug);
+}
+
+export function articleUrl(citySlug, nameSlug, articleSlug, origin) {
+  return String(origin || "https://www.roleflow.io").replace(/\/$/, "") + articlePath(citySlug, nameSlug, articleSlug);
+}
+
+export function llmsPath(citySlug, nameSlug) {
+  return pagePath(citySlug, nameSlug) + "/llms.txt";
+}

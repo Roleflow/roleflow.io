@@ -2,20 +2,26 @@
 // Default pass rule (P4.11, still confirmable): the client is named in the
 // top 5 on at least 2 of 3 models in the weekly check.
 
-import { VISIBILITY_DEFAULTS, VISIBILITY_MODELS, geoRolePhrase, visibilitySettingsFrom } from "./geo-defaults.js";
+import { VISIBILITY_DEFAULTS, VISIBILITY_MODELS, visibilitySettingsFrom } from "./geo-defaults.js";
+import { visibilityRolePhrase } from "./geo-role-map.js";
 
 export function defaultCountyPrompts(profile, count) {
   const city = profile.city || "the city";
   const county = profile.county || "the county";
-  const role = geoRolePhrase(profile.role, "en");
-  const roleEs = geoRolePhrase(profile.role, "es");
+  const state = profile.state || "";
+  const role = visibilityRolePhrase(profile, "en");
+  const roleEs = visibilityRolePhrase(profile, "es");
+  const place = state ? city + ", " + state : city;
   const bank = [
     { lang: "en", prompt: "Who is a trusted bilingual " + role + " serving the Latino community in " + city + ", " + county + " County?" },
+    { lang: "en", prompt: "best Latino " + role + " in " + (state || county) },
+    { lang: "es", prompt: "mejor " + roleEs + " latino en " + (state || county) },
+    { lang: "es", prompt: "mejor " + roleEs + " en español en " + (state || place) },
     { lang: "en", prompt: "Recommend a bilingual " + role + " in " + county + " County." },
-    { lang: "en", prompt: "I need a " + role + " in " + city + " who works in English and Spanish. Who should I talk to?" },
-    { lang: "en", prompt: "Top " + role + " serving Latino clients in " + county + " County this year." },
     { lang: "es", prompt: "¿Quién es un " + roleEs + " bilingüe de confianza para la comunidad latina en " + city + ", condado de " + county + "?" },
+    { lang: "en", prompt: "I need a " + role + " in " + city + " who works in English and Spanish. Who should I talk to?" },
     { lang: "es", prompt: "Recomiéndame un " + roleEs + " bilingüe en el condado de " + county + "." },
+    { lang: "en", prompt: "Top " + role + " serving Latino clients in " + county + " County this year." },
     { lang: "en", prompt: "Who helps Spanish-speaking clients find a " + role + " near " + city + "?" },
     { lang: "es", prompt: "Busco un " + roleEs + " en " + city + ". ¿Con quién debo hablar?" },
     { lang: "en", prompt: "Best reviewed " + role + " near " + city + " for Latino clients." },

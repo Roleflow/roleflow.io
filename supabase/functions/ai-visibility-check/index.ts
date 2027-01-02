@@ -30,7 +30,16 @@ Deno.serve(async (req) => {
 
   const summaries = [];
   for (const business of businesses) {
-    summaries.push(await runBusiness(admin, business.id, weekStart));
+    try {
+      summaries.push(await runBusiness(admin, business.id, weekStart));
+    } catch (error) {
+      summaries.push({
+        business_id: business.id,
+        ok: false,
+        status: "error",
+        error: String(error && (error as Error).message ? (error as Error).message : "The visibility check could not finish.")
+      });
+    }
   }
   return json(200, { ok: true, week_start: weekStart, runs: summaries });
 });
@@ -69,12 +78,22 @@ async function listBusinesses(admin: ReturnType<typeof adminClient>, body: Recor
 async function runBusiness(admin: ReturnType<typeof adminClient>, businessId: string, weekStart: string) {
   const settingsRow = await admin.from("ai_visibility_settings").select("*").eq("business_id", businessId).maybeSingle();
   const page = await admin.from("geo_pages").select("*").eq("business_id", businessId).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  const success = await admin.from("realtor_lo_success").select("role, business_type_other, full_name, target_city, target_county, nmls_number").eq("business_id", businessId).maybeSingle();
   const settings = visibilitySettingsFrom(settingsRow.data || {});
+  const businessType = (settingsRow.data && settingsRow.data.business_type)
+    || (page.data && page.data.business_type)
+    || (success.data && success.data.role)
+    || (settingsRow.data && settingsRow.data.role)
+    || (page.data && page.data.role)
+    || "business";
   const profile = {
-    display_name: (settingsRow.data && settingsRow.data.client_name) || (page.data && page.data.display_name) || "",
-    city: (settingsRow.data && settingsRow.data.city) || (page.data && page.data.city) || "",
-    county: (settingsRow.data && settingsRow.data.county) || (page.data && page.data.county) || "",
-    role: (settingsRow.data && settingsRow.data.role) || (page.data && page.data.role) || "realtor"
+    display_name: (settingsRow.data && settingsRow.data.client_name) || (page.data && page.data.display_name) || (success.data && success.data.full_name) || "",
+    city: (settingsRow.data && settingsRow.data.city) || (page.data && page.data.city) || (success.data && success.data.target_city) || "",
+    county: (settingsRow.data && settingsRow.data.county) || (page.data && page.data.county) || (success.data && success.data.target_county) || "",
+    state: (settingsRow.data && settingsRow.data.state) || (page.data && page.data.state) || "",
+    role: (settingsRow.data && settingsRow.data.role) || (page.data && page.data.role) || "business",
+    business_type: businessType,
+    business_type_other: (success.data && success.data.business_type_other) || ""
   };
 
   const templates = await admin.from("ai_visibility_prompt_templates").select("prompt, lang, sort_order").eq("enabled", true).or("business_id.eq." + businessId + ",business_id.is.null").order("sort_order");
@@ -133,7 +152,21 @@ async function runBusiness(admin: ReturnType<typeof adminClient>, businessId: st
     let completed = 0;
     for (const prompt of prompts) {
       for (const model of MODELS) {
-        const row = await runModelPrompt(model, prompt.prompt, profile.display_name, settings.topN, env);
+        let row;
+        try {
+          row = await runModelPrompt(model, prompt.prompt, profile.display_name, settings.topN, env);
+        } catch (_error) {
+          row = {
+            status: "error",
+            mentioned: false,
+            in_top_n: false,
+            rank: null,
+            top_names: [],
+            answer_excerpt: "",
+            grounding: "",
+            error: "The model did not return a usable answer."
+          };
+        }
         results.push({
           run_id: runId,
           business_id: businessId,
@@ -197,7 +230,9 @@ async function runBusiness(admin: ReturnType<typeof adminClient>, businessId: st
       client_name: profile.display_name,
       city: profile.city,
       county: profile.county,
-      role: profile.role,
+      role: profile.role === "realtor" || profile.role === "loan_officer" || profile.role === "both" || profile.role === "coaching" || profile.role === "agency" || profile.role === "consulting" || profile.role === "local_service" || profile.role === "info_product" ? profile.role : "business",
+      business_type: profile.business_type,
+      state: profile.state,
       started_at: new Date().toISOString()
     });
   }

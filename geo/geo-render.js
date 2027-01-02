@@ -4,8 +4,9 @@
 
 import { GEO_ORIGIN, GEO_ROLES, geoRoleLabel, geoRolePhrase } from "./geo-defaults.js";
 import { resolveFaqs } from "./geo-faq.js";
+import { citationHtml } from "./geo-partner-network.js";
 import { pageJsonLd } from "./geo-schema.js";
-import { pageUrl, slugify } from "./geo-slug.js";
+import { llmsPath, pageUrl, slugify } from "./geo-slug.js";
 
 export function escapeHtml(value) {
   return String(value == null ? "" : value)
@@ -127,6 +128,11 @@ export function renderGeoPage(rawProfile, options) {
   if (profile.contact_phone) contactBits.push('<a href="tel:' + escapeHtml(profile.contact_phone) + '">' + escapeHtml(profile.contact_phone) + "</a>");
   if (profile.contact_email) contactBits.push('<a href="mailto:' + escapeHtml(profile.contact_email) + '">' + escapeHtml(profile.contact_email) + "</a>");
   const leadEndpoint = opts.leadEndpoint || "";
+  const previewBanner = opts.preview
+    ? '<p class="note" role="status">Draft preview. This hosted page is not published. · Vista previa de borrador. Esta página no está publicada.</p>'
+    : "";
+  const partners = citationHtml(opts.partnerLinks || [], "es");
+  const llmsHref = llmsPath(profile.city_slug, profile.name_slug);
   const html = `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -164,6 +170,7 @@ ${JSON.stringify(jsonld, null, 1)}
 <p class="lang"><a href="#es" hreflang="es" lang="es">ES</a> <span aria-hidden="true">|</span> <a href="#en" hreflang="en" lang="en">EN</a></p>
 </header>
 <main id="content" class="wrap">
+${previewBanner}
 <nav class="crumbs" aria-label="Breadcrumb"><ol>
 <li><a href="/">Roleflow</a></li>
 <li><span>${escapeHtml(profile.city)}</span></li>
@@ -186,7 +193,9 @@ ${faqHtml(faqs, "en")}
 </section>
 ${book}
 ${contactBits.length ? '<p class="note">' + contactBits.join(" · ") + "</p>" : ""}
+${partners}
 ${leadForm(profile, leadEndpoint)}
+<p class="note"><a href="${escapeHtml(llmsHref)}">llms.txt</a></p>
 <p class="note">Las páginas se publican en Roleflow. Los datos salen del perfil profesional y de preguntas locales. Los rankings y los resultados de negocio no están garantizados.</p>
 </main>
 <footer class="geo-foot"><div class="foot-in">
@@ -239,7 +248,7 @@ export function renderNotFound(city, name, origin) {
 </main></body></html>`;
 }
 
-export function agentsSitemapXml(pages, origin) {
+export function agentsSitemapXml(pages, origin, articles) {
   const base = String(origin || GEO_ORIGIN).replace(/\/$/, "");
   const urls = (Array.isArray(pages) ? pages : []).filter((page) => page && page.city_slug && page.name_slug);
   const lines = [
@@ -249,6 +258,18 @@ export function agentsSitemapXml(pages, origin) {
   urls.forEach((page) => {
     const loc = pageUrl(page.city_slug, page.name_slug, base);
     const lastmod = String(page.updated_at || page.published_at || "").slice(0, 10);
+    lines.push("  <url>");
+    lines.push("    <loc>" + loc + "</loc>");
+    if (lastmod) lines.push("    <lastmod>" + lastmod + "</lastmod>");
+    lines.push('    <xhtml:link rel="alternate" hreflang="en" href="' + loc + '"/>');
+    lines.push('    <xhtml:link rel="alternate" hreflang="es" href="' + loc + '"/>');
+    lines.push('    <xhtml:link rel="alternate" hreflang="x-default" href="' + loc + '"/>');
+    lines.push("  </url>");
+  });
+  (Array.isArray(articles) ? articles : []).forEach((article) => {
+    if (!article || !article.city_slug || !article.name_slug || !article.article_slug) return;
+    const loc = base + "/agents/" + article.city_slug + "/" + article.name_slug + "/articles/" + article.article_slug;
+    const lastmod = String(article.updated_at || article.published_at || "").slice(0, 10);
     lines.push("  <url>");
     lines.push("    <loc>" + loc + "</loc>");
     if (lastmod) lines.push("    <lastmod>" + lastmod + "</lastmod>");
